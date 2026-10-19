@@ -15,6 +15,7 @@ import { softBreak } from '../lib/softBreak.ts';
 import { buildRankingShareText } from '../lib/share.ts';
 import { findZodiac, type Zodiac } from '../data/zodiac.ts';
 import { Sentences } from '../components/Sentences.tsx';
+import { useState } from 'react';
 
 // 글자를 세 갈래로 묶는다. 같은 글자는 언제나 같은 색이 되도록, 점수가 아니라
 // 관계 자체로 가른다. 합(찰떡·짝꿍)은 파랑, 부딪히는 쪽은 진한 회색, 나머지는 회색.
@@ -24,6 +25,16 @@ function relTone(rel: BranchRelation): 'bond' | 'rough' | 'plain' {
     || rel === 'harm' || rel === 'break') return 'rough';
   return 'plain';
 }
+
+// 오늘까지 7일. 도장 줄에 쓴다.
+function lastWeek(today: string): { key: string; label: string }[] {
+  return Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(`${today}T12:00:00`);
+    d.setDate(d.getDate() - (6 - i));
+    return { key: todayKey(d), label: i === 6 ? '오늘' : ['일', '월', '화', '수', '목', '금', '토'][d.getDay()] };
+  });
+}
+
 
 function todayLabel(): string {
   const d = new Date();
@@ -55,6 +66,11 @@ type Props = {
   /** 오늘 이미 뽑은 쪽지 이름. 있으면 광고 없이 다시 여는 버튼을 단다 */
   todayNoteName?: string | null;
   onReopen?: () => void;
+  /** 오늘 받은 한 장 요약. 있으면 홈 맨 위가 '이어서 보기' 카드가 된다 */
+  today?: { score: number; grade: string; persona: string | null; concern: string | null; total: number; done: number } | null;
+  /** 쪽지를 뽑은 날들 */
+  stamps?: string[];
+  onCompat?: () => void;
 };
 
 // 홈 — '클릭해서 시작'하는 호기심 히어로(물음표)를 중심으로 정리.
@@ -68,6 +84,9 @@ export function HomeScreen({
   spin = 0,
   todayNoteName = null,
   onReopen,
+  today = null,
+  stamps = [],
+  onCompat,
 }: Props) {
   // 오늘 이미 뽑았으면 그 결과를 히어로 카드에도 반영한다(잠긴 ?  실제 값).
   // 주간 캘린더는 띠가 있어야 계산된다. 잠금 상태에서도 미리 계산해두면
@@ -78,6 +97,10 @@ export function HomeScreen({
   const vibe = todayVibe(todayKey());
   const saju = zodiac ? sajuToday(todayKey(), zodiac.id) : null;
   const ranking = dailyZodiacRanking(todayKey());
+  const myRank = zodiac ? ranking.find((r) => r.animal === zodiac.id)?.rank ?? null : null;
+  const [rankOpen, setRankOpen] = useState(false);
+  const week = lastWeek(todayKey());
+  const weekOn = week.filter((d) => stamps.includes(d.key)).length;
 
 
   return (
@@ -117,6 +140,49 @@ export function HomeScreen({
           잠긴 결과(?점·?)로 궁금증/FOMO 유발 뽑아야 전부 열림 */}
       {/* 메인 카드 — 글은 왼쪽, 마스코트는 오른쪽 크게, 버튼은 한 줄 꽉 채워서.
           물음표 세 칸으로 궁금하게 만들던 방식은 걷었다. 누를 게 하나여야 누르고 싶어진다. */}
+      {today ? (
+        <div className="today-hook rn-today">
+          <div className="today-hook__head">
+            <div className="today-hook__txt">
+              <span className="today-hook__kw">
+                오늘 받은 한 장
+                {today.concern ? <i className="rn-chip">{today.concern}</i> : null}
+              </span>
+              {today.persona ? (
+                <p className="today-hook__line">
+                  <span className="rn-today__pre">오늘의 나는</span>
+                  {today.persona}
+                </p>
+              ) : (
+                <p className="today-hook__line">오늘 한 장을 받았어요</p>
+              )}
+              <p className="rn-today__score">
+                <b className="num">{today.score}</b>점
+                <span className="rn-today__grade">{today.grade}</span>
+              </p>
+            </div>
+            <span className="today-hook__art" aria-hidden>
+              <Mascot size={88} score={today.score} bare />
+            </span>
+          </div>
+          <div className="rn-progress">
+            <p className="rn-progress__k">
+              해보면 좋은 것 {today.total}개 중 <b className="num">{today.done}</b>개 했어요
+            </p>
+            <span className="rn-progress__bar" aria-hidden>
+              <i style={{ width: `${Math.round((today.done / today.total) * 100)}%` }} />
+            </span>
+          </div>
+          {onReopen ? (
+            <button type="button" className="btn btn--primary today-hook__cta" onClick={onReopen}>
+              오늘 한 장 이어서 보기
+            </button>
+          ) : null}
+          <button type="button" className="btn btn--weak today-hook__cta" onClick={onStart}>
+            새 쪽지 뽑기
+          </button>
+        </div>
+      ) : (
       <div className="today-hook">
         <div className="today-hook__head">
           <div className="today-hook__txt">
@@ -151,9 +217,47 @@ export function HomeScreen({
           </button>
         ) : null}
       </div>
+      )}
+
+      {/* 7일 도장. 연속으로 온 날이 눈에 보여야 내일 또 온다(조사: 출석형 리텐션). */}
+      <section className="sec-card rn-stamps" aria-label="7일 도장">
+        <div className="rn-stamps__head">
+          <p className="cat4__head">7일 도장</p>
+          <span className="rn-stamps__run">이번 주 <b className="num">{weekOn}</b>/7</span>
+        </div>
+        <ol className="rn-stamps__row">
+          {week.map((d) => {
+            const on = stamps.includes(d.key);
+            return (
+              <li key={d.key} className={on ? 'rn-stamp rn-stamp--on' : d.key === todayKey() ? 'rn-stamp rn-stamp--today' : 'rn-stamp'}>
+                <span className="rn-stamp__dot">{on ? <Icon name="check" size={16} /> : null}</span>
+                <span className="rn-stamp__d">{d.label}</span>
+              </li>
+            );
+          })}
+        </ol>
+        <p className="rn-stamps__hint">한 주에 세 번째, 일곱 번째로 오는 날은 광고 없이 열려요.</p>
+      </section>
+
+      {/* 둘이 보는 것과 모두가 보는 것. 궁합은 친구를 부르는 자리라 홈 첫 화면에 둔다. */}
+      <div className="rn-tiles">
+        {onCompat ? (
+          <button type="button" className="rn-tile" onClick={onCompat}>
+            <span className="rn-tile__icon" aria-hidden><Icon name="heartPair" size={22} /></span>
+            <strong className="rn-tile__k">나랑 궁합 보기</strong>
+            <span className="rn-tile__v">띠와 별자리로 오늘 궁합</span>
+          </button>
+        ) : null}
+        <button type="button" className="rn-tile" aria-expanded={rankOpen} onClick={() => setRankOpen((v) => !v)}>
+          <span className="rn-tile__icon" aria-hidden><Icon name="rank" size={22} /></span>
+          <strong className="rn-tile__k">오늘의 띠 서열</strong>
+          <span className="rn-tile__v">{myRank ? `내 띠는 ${myRank}위` : '열두 띠 순위 보기'}</span>
+        </button>
+      </div>
 
       {/* 오늘의 띠 서열 — 매일 갈리는 열두 띠 순위. 아직 아무것도 안 넣은 사람도
           볼 수 있는 유일한 콘텐츠라 '내 띠' 를 아는 척하지 않는다. 순위만 보여준다. */}
+      {rankOpen ? (
       <section className="sec">
         <div className="sec__head">
           <h2 className="sec__title">오늘의 띠 서열</h2>
@@ -223,6 +327,7 @@ export function HomeScreen({
           </ol>
         </div>
       </section>
+      ) : null}
 
       {/* 이 답은 이렇게 나와요 — 찍는 게 아니라 계산한다는 걸 밝히는 자리.
           적중률 같은 숫자는 쓰지 않는다. 증명할 수 없는 숫자 한 줄이 나머지 전부의 신뢰를 깎는다.
@@ -230,7 +335,8 @@ export function HomeScreen({
           것을 화면에서 전부 걷어내기로 해서 여기도 폈다. 매일 오는 사람이
           여섯 문단을 지나쳐야 하는 건 그대로 남는 값이다. */}
       <section className="sec how">
-        <Chapter title={HOW_HEAD} hint={HOW_LEAD}>
+        <Chapter title={HOW_HEAD} fold>
+          <Sentences className="chap__hint" text={HOW_LEAD} />
           <ol className="how__list">
             {HOW_ROWS.map((r, i) => (
               <li key={r.title} className="how__row">
@@ -243,8 +349,8 @@ export function HomeScreen({
               </li>
             ))}
           </ol>
+          <Sentences className="how__foot" text={HOW_FOOT} />
         </Chapter>
-        <Sentences className="how__foot" text={HOW_FOOT} />
       </section>
 
     </AppLayout>

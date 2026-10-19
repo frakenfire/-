@@ -16,6 +16,9 @@ type Props = {
   /** 할 것 아래 '오늘 곁에 두면 좋은 것'(빛깔, 음식, 음악, 친구 등)과 미룰 것 아래 '오늘 멀리하면 좋은 것' */
   goods?: { tiles: Tile[]; why: string };
   avoids?: { tiles: Tile[]; why: string };
+  /** 오늘 해보면 좋은 것 중 체크한 줄(번호). onToggle 이 있으면 줄마다 체크 칸을 단다 */
+  checked?: number[];
+  onToggle?: (i: number) => void;
 };
 
 type Item = { action: string; why: string };
@@ -25,7 +28,7 @@ type Item = { action: string; why: string };
 // 할 것과 미룰 것은 다섯 개씩, 모두 오늘 사주에서 나온다(오늘 십신, 같은 무리의 짝,
 // 오늘 지지 속 글자들의 십신). 목록 위에는 왜 오늘 이게 맞는지 두세 줄, 목록 아래에는
 // 바로 실천할 수 있게 빛깔, 음식, 음악, 친구를 붙인다(사장님 2026-10-12).
-export function TodayDecisionCard({ decision, scoreWhy, date, intro, goods, avoids }: Props) {
+export function TodayDecisionCard({ decision, scoreWhy, date, intro, goods, avoids, checked = [], onToggle }: Props) {
   // 결론 줄이 두 문장일 수 있다. 첫 문장만 크게, 나머지는 아래 설명 앞에 붙인다.
   const [head, ...rest] = decision.overall.headline.split(/(?<=[.!?])\s+/);
   const summary = [...rest, decision.overall.summary].join(' ');
@@ -46,6 +49,8 @@ export function TodayDecisionCard({ decision, scoreWhy, date, intro, goods, avoi
         {/* 큰 점수 → 날짜 붙은 막대 → 한두 줄 풀이 → 해볼 것 상자. 사실은 숫자와 막대로 보여주고
             글은 줄인다(글만 많다는 사장님 말, 2026-10-12). */}
         {scoreWhy ? (
+          <details className="rn-fold">
+          <summary className="rn-fold__k">점수가 나온 이유 자세히 보기</summary>
           <div className="tdc__score">
             {scoreWhy.luck ? (
               <>
@@ -78,42 +83,14 @@ export function TodayDecisionCard({ decision, scoreWhy, date, intro, goods, avoi
             <Sentences className="tdc__body tdc__parts-why" text={scoreWhy.text} />
             {scoreWhy.luck ? <Tip text={scoreWhy.luck.act} /> : null}
           </div>
+          {scoreWhy.rows?.length ? (
+            <ul className="tdc__rows">
+              {scoreWhy.rows.map((r) => <WhyRow key={r.k} r={r} />)}
+            </ul>
+          ) : null}
+          </details>
         ) : null}
-        {scoreWhy?.rows?.length ? (
-          <ul className="tdc__rows">
-            {scoreWhy.rows.map((r) => (
-              <li key={r.k} className="tdc__row">
-                <div className="tdc__row-top">
-                  <span className="tdc__row-icon" aria-hidden><Icon name={r.icon} size={20} /></span>
-                  <span className="tdc__row-name">
-                    <span className="tdc__row-k">{r.k}</span>
-                    <span className="tdc__row-sub">{r.sub}</span>
-                  </span>
-                </div>
-                <p className="tdc__lead">{r.head}</p>
-                {r.tag ? (
-                  <p className="tdc__tag">
-                    <span className="tdc__tag-k">{r.tag.k}</span>
-                    {r.tag.v}
-                  </p>
-                ) : null}
-                {r.chips?.length ? (
-                  <ul className="tdc__chips">
-                    {r.chips.map((c) => (
-                      <li key={c.t} className={`tdc__chip${c.mark ? ' tdc__chip--on' : ''}`}>
-                        <strong>{c.t}</strong>
-                        <span>{c.v}</span>
-                        {c.mark ? <em>{c.mark}</em> : null}
-                      </li>
-                    ))}
-                  </ul>
-                ) : null}
-                <Sentences className="tdc__body" text={r.body} />
-                {r.act ? <Tip text={r.act} /> : null}
-              </li>
-            ))}
-          </ul>
-        ) : decision.basis ? (
+        {scoreWhy?.rows?.length ? null : decision.basis ? (
           <p className="tdc__basis">{decision.basis}</p>
         ) : null}
         {decision.feeling ? (
@@ -127,8 +104,20 @@ export function TodayDecisionCard({ decision, scoreWhy, date, intro, goods, avoi
         {intro ? <Sentences className="tdc__body tdc__intro" text={intro.do} /> : null}
         <ol className="decide__list decide__list--do">
           {dos.map((d, i) => (
-            <li key={d.action} className="decide__row">
-              <span className="decide__no num">{i + 1}</span>
+            <li key={d.action} className={['decide__row', onToggle && 'rn-row', checked.includes(i) && 'rn-row--done'].filter(Boolean).join(' ')}>
+              {onToggle ? (
+                <button
+                  type="button"
+                  className={checked.includes(i) ? 'rn-check rn-check--on' : 'rn-check'}
+                  aria-pressed={checked.includes(i)}
+                  aria-label={`${d.action} 했어요`}
+                  onClick={() => onToggle(i)}
+                >
+                  {checked.includes(i) ? <Icon name="check" size={16} /> : null}
+                </button>
+              ) : (
+                <span className="decide__no num">{i + 1}</span>
+              )}
               <span className="decide__body">
                 <p className="tdc__act-v">{d.action}</p>
                 <Sentences className="tdc__act-why" text={d.why} />
@@ -136,6 +125,7 @@ export function TodayDecisionCard({ decision, scoreWhy, date, intro, goods, avoi
             </li>
           ))}
         </ol>
+        {onToggle ? <p className="rn-check-hint">{checked.length ? `${dos.length}개 중 ${checked.length}개 했어요` : '해 본 것은 눌러서 체크해요'}</p> : null}
         {goods ? <Tiles title="오늘 곁에 두면 좋은 것" tiles={goods.tiles} why={goods.why} /> : null}
       </div>
       <div className="sec-card tdc__act tdc__act--dont">
@@ -176,6 +166,40 @@ function Tiles({ title, tiles, why }: { title: string; tiles: Tile[]; why: strin
       </ul>
       <Sentences className="tdc__tiles-why" text={why} />
     </div>
+  );
+}
+
+function WhyRow({ r }: { r: NonNullable<ScoreWhy['rows']>[number] }) {
+  return (
+    <li className="tdc__row">
+      <div className="tdc__row-top">
+        <span className="tdc__row-icon" aria-hidden><Icon name={r.icon} size={20} /></span>
+        <span className="tdc__row-name">
+          <span className="tdc__row-k">{r.k}</span>
+          <span className="tdc__row-sub">{r.sub}</span>
+        </span>
+      </div>
+      <p className="tdc__lead">{r.head}</p>
+      {r.tag ? (
+        <p className="tdc__tag">
+          <span className="tdc__tag-k">{r.tag.k}</span>
+          {r.tag.v}
+        </p>
+      ) : null}
+      {r.chips?.length ? (
+        <ul className="tdc__chips">
+          {r.chips.map((c) => (
+            <li key={c.t} className={`tdc__chip${c.mark ? ' tdc__chip--on' : ''}`}>
+              <strong>{c.t}</strong>
+              <span>{c.v}</span>
+              {c.mark ? <em>{c.mark}</em> : null}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      <Sentences className="tdc__body" text={r.body} />
+      {r.act ? <Tip text={r.act} /> : null}
+    </li>
   );
 }
 

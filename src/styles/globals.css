@@ -3667,3 +3667,66 @@ strong {
 /* 재미로 하나 더: 카드 하나에 띠, MBTI 두 소제목 */
 .fun__k { margin-top: 12px; }
 .fun__k--next { margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--gray-100); }
+
+/* ── 리뉴얼 2026-10-19: 오늘 할 일 한 장. 흰 카드, 얇은 선, 파랑은 점과 글자에만 ── */
+.rn-persona { margin: 0 0 14px; display: flex; flex-direction: column; gap: 2px; }
+.rn-persona__k { font-size: 13px; line-height: 19.5px; font-weight: 600; color: var(--brand-strong); }
+.rn-persona__v { font-size: 22px; line-height: 31px; font-weight: 700; letter-spacing: -0.02em; color: var(--gray-900); word-break: keep-all; }
+
+.rn-fold { margin-top: 16px; border-top: 1px solid var(--gray-100); padding-top: 4px; }
+.rn-fold > summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; min-height: 44px; }
+.rn-fold > summary::-webkit-details-marker { display: none; }
+.rn-fold > summary::after { content: '›'; font-size: 22px; color: var(--gray-500); transform: rotate(90deg); transition: transform 0.15s; }
+.rn-fold[open] > summary::after { transform: rotate(-90deg); }
+.rn-fold__k { font-size: 15px; line-height: 22.5px; font-weight: 600; color: var(--gray-700); }
+.rn-fold--card { margin-top: var(--space-7); padding: 6px 20px; border: 1px solid var(--gray-200); border-radius: 20px; background: var(--white); }
+
+.rn-row { grid-template-columns: 28px minmax(0, 1fr); }
+.rn-check {
+  display: flex; align-items: center; justify-content: center;
+  width: 28px; height: 28px; margin-top: 0; padding: 0;
+  border-radius: 50%; border: 1.5px solid var(--gray-300); background: var(--white); color: var(--white);
+  transition: background 0.15s, border-color 0.15s;
+}
+.rn-check--on { background: var(--brand); border-color: var(--brand); animation: rn-pop 0.25s var(--ease-spring); }
+.rn-row--done .tdc__act-v { color: var(--gray-500); text-decoration: line-through; text-decoration-color: var(--gray-300); }
+.rn-check-hint { margin: 10px 0 0; padding: 10px 12px; border-radius: 12px; background: var(--gray-50); font-size: 13px; line-height: 19.5px; font-weight: 600; color: var(--gray-700); }
+@keyframes rn-pop { 0% { transform: scale(0.8); } 60% { transform: scale(1.12); } 100% { transform: scale(1); } }
+
+.rn-compat__v { margin: 0 0 14px; font-size: 15px; line-height: 22.5px; font-weight: 500; color: var(--gray-700); }
+.rn-compat .btn { width: 100%; }
+
+/* 홈: 오늘 받은 한 장 */
+.today-hook.rn-today { background: var(--white); border: 1px solid var(--gray-200); }
+.rn-chip { margin-left: 6px; padding: 1px 8px; border-radius: 999px; background: var(--brand-soft); color: var(--brand-strong); font-style: normal; font-size: 13px; line-height: 19.5px; font-weight: 600; }
+.rn-today__pre { display: block; font-size: 15px; line-height: 22.5px; font-weight: 500; color: var(--gray-700); }
+.rn-today__score { margin: 8px 0 0; font-size: 15px; line-height: 22.5px; font-weight: 600; color: var(--gray-700); display: flex; align-items: baseline; gap: 2px; }
+.rn-today__score b { font-size: 22px; line-height: 31px; font-weight: 700; color: var(--gray-900); }
+.rn-today__grade { margin-left: 8px; font-size: 13px; line-height: 19.5px; color: var(--brand-strong); }
+.rn-progress { margin-top: 16px; padding: 12px 14px; border-radius: 12px; background: var(--gray-50); }
+.rn-progress__k { margin: 0; font-size: 14px; line-height: 21px; font-weight: 500; color: var(--gray-700); }
+.rn-progress__k b { color: var(--brand-strong); }
+.rn-progress__bar { display: block; margin-top: 8px; height: 6px; border-radius: 3px; background: var(--gray-200); overflow: hidden; }
+.rn-progress__bar i { display: block; height: 100%; background: var(--brand); border-radius: 3px; transition: width 0.4s var(--ease-spring); }
+.today-hook.rn-today .today-hook__cta.btn--weak { background: var(--gray-100); color: var(--gray-800); }
+
+/* 홈: 7일 도장 */
+.rn-stamps { margin-top: 0; border: 1px solid var(--gray-200); box-shadow: none; }
+.rn-stamps__head { display: flex; align-items: baseline; justify-content: space-between; }
+.rn-stamps__run { font-size: 14px; line-height: 21px; font-weight: 600; color: var(--gray-700); }
+.rn-stamps__run b { color: var(--brand-strong); }
+.rn-stamps__row { list-style: none; margin: 4px 0 0; padding: 0; display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.rn-stamp { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.rn-stamp__dot { display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 50%; background: var(--gray-100); color: var(--white); }
+.rn-stamp--on .rn-stamp__dot { background: var(--brand); }
+.rn-stamp--today .rn-stamp__dot { background: var(--white); border: 1.5px dashed var(--gray-400); }
+.rn-stamp__d { font-size: 13px; line-height: 19.5px; font-weight: 500; color: var(--gray-600); }
+.rn-stamps__hint { margin: 14px 0 0; font-size: 13px; line-height: 19.5px; font-weight: 500; color: var(--gray-600); word-break: keep-all; }
+
+/* 홈: 궁합, 띠 서열 두 칸 */
+.rn-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; margin-bottom: var(--space-6); }
+.rn-tile { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 16px; border-radius: 16px; border: 1px solid var(--gray-200); background: var(--white); text-align: left; }
+.rn-tile__icon { display: flex; margin-bottom: 8px; color: var(--brand); }
+.rn-tile__k { font-size: 15px; line-height: 22.5px; font-weight: 700; color: var(--gray-900); }
+.rn-tile__v { font-size: 13px; line-height: 19.5px; font-weight: 500; color: var(--gray-600); word-break: keep-all; }
+.rn-tile[aria-expanded='true'] { border-color: var(--brand); }

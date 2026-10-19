@@ -362,6 +362,8 @@ export type TodayDraw = {
   mood: string;
   concernKey: string | null;
   option: string | null;
+  /** 처음 화면 카드에 다시 그리는 요약(리뉴얼). 없던 시절 저장본은 비어 있다 */
+  summary?: { score: number; grade: string; persona: string | null; concern: string | null; total: number };
 };
 
 export function saveTodayDraw(d: TodayDraw): boolean {
@@ -378,4 +380,63 @@ export function loadTodayDraw(date: string): TodayDraw | null {
   } catch {
     return null;
   }
+}
+
+// ── 오늘 할 일 체크 (리뉴얼 2026-10-19) ──
+// 결과 화면 '오늘 해보면 좋은 것' 을 눌러 체크한다. 처음 화면이 '5개 중 2개 했어요' 를 보여줘
+// 다시 들어올 이유가 된다. 그날 하루만 남긴다.
+const CHECKS_KEY = 'tomorrowNoteChecks';
+export type TodayChecks = { date: string; done: number[]; total: number };
+
+export function loadTodayChecks(date: string): TodayChecks {
+  const raw = safeGet(CHECKS_KEY);
+  try {
+    const c = raw ? (JSON.parse(raw) as TodayChecks) : null;
+    if (c && c.date === date && Array.isArray(c.done)) return c;
+  } catch {
+    /* 깨진 값은 버린다 */
+  }
+  return { date, done: [], total: 0 };
+}
+
+export function saveTodayChecks(c: TodayChecks): boolean {
+  return safeSet(CHECKS_KEY, JSON.stringify(c));
+}
+
+// ── 7일 도장 ──
+// 쪽지를 실제로 연 날을 최근 14일까지 남긴다. 처음 화면 도장 줄과 '광고 없이 한 장 더' 보상이 쓴다.
+const STAMPS_KEY = 'tomorrowNoteStamps';
+
+export function loadStamps(): string[] {
+  const raw = safeGet(STAMPS_KEY);
+  try {
+    const v = raw ? (JSON.parse(raw) as unknown) : [];
+    return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
+export function addStamp(date: string): string[] {
+  const next = [...new Set([...loadStamps(), date])].sort().slice(-14);
+  safeSet(STAMPS_KEY, JSON.stringify(next));
+  return next;
+}
+
+// 도장 보상(한 주 세 번째, 일곱 번째)을 받은 날. 같은 날 두 번 주지 않는다.
+const STAMP_BONUS_KEY = 'tomorrowNoteStampBonus';
+export function stampBonusUsed(date: string): boolean {
+  return safeGet(STAMP_BONUS_KEY) === date;
+}
+export function spendStampBonus(date: string): void {
+  safeSet(STAMP_BONUS_KEY, date);
+}
+
+// 오늘을 포함한 최근 7일 중 도장 찍힌 날 수
+export function weekCount(stamps: string[], today: string): number {
+  const end = Date.parse(`${today}T12:00:00Z`);
+  return stamps.filter((d) => {
+    const gap = Math.round((end - Date.parse(`${d}T12:00:00Z`)) / 86400000);
+    return gap >= 0 && gap < 7;
+  }).length;
 }

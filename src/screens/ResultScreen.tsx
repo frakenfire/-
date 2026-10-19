@@ -27,10 +27,7 @@ import type { Element } from '../lib/saju.ts';
 
 // 힘이 되는 요소를 누르는 요소(쇠는 나무를, 물은 불을, 나무는 흙을, 불은 쇠를, 흙은 물을 누른다)
 const PRESS_OF: Record<Element, Element> = { wood: 'metal', fire: 'water', earth: 'wood', metal: 'fire', water: 'earth' };
-import type { Band } from '../lib/timing.ts';
-
-// 고민 점수의 등급말 - 숫자 옆에 한 단어가 있어야 '이게 높은 건가' 가 안 생긴다
-const BAND_LABEL: Record<Band, string> = { good: '해볼 만해요', ok: '무난해요', hard: '조심할 때예요' };
+import { BAND_LABEL, personaOf } from '../data/todayPersona.ts';
 import type { DeepRead } from '../lib/deepRead.ts';
 import type { TimingRead } from '../lib/timing.ts';
 
@@ -54,10 +51,15 @@ type Props = {
   onOpenConcern?: (key: ConcernKey) => void;
   /** 내일 알림을 받겠다고 하면 동의 UI 를 띄운다. 없으면 줄이 안 나온다 */
   onAskNoti?: () => void;
+  /** 오늘 해보면 좋은 것 체크 */
+  checked?: number[];
+  onToggleCheck?: (i: number) => void;
+  /** 맨 끝 궁합 카드 */
+  onOpenCompat?: () => void;
   onBack: () => void;
 };
 
-export function ResultScreen({ result, note, busy, onShare, userName, deep = null, zodiac, chartScores = null, unlockedConcerns = [], onUnlockConcern, onOpenConcern, onAskNoti, onBack }: Props) {
+export function ResultScreen({ result, note, busy, onShare, userName, deep = null, zodiac, chartScores = null, unlockedConcerns = [], onUnlockConcern, onOpenConcern, onAskNoti, checked, onToggleCheck, onOpenCompat, onBack }: Props) {
   const { luck } = result;
   const isMonth = result.reading.scale === 'month';
   // 지금이 하루의 어느 토막인지. 지나간 토막은 오늘의 풀이에서 접는다.
@@ -107,6 +109,8 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
   const mbti = luck.boost && boost ? mbtiTodayOf(luck.boost, boost.ko, Math.floor(Date.parse(todayKey()) / 86400000)) : null;
   const headScore = deep ? deep.read.score.total : luck.total;
   const headGrade = deep ? BAND_LABEL[deep.read.score.band] : (GRADE_KO[luck.grade] ?? luck.grade);
+  // '오늘의 나' 이름표. 고른 고민과 오늘 힘을 받는 무리로 고른다(리뉴얼 2026-10-19).
+  const persona = deep ? personaOf(deep.concernKey, deep.read.todayGroup) : null;
 
   // 점수 카운트업 — 0에서 차오르며 '뽑힌' 느낌
   const [shownTotal, setShownTotal] = useState(0);
@@ -141,6 +145,12 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
     >
       {/* 1. 한눈 요약 */}
       <div className={`drawn drawn--${note.color} score-hero`}>
+        {persona ? (
+          <p className="rn-persona">
+            <span className="rn-persona__k">오늘의 나</span>
+            <strong className="rn-persona__v">{persona}</strong>
+          </p>
+        ) : null}
         <div className="score-hero__top">
           <span className="score-ring" aria-hidden>
             <svg className="score-ring__svg" viewBox="0 0 120 120">
@@ -187,6 +197,8 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
         intro={deep ? todayIntroOf(deep.concernKey, deep.read.todayGroup) : undefined}
         goods={goods}
         avoids={avoids}
+        checked={checked}
+        onToggle={onToggleCheck}
       />
 
       {/* 재미로 하나 더 - 미뤄두면 좋은 것 바로 아래에 펼쳐 둔다. 접어 두니 아무도 안 열었고,
@@ -284,7 +296,8 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
 
       {/* 고민 답 — 뽑은 쪽지와 오늘 할 일 다음에 온다 */}
       {deep ? (
-        <div className="deep-block">
+        <details className="rn-fold rn-fold--card deep-block">
+          <summary className="rn-fold__k">내 사주로 더 자세히 보기</summary>
           <DeepSections
             concernKey={deep.concernKey}
             read={deep.read}
@@ -292,7 +305,7 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
             userName={userName}
             compact
           />
-        </div>
+        </details>
       ) : null}
 
       {/* 고민 답이 들어온 흐름에서는 아래 네 구역이 그 답과 겹친다.
@@ -348,6 +361,14 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
         </>
       )}
 
+
+      {onOpenCompat ? (
+        <div className="sec-card rn-compat">
+          <p className="cat4__head">오늘 그 사람과는 어떨까요</p>
+          <p className="rn-compat__v">띠와 별자리로 오늘 궁합을 볼 수 있어요.</p>
+          <button type="button" className="btn btn--weak" onClick={onOpenCompat}>궁합 보러 가기</button>
+        </div>
+      ) : null}
 
       <Disclaimer />
 

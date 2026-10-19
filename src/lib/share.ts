@@ -18,6 +18,8 @@ export type ShareBriefing = {
   bestWhen?: string;
   /** '2027년 5월' */
   careWhen?: string;
+  /** '오늘의 나' 이름표. 있으면 첫 줄이 된다(캡처해서 보내고 싶은 한 줄) */
+  persona?: string;
 };
 
 // 'shared' 실제 공유됨 / 'copied' 공유 미지원이라 문구 복사 / 'cancelled' 사용자가 취소 / 'failed' 실패
@@ -34,6 +36,11 @@ export function buildShareText(b: ShareBriefing): string {
       ? `[오늘의 마음 한장] ${b.title}, 오늘 점수 ${b.score}점 (${b.brag})`
       : `[오늘의 마음 한장] ${b.title}, 오늘 점수 ${b.score}점`;
   const quote = !b.topic && b.pinpoint ? b.pinpoint : b.headline;
+  if (b.persona) {
+    // 카톡 목록에는 첫 줄만 보인다. 20자 안쪽으로 점수부터(조사 2026-10-19).
+    const top = b.topic ? `[마음 한장] ${b.topic} ${b.score}점` : `[마음 한장] 오늘 ${b.score}점`;
+    return [top, `오늘의 나: ${b.persona}`, ``, `"${quote}"`, ``, `내 고민 점수 보기`].join('\n');
+  }
   return [head, ``, `"${quote}"`, ``, `나도 보러가기`].join('\n');
 }
 

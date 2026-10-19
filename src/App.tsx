@@ -23,7 +23,9 @@ import {
   markVisit,
   updateStreak,
   peekStreak, loadSkipBirth } from './lib/storage.ts';
-import { clearAllData, saveTodayDraw, loadTodayDraw, type TodayDraw } from './lib/storage.ts';
+import { clearAllData, saveTodayDraw, loadTodayDraw, type TodayDraw, loadTodayChecks, saveTodayChecks, loadStamps, addStamp, weekCount, stampBonusUsed, spendStampBonus } from './lib/storage.ts';
+import { personaOf, BAND_LABEL } from './data/todayPersona.ts';
+import { GRADE_KO } from './lib/luck.ts';
 import { getTrustedDateKey, subscribeSafeArea, subscribeBackEvent, closeAppView, logEvent, reportError, askReview, canAskNotification, askNotificationAgreement } from './lib/toss.ts';
 import { findZodiac } from './data/zodiac.ts';
 import type { Zodiac, ZodiacId } from './data/zodiac.ts';
@@ -117,9 +119,6 @@ export default function App() {
   // 쪽지 광고를 한 번 더 붙이지 않는다.
   const paidAtEntry = useRef(false);
   const [askWho, setAskWho] = useState(false);
-  // 쪽지를 고르면 광고가 나오는지 — 고르는 화면과 로딩에서 미리 알린다.
-  // handlePick 은 뽑은 횟수를 먼저 올리고 규칙을 보므로 그 시점의 값은 늘 1 이상이다.
-  const noteAdNext = shouldShowNoteAd(1, paidAtEntry.current);
 
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
@@ -149,6 +148,36 @@ export default function App() {
   // 오늘 뽑은 쪽지. 있으면 홈에서 광고 없이 다시 열 수 있다.
   const [todayDraw, setTodayDraw] = useState<TodayDraw | null>(() => loadTodayDraw(todayKey()));
   useEffect(() => { setTodayDraw(loadTodayDraw(dateKey)); }, [dateKey]);
+  // 오늘 해보면 좋은 것 체크와 7일 도장(리뉴얼 2026-10-19). 매일 다시 올 이유를 화면에 남긴다.
+  const [checks, setChecks] = useState(() => loadTodayChecks(todayKey()));
+  useEffect(() => { setChecks(loadTodayChecks(dateKey)); }, [dateKey]);
+  const [stamps, setStamps] = useState(() => loadStamps());
+  // 최근 7일 중 3번째, 7번째로 온 날의 첫 쪽지는 광고 없이 연다. 하루 빠져도 0으로 안 돌린다
+  // (조사: 끊기면 처음부터인 장치는 하루 놓친 사람을 떠나게 한다).
+  function stampBonusDue(): boolean {
+    const s = loadStamps();
+    const n = weekCount(s.includes(dateKey) ? s : [...s, dateKey], dateKey);
+    return [3, 7].includes(n) && !stampBonusUsed(dateKey);
+  }
+  // 쪽지를 고르면 광고가 나오는지. 고르는 화면과 로딩에서 미리 알린다.
+  // handlePick 은 뽑은 횟수를 먼저 올리고 규칙을 보므로 그 시점의 값은 늘 1 이상이다.
+  const noteAdNext = shouldShowNoteAd(1, paidAtEntry.current || stampBonusDue());
+  function toggleCheck(i: number) {
+    const done = checks.done.includes(i) ? checks.done.filter((x) => x !== i) : [...checks.done, i];
+    const next = { ...checks, date: dateKey, done };
+    saveTodayChecks(next);
+    setChecks(next);
+    // 세 번째로 체크한 순간이 이 앱이 쓸모 있었던 순간이다. 리뷰는 그때 한 번만 묻는다.
+    // 점수가 낮은 날에는 묻지 않는다.
+    if (done.length === 3 && !checks.done.includes(i) && !hasAskedReview() && (todayDraw?.summary?.score ?? 0) >= 50) {
+      void askReview().then((shown) => {
+        if (shown) {
+          markReviewAsked();
+          logEvent('review_requested', { from: 'check' });
+        }
+      });
+    }
+  }
   // 회전 값 — 열 때마다, 뽑을 때마다 바뀐다. 결과 자체(점수·쪽지)는 날짜와 사주로 고정이고,
   // 제목·한마디·힌트·질문답 같은 겉 문구만 이 값으로 돌아간다. 같은 말이 계속 나오지 않게.
   const [spin, setSpin] = useState(() => hashSeed(String(Date.now())) % 100000);
@@ -365,7 +394,9 @@ export default function App() {
       // 사용자가 닫아도 아래로 그냥 내려가 결과를 연다 - 광고를 봐야만
       // 열리는 앱이 되면 심사에서 걸린다.
       const drawsToday = incrementDailyDrawCount(dateKey);
-      if (shouldShowNoteAd(drawsToday, paidAtEntry.current)) {
+      const bonus = stampBonusDue();
+      if (bonus) spendStampBonus(dateKey);
+      if (shouldShowNoteAd(drawsToday, paidAtEntry.current || bonus)) {
         // 로딩 멘트는 0.62초마다 넘어가 마지막('광고가 끝나면 결과가 열려요')이 1.9초쯤 나온다.
         // 그걸 읽을 틈을 주고 광고를 띄운다 - 예고 없이 뜨면 이상하다는 실기기 지적.
         await wait(1200);
@@ -381,9 +412,18 @@ export default function App() {
       paidAtEntry.current = false;
       commitDraw();
       {
-        const d: TodayDraw = { date: dateKey, noteId: picked.id, fortuneType, mood, concernKey, option: concernOption };
+        const d: TodayDraw = {
+          date: dateKey, noteId: picked.id, fortuneType, mood, concernKey, option: concernOption,
+          summary: deep && concernKey
+            ? { score: deep.read.score.total, grade: BAND_LABEL[deep.read.score.band], persona: personaOf(concernKey, deep.read.todayGroup), concern: findConcern(concernKey).label, total: 5 }
+            : { score: generated.luck.total, grade: GRADE_KO[generated.luck.grade] ?? generated.luck.grade, persona: null, concern: null, total: 5 },
+        };
         saveTodayDraw(d);
         setTodayDraw(d);
+        setStamps(addStamp(dateKey));
+        const fresh = { date: dateKey, done: [], total: 5 };
+        saveTodayChecks(fresh);
+        setChecks(fresh);
       }
       replaceScreen('result');
       setSpin((v) => v + 7);
@@ -424,6 +464,7 @@ export default function App() {
       headline: decision.overall.headline,
       bestWhen: deep ? deep.timing.bestMonth.label : undefined,
       careWhen: deep ? deep.timing.hardMonth.label : undefined,
+      persona: deep && concernKey ? personaOf(concernKey, deep.read.todayGroup) : undefined,
       doItem: decision.do.action,
       dontItem: decision.dont.action,
       // 자랑거리일 때만 공유 문구에 넣는다 — "상위 90% " 를 친구에게 보내는 건
@@ -633,6 +674,9 @@ export default function App() {
           onShareRanking={handleShareWeek}
           todayNoteName={todayDraw ? NOTES.find((x) => x.id === todayDraw.noteId)?.name ?? null : null}
           onReopen={reopenToday}
+          today={todayDraw?.summary ? { ...todayDraw.summary, done: checks.done.length } : null}
+          stamps={stamps}
+          onCompat={() => setScreen('compat')}
           streak={streak}
           zodiac={zodiac}
           spin={spin}
@@ -711,6 +755,9 @@ export default function App() {
           onUnlockConcern={handleUnlockConcern}
           onOpenConcern={openConcern}
           onAskNoti={canAskNotification() && !notiAsked ? handleAskNoti : undefined}
+          checked={checks.done}
+          onToggleCheck={toggleCheck}
+          onOpenCompat={() => setScreen('compat')}
           onBack={() => goBack()}
         />
       )}

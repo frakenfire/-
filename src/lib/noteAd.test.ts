@@ -94,7 +94,8 @@ test('한 흐름에 광고를 두 번 붙이지 않는다', () => {
   assert.equal(shouldShowNoteAd(2, true), false);
   assert.equal(shouldShowNoteAd(9, true), false);
   assert.equal(shouldShowNoteAd(2, false), true);
-  assert.ok(/shouldShowNoteAd\(drawsToday, paidAtEntry\.current\)/.test(APP),
+  // 7일 도장 보상(bonus)도 광고를 건너뛰는 같은 자리로 들어간다
+  assert.ok(/shouldShowNoteAd\(drawsToday, paidAtEntry\.current( \|\| bonus)?\)/.test(APP),
     'App 이 입구에서 낸 값을 안 보고 있어요');
 });
 
