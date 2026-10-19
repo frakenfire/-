@@ -110,7 +110,7 @@ export function TodayDecisionCard({ decision, scoreWhy, date, intro, goods, avoi
                   type="button"
                   className={checked.includes(i) ? 'rn-check rn-check--on' : 'rn-check'}
                   aria-pressed={checked.includes(i)}
-                  aria-label={`${d.action} 했어요`}
+                  aria-label={d.action}
                   onClick={() => onToggle(i)}
                 >
                   {checked.includes(i) ? <Icon name="check" size={16} /> : null}

@@ -23,7 +23,7 @@ import {
   markVisit,
   updateStreak,
   peekStreak, loadSkipBirth } from './lib/storage.ts';
-import { clearAllData, saveTodayDraw, loadTodayDraw, type TodayDraw, loadTodayChecks, saveTodayChecks, loadStamps, addStamp, weekCount, stampBonusUsed, spendStampBonus } from './lib/storage.ts';
+import { clearAllData, saveTodayDraw, loadTodayDraw, type TodayDraw, loadTodayChecks, saveTodayChecks, checksOn, loadStamps, addStamp, weekCount, stampBonusUsed, spendStampBonus } from './lib/storage.ts';
 import { personaOf, BAND_LABEL } from './data/todayPersona.ts';
 import { GRADE_KO } from './lib/luck.ts';
 import { getTrustedDateKey, subscribeSafeArea, subscribeBackEvent, closeAppView, logEvent, reportError, askReview, canAskNotification, askNotificationAgreement } from './lib/toss.ts';
@@ -676,6 +676,7 @@ export default function App() {
           onReopen={reopenToday}
           today={todayDraw?.summary ? { ...todayDraw.summary, done: checks.done.length } : null}
           stamps={stamps}
+          yesterdayDone={checksOn(yesterdayKey)}
           onCompat={() => setScreen('compat')}
           streak={streak}
           zodiac={zodiac}

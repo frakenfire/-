@@ -28,6 +28,7 @@ import type { Element } from '../lib/saju.ts';
 // 힘이 되는 요소를 누르는 요소(쇠는 나무를, 물은 불을, 나무는 흙을, 불은 쇠를, 흙은 물을 누른다)
 const PRESS_OF: Record<Element, Element> = { wood: 'metal', fire: 'water', earth: 'wood', metal: 'fire', water: 'earth' };
 import { BAND_LABEL, personaOf } from '../data/todayPersona.ts';
+import { dailyZodiacRanking } from '../lib/saju.ts';
 import type { DeepRead } from '../lib/deepRead.ts';
 import type { TimingRead } from '../lib/timing.ts';
 
@@ -111,6 +112,15 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
   const headGrade = deep ? BAND_LABEL[deep.read.score.band] : (GRADE_KO[luck.grade] ?? luck.grade);
   // '오늘의 나' 이름표. 고른 고민과 오늘 힘을 받는 무리로 고른다(리뉴얼 2026-10-19).
   const persona = deep ? personaOf(deep.concernKey, deep.read.todayGroup) : null;
+  // 오늘 열두 띠 중 내 자리. 같은 날 같은 띠면 누구나 같다(아침 방송 별자리 순위처럼).
+  const myRank = zodiac ? dailyZodiacRanking(todayKey()).find((r) => r.animal === zodiac.id)?.rank ?? null : null;
+  // 내일 새 쪽지까지 남은 시간. 분 단위로만 바꾼다.
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(new Date()), 60_000);
+    return () => window.clearInterval(id);
+  }, []);
+  const leftMin = 24 * 60 - (now.getHours() * 60 + now.getMinutes());
 
   // 점수 카운트업 — 0에서 차오르며 '뽑힌' 느낌
   const [shownTotal, setShownTotal] = useState(0);
@@ -145,6 +155,12 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
     >
       {/* 1. 한눈 요약 */}
       <div className={`drawn drawn--${note.color} score-hero`}>
+        {concernLabel || myRank ? (
+          <p className="rn-chips">
+            {concernLabel ? <span className="rn-chip">{concernLabel}</span> : null}
+            {myRank && zodiac ? <span className="rn-chip rn-chip--grey">12띠 중 {zodiac.label} {myRank}위</span> : null}
+          </p>
+        ) : null}
         {persona ? (
           <p className="rn-persona">
             <span className="rn-persona__k">오늘의 나</span>
@@ -268,6 +284,9 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
           알림은 먼저 띄우지 않는다. 결과를 다 본 사람이 누를 때만 동의 창이 뜬다. */}
       <div className="sec-card tmr">
         <p className="cat4__head">내일은 어떤 쪽지가 나올까요</p>
+        <p className="rn-left">
+          새 쪽지까지 <b className="num">{Math.floor(leftMin / 60)}</b>시간 <b className="num">{leftMin % 60}</b>분
+        </p>
         <Sentences
           className="tmr__v"
           text={deep ? deep.read.todayMeet.nextDay : '쪽지는 날마다 새로 뽑아요. 내일은 오늘과 다른 쪽지가 기다리고 있어요.'}

@@ -29,15 +29,16 @@ test('스물네 상황 x 열 칸이 다 차 있고, 한 고민 안에서 같은 
   assert.equal(cells, 240);
 });
 
-// 할 것과 미룰 것은 카드의 굵은 첫 문장이다. 한 문장으로, 무엇을 하는지가 보이게 쓴다.
-// 끝맺음은 정하지 않는다. '~하세요' 만 늘어놓으면 AI 가 쓴 명령문처럼 읽힌다는
-// 지적(2026-10-12)을 받았다. 명령이 몇 개인지는 copyQuality.test 가 본다.
-function titleShape(doIt: string, avoid: string): string | null {
+// 할 것과 미룰 것은 체크 칸 옆에 놓이는 할 일 한 줄이다. '~하기' 로 끝내고 마침표는 없다.
+// 전에는 '~요.' 로 끝내라고 못 박아서 '약속까지 따라가지 않는 게 좋아요' 처럼 억지 문장이
+// 나왔다(사장님 2026-10-19). 미룰 것은 제목이 '미뤄두면 좋은 것' 이라 미룰 일 자체만 적는다.
+export function titleShape(doIt: string, avoid: string): string | null {
   for (const t of [doIt, avoid]) {
-    if (!/요\.$/.test(t)) return `제목이 말로 끝나지 않아요: ${t}`;
-    if (t.length < 15 || t.length > 50) return `제목은 15~50자예요(${t.length}자): ${t}`;
-    if (t.split(/(?<=[.?!])\s+/).length !== 1) return `제목은 한 문장이에요: ${t}`;
+    if (!/기$/.test(t)) return `할 일 한 줄은 '~기' 로 끝나요: ${t}`;
+    if (t.length < 8 || t.length > 34) return `할 일은 8~34자예요(${t.length}자): ${t}`;
+    if (/[.?!]/.test(t)) return `할 일은 한 줄이에요: ${t}`;
   }
+  if (/(않기|미루기|그만두기|피하기)$/.test(avoid)) return `미룰 것에 부정을 또 붙였어요: ${avoid}`;
   return null;
 }
 
@@ -52,9 +53,10 @@ test('할 것과 미룰 것의 제목은 한 문장이다', () => {
 });
 
 test('제목 모양을 보는 눈이 살아 있다', () => {
-  assert.equal(titleShape('답답한 부분이 있다면 믿을 만한 사람에게 의견을 구해보세요.', '오랜만에 연락하면서 곧바로 부탁부터 꺼내는 건 피하는 편이 좋겠어요.'), null);
-  assert.ok(titleShape('저장하세요.', '오랜만에 연락하면서 곧바로 부탁부터 꺼내는 건 피하는 편이 좋겠어요.'));
-  assert.ok(titleShape('믿을 만한 사람에게 의견을 구해보세요. 생각보다 가까이 있어요.', '부탁부터 꺼내는 건 피하는 편이 좋겠어요.'));
+  assert.equal(titleShape('믿을 만한 사람에게 의견 구하기', '오랜만에 연락해서 부탁부터 꺼내기'), null);
+  assert.ok(titleShape('의견을 구해보세요.', '부탁부터 꺼내기'));
+  assert.ok(titleShape('믿을 만한 사람에게 의견 구하기', '부탁부터 꺼내지 않기'));
+  assert.ok(titleShape('저장하기', '부탁부터 꺼내기'));
 });
 
 // 설명은 한두 문장이다. 첫 문장은 구체적으로 어떻게, 둘째 문장은 그러면 무엇이

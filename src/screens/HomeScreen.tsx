@@ -70,6 +70,8 @@ type Props = {
   today?: { score: number; grade: string; persona: string | null; concern: string | null; total: number; done: number } | null;
   /** 쪽지를 뽑은 날들 */
   stamps?: string[];
+  /** 어제 해본 것 개수 */
+  yesterdayDone?: number;
   onCompat?: () => void;
 };
 
@@ -86,6 +88,7 @@ export function HomeScreen({
   onReopen,
   today = null,
   stamps = [],
+  yesterdayDone = 0,
   onCompat,
 }: Props) {
   // 오늘 이미 뽑았으면 그 결과를 히어로 카드에도 반영한다(잠긴 ?  실제 값).
@@ -101,6 +104,11 @@ export function HomeScreen({
   const [rankOpen, setRankOpen] = useState(false);
   const week = lastWeek(todayKey());
   const weekOn = week.filter((d) => stamps.includes(d.key)).length;
+  const drawnToday = stamps.includes(todayKey());
+  // 다음 '광고 없이' 까지 남은 번 수. 가까울수록 더 자주 온다(도장 카드 실험).
+  const gift = [3, 7].find((n) => n > weekOn);
+  const left = gift ? gift - weekOn : 0;
+  const first = findZodiac(ranking[0]?.animal ?? '')?.label;
 
 
   return (
@@ -221,22 +229,41 @@ export function HomeScreen({
 
       {/* 7일 도장. 연속으로 온 날이 눈에 보여야 내일 또 온다(조사: 출석형 리텐션). */}
       <section className="sec-card rn-stamps" aria-label="7일 도장">
+        {/* 연속 일수를 크게. 잃기 아까운 숫자가 눈에 보여야 내일 또 연다(듀오링고 연속 기록). */}
         <div className="rn-stamps__head">
-          <p className="cat4__head">7일 도장</p>
+          <p className="rn-streak">
+            <b className="num rn-streak__n">{drawnToday ? streak : Math.max(streak, 0)}</b>
+            <span className="rn-streak__u">일째</span>
+          </p>
           <span className="rn-stamps__run">이번 주 <b className="num">{weekOn}</b>/7</span>
         </div>
+        <p className="rn-streak__sub">
+          {drawnToday
+            ? '오늘 도장을 찍었어요. 내일 또 만나요.'
+            : streak > 0
+              ? `오늘 한 장이면 ${streak + 1}일째예요.`
+              : '오늘 첫 도장을 찍어볼까요.'}
+        </p>
         <ol className="rn-stamps__row">
           {week.map((d) => {
             const on = stamps.includes(d.key);
             return (
-              <li key={d.key} className={on ? 'rn-stamp rn-stamp--on' : d.key === todayKey() ? 'rn-stamp rn-stamp--today' : 'rn-stamp'}>
+              <li key={d.key} className={on ? (d.key === todayKey() ? 'rn-stamp rn-stamp--on rn-stamp--new' : 'rn-stamp rn-stamp--on') : d.key === todayKey() ? 'rn-stamp rn-stamp--today' : 'rn-stamp'}>
                 <span className="rn-stamp__dot">{on ? <Icon name="check" size={16} /> : null}</span>
                 <span className="rn-stamp__d">{d.label}</span>
               </li>
             );
           })}
         </ol>
-        <p className="rn-stamps__hint">한 주에 세 번째, 일곱 번째로 오는 날은 광고 없이 열려요.</p>
+        <p className="rn-gift">
+          <span className="rn-gift__icon" aria-hidden><Icon name="heartSpark" size={18} /></span>
+          {!gift
+            ? '이번 주 광고 없이 열리는 날은 다 받았어요.'
+            : left === 1 && !drawnToday
+              ? '오늘 쪽지는 광고 없이 열려요.'
+              : `광고 없이 열리는 날까지 ${left}번 남았어요.`}
+        </p>
+        {yesterdayDone > 0 ? <p className="rn-stamps__hint">어제는 해볼 것 {yesterdayDone}개를 해봤어요.</p> : null}
       </section>
 
       {/* 둘이 보는 것과 모두가 보는 것. 궁합은 친구를 부르는 자리라 홈 첫 화면에 둔다. */}
@@ -251,7 +278,7 @@ export function HomeScreen({
         <button type="button" className="rn-tile" aria-expanded={rankOpen} onClick={() => setRankOpen((v) => !v)}>
           <span className="rn-tile__icon" aria-hidden><Icon name="rank" size={22} /></span>
           <strong className="rn-tile__k">오늘의 띠 서열</strong>
-          <span className="rn-tile__v">{myRank ? `내 띠는 ${myRank}위` : '열두 띠 순위 보기'}</span>
+          <span className="rn-tile__v">{myRank ? `내 띠는 ${myRank}위` : first ? `오늘 1위는 ${first}` : '열두 띠 순위 보기'}</span>
         </button>
       </div>
 

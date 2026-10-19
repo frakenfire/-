@@ -90,9 +90,9 @@ export type LetterParts = {
  * 그래서 맨 위를 이 다섯 칸으로 못 박는다. 칸마다 맡은 일이 다르다.
  *   overall.headline  오늘 전체 판단. 해도 되는 것과 미룰 것을 같이 말한다
  *   overall.summary   그 판단의 까닭. 할 일을 또 적지 않는다
- *   do.action         오늘 할 것 하나. '~하세요' 로 끝난다
+ *   do.action         오늘 해볼 것 하나. 체크 칸 옆 할 일 한 줄로 '~기' 로 끝난다
  *   do.why            왜 오늘 그걸 하면 좋은가
- *   dont.action       오늘 하지 말 것 하나. '~마세요' 로 끝난다
+ *   dont.action       오늘 미뤄두면 좋은 것 하나. 미룰 일 자체를 '~기' 로 적는다
  *   dont.why          하면 무슨 일이 생기는가
  */
 export type TodayDecision = {

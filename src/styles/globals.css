@@ -3730,3 +3730,25 @@ strong {
 .rn-tile__k { font-size: 15px; line-height: 22.5px; font-weight: 700; color: var(--gray-900); }
 .rn-tile__v { font-size: 13px; line-height: 19.5px; font-weight: 500; color: var(--gray-600); word-break: keep-all; }
 .rn-tile[aria-expanded='true'] { border-color: var(--brand); }
+
+/* 리뉴얼 2: 매일 오고 싶게. 숫자는 크게, 도장은 찍히게, 남은 것은 세어 준다 */
+.rn-streak { margin: 0; display: flex; align-items: baseline; gap: 2px; }
+.rn-streak__n { font-size: 40px; line-height: 50px; font-weight: 700; letter-spacing: -0.02em; color: var(--brand); }
+.rn-streak__u { font-size: 17px; line-height: 25.5px; font-weight: 700; color: var(--gray-900); }
+.rn-streak__sub { margin: 2px 0 12px; font-size: 15px; line-height: 22.5px; font-weight: 500; color: var(--gray-700); }
+.rn-stamp--today .rn-stamp__dot { animation: rn-pulse 1.6s ease-in-out infinite; }
+.rn-stamp--new .rn-stamp__dot { animation: rn-stampin 0.5s var(--ease-spring) both; }
+@keyframes rn-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.1); border-color: var(--brand); } }
+@keyframes rn-stampin { 0% { transform: scale(1.8); opacity: 0; } 60% { transform: scale(0.9); opacity: 1; } 100% { transform: scale(1); } }
+.rn-gift { margin: 14px 0 0; display: flex; align-items: center; gap: 6px; padding: 10px 12px; border-radius: 12px; background: var(--brand-soft); font-size: 14px; line-height: 21px; font-weight: 600; color: var(--brand-strong); }
+.rn-gift__icon { display: flex; }
+.rn-stamps__hint + .rn-gift, .rn-gift + .rn-stamps__hint { margin-top: 10px; }
+.rn-chips { margin: 0 0 10px; display: flex; flex-wrap: wrap; gap: 6px; }
+.rn-chips .rn-chip { margin-left: 0; background: var(--white); }
+.rn-chip--grey { color: var(--gray-700); }
+.rn-persona { animation: rn-stampin 0.55s var(--ease-spring) 0.35s both; }
+.rn-left { margin: 0 0 10px; font-size: 15px; line-height: 22.5px; font-weight: 600; color: var(--gray-700); }
+.rn-left b { font-size: 20px; line-height: 29px; color: var(--brand-strong); }
+@media (prefers-reduced-motion: reduce) {
+  .rn-stamp--today .rn-stamp__dot, .rn-stamp--new .rn-stamp__dot, .rn-persona { animation: none; }
+}

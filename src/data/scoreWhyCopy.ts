@@ -22,7 +22,7 @@ export const LUCK_NAME: Record<ConcernKey, string> = {
 };
 
 /** 점수 옆 등급말 */
-export const BAND_WORD: Record<Band, string> = { good: '해볼 만해요', ok: '무난해요', hard: '조심할 때예요' };
+export const BAND_WORD: Record<Band, string> = { good: '해볼 만한 날', ok: '무난한 날', hard: '조심할 날' };
 
 /** 큰 점수 아래 첫 줄과 해볼 것 상자. 고민마다 다르게 쓴다(같은 말이 모든 고민에 나오면 성의 없어 보인다) */
 export const LUCK_TODAY: Record<ConcernKey, Record<Band, { head: string; act: string }>> = {

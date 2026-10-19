@@ -399,6 +399,16 @@ export function loadTodayChecks(date: string): TodayChecks {
   return { date, done: [], total: 0 };
 }
 
+/** 마지막으로 남은 체크가 그 날짜 것이면 한 개수, 아니면 0 */
+export function checksOn(date: string): number {
+  try {
+    const c = JSON.parse(safeGet(CHECKS_KEY) ?? 'null') as TodayChecks | null;
+    return c && c.date === date && Array.isArray(c.done) ? c.done.length : 0;
+  } catch {
+    return 0;
+  }
+}
+
 export function saveTodayChecks(c: TodayChecks): boolean {
   return safeSet(CHECKS_KEY, JSON.stringify(c));
 }

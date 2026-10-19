@@ -72,10 +72,11 @@ test('다섯 칸이 하나도 비어 있지 않다', () => {
 // '~하세요' 와 '~하지 마세요' 만 늘어놓은 글이 AI 가 쓴 명령문처럼 읽힌다는 지적을
 // 받았다(2026-10-12). 명령이 몇 번 나오는지는 src/data/copyQuality.test.ts 가 본다.
 // '조심하세요', '생각해보세요' 처럼 무엇을 하라는지 없는 말은 여전히 안 된다.
+// 2026-10-19 부터는 체크 칸 옆 할 일 한 줄이라 '~기' 로 끝난다(optionDay.test 의 titleShape).
 function suggestShape(doAction: string, dontAction: string): string | null {
-  if (!/요\.$/.test(doAction)) return `할 것이 말로 끝나지 않아요: ${doAction}`;
-  if (!/요\.$/.test(dontAction)) return `미룰 것이 말로 끝나지 않아요: ${dontAction}`;
-  if (/^(조심하세요|생각해보세요|주의하세요)\.$/.test(doAction.replace(/^오늘은\s*/, ''))) return '목적어 없음';
+  if (!/기$/.test(doAction)) return `할 것이 할 일 한 줄이 아니에요: ${doAction}`;
+  if (!/기$/.test(dontAction)) return `미룰 것이 할 일 한 줄이 아니에요: ${dontAction}`;
+  if (/^(조심하기|생각해보기|주의하기)$/.test(doAction)) return '목적어 없음';
   return null;
 }
 
@@ -92,7 +93,7 @@ test('할 것과 미룰 것이 말로 끝난다', () => {
 });
 
 // 일반 쪽지(dayVibe) 열 칸도 같은 기준이다.
-test('일반 쪽지도 할 일과 하지 마세요로 끝난다', () => {
+test('일반 쪽지도 할 일 한 줄로 끝난다', () => {
   const bad: string[] = [];
   for (const { where, concern, d } of ALL) {
     if (concern) continue;
@@ -103,9 +104,9 @@ test('일반 쪽지도 할 일과 하지 마세요로 끝난다', () => {
 });
 
 test('할 일 모양을 보는 눈이 살아 있다', () => {
-  assert.equal(suggestShape('믿을 만한 사람에게 의견을 구해보세요.', '곧바로 부탁부터 꺼내는 건 피하는 편이 좋겠어요.'), null);
-  assert.ok(suggestShape('의견 구하기', '곧바로 부탁부터 꺼내는 건 피하는 편이 좋겠어요.'));
-  assert.ok(suggestShape('조심하세요.', '부탁은 미뤄두는 게 좋겠어요.'));
+  assert.equal(suggestShape('믿을 만한 사람에게 의견 구하기', '곧바로 부탁부터 꺼내기'), null);
+  assert.ok(suggestShape('의견을 구해보세요.', '곧바로 부탁부터 꺼내기'));
+  assert.ok(suggestShape('조심하기', '부탁부터 꺼내기'));
 });
 
 test('할 것과 하지 말 것은 서로 다른 말이고, 까닭도 서로 다르다', () => {
@@ -173,13 +174,13 @@ function contradiction(d: TodayDecision): string | null {
     // 미루라고 한 것을 할 것이 권한다. 낱말 바로 뒤 몇 글자 안에서 권할 때만
     // 본다 - '내키지 않는 부탁 하나는 오늘 정중하게 거절해보세요' 는 부탁을 하라는
     // 말이 아니다.
-    if (forbidden.includes(t) && new RegExp(`${t}.{0,10}(세요|봐요|좋아요)`).test(d.do.action)) {
+    if (forbidden.includes(t) && new RegExp(`${t}.{0,10}(세요|봐요|좋아요|기$)`).test(d.do.action)) {
       return `미루라던 '${t}' 을 할 것이 권해요`;
     }
     // 해도 된다던 것을 하지 말 것이 막는다. 마찬가지로 바로 뒤에서 막을 때만
     // 본다 - '연락 한 번 없다고 혼자 결론 내리는 건 미뤄두세요' 는 연락을 막는 말이
     // 아니다. '연락을 끊는 것' 은 오히려 연락하라는 말이라 뺀다.
-    if (allowed.includes(t) && new RegExp(`${t}(?:(?!끊|그만).){0,10}${HOLD}`).test(d.dont.action)) {
+    if (allowed.includes(t) && (new RegExp(`${t}(?:(?!끊|그만).){0,10}${HOLD}`).test(d.dont.action) || new RegExp(`${t}(?:(?!끊|그만|없다고|늦다고|안 ).){0,8}기$`).test(d.dont.action))) {
       return `해도 된다던 '${t}' 을 하지 말 것이 막아요`;
     }
   }

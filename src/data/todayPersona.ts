@@ -56,4 +56,4 @@ export function personaOf(concern: ConcernKey, group: GodGroup): string {
 }
 
 // 고민 점수의 등급말. 숫자 옆에 한 단어가 있어야 '이게 높은 건가' 가 안 생긴다.
-export const BAND_LABEL: Record<Band, string> = { good: '해볼 만해요', ok: '무난해요', hard: '조심할 때예요' };
+export const BAND_LABEL: Record<Band, string> = { good: '해볼 만한 날', ok: '무난한 날', hard: '조심할 날' };
