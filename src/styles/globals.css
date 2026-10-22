@@ -564,7 +564,7 @@ strong {
   justify-content: center;
   flex: none;
   border-radius: 999px;
-  background: var(--gray-50);
+  background: transparent;
   color: var(--gray-800);
   font-weight: 700;
   line-height: 1;
@@ -2295,10 +2295,10 @@ strong {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 40px;
-  height: 40px;
+  width: 48px;
+  height: 48px;
   border-radius: 50%;
-  background: var(--brand-soft);
+  background: var(--gray-50);
   color: var(--brand-strong);
 }
 .concern-row__body { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
@@ -3111,10 +3111,10 @@ strong {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 40px;
-  height: 40px;
+  width: 48px;
+  height: 48px;
   border-radius: 50%;
-  background: var(--brand-soft);
+  background: var(--gray-50);
   color: var(--brand-strong);
 }
 .more__body { min-width: 0; }
@@ -3491,7 +3491,7 @@ strong {
 
 /* 리뉴얼 5: 메인. 점신처럼 위는 둥근 입체 그림과 큰 글, 아래는 고민 칩과 바로가기 */
 .hx { position: relative; display: flex; flex-direction: column; align-items: flex-start; margin-bottom: 20px; padding: 24px 20px 20px; border-radius: 24px; border: 1px solid var(--gray-200); background: linear-gradient(180deg, #e8f3ff 0, #ffffff 180px); }
-.hx__orb { position: absolute; top: 14px; right: 14px; filter: drop-shadow(0 10px 14px rgba(25, 74, 166, 0.22)); animation: hx-float 3.2s ease-in-out infinite; }
+.hx__orb { position: absolute; top: 14px; right: 14px; filter: drop-shadow(0 8px 10px rgba(0, 29, 58, 0.12)); animation: hx-float 3.2s ease-in-out infinite; }
 @keyframes hx-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
 .hx__kw { font-size: 14px; line-height: 21px; font-weight: 600; color: var(--brand-strong); }
 .hx__line { margin: 6px 0 0; padding-right: 84px; font-size: 22px; line-height: 31px; font-weight: 700; letter-spacing: -0.02em; color: var(--gray-900); word-break: keep-all; text-wrap: balance; }
@@ -3543,7 +3543,7 @@ strong {
 .hx__orb--done { top: 16px; right: 16px; }
 .score-hero.rn-hero { position: relative; }
 .rn-hero__art { position: absolute; top: 16px; right: 16px; filter: drop-shadow(0 8px 12px rgba(0, 29, 58, 0.14)); }
-.reveal-orb { animation: hx-float 2.4s ease-in-out infinite; filter: drop-shadow(0 18px 24px rgba(25, 74, 166, 0.28)); }
+.reveal-orb { animation: hx-float 2.4s ease-in-out infinite; filter: drop-shadow(0 14px 18px rgba(0, 29, 58, 0.14)); }
 .compat-q { display: flex; align-items: center; justify-content: center; width: 72px; height: 72px; border-radius: 50%; border: 2px dashed var(--gray-300); font-size: 22px; line-height: 31px; font-weight: 700; color: var(--gray-400); }
 .compat-pair__art { animation: hx-float 2.6s ease-in-out infinite; }
 .cbest { margin-top: 8px; padding: 20px; border-radius: 20px; border: 1px solid var(--gray-200); background: var(--white); }

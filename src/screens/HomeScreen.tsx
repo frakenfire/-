@@ -20,6 +20,12 @@ function relTone(rel: BranchRelation): 'bond' | 'rough' | 'plain' {
   return 'plain';
 }
 
+// 앞말에 붙어야 하는 말(대로, 것, 수, 때 ...) 앞의 띄어쓰기를 줄이 안 바뀌는 칸으로 바꾼다.
+// 글자 폭으로 줄을 나누니 '오늘은 늘 하던 / 대로 할수록' 처럼 갈라졌다.
+function glue(t: string): string {
+  return t.replace(/ (대로|것|수|때|만큼|데|줄|뿐|듯|척|걸|게)(?=[\s이가은는을를도에의로만.]|$)/g, ' $1');
+}
+
 // 오늘까지 7일. 도장 줄에 쓴다.
 function lastWeek(today: string): { key: string; label: string }[] {
   return Array.from({ length: 7 }, (_, i) => {
@@ -156,13 +162,13 @@ export function HomeScreen({
         <section className="hx">
           <Art name="crystal" size={84} className="hx__orb" />
           <span className="hx__kw">{zodiac && saju ? `오늘 ${zodiac.label}` : '오늘의 한마디'}</span>
-          <p className="hx__line">{zodiac && saju ? saju.title : vibe.head}</p>
-          <p className="hx__hint">{zodiac && saju ? saju.headline.split(/(?<=\.)\s+/)[0] : vibe.line}</p>
+          <p className="hx__line">{glue(zodiac && saju ? saju.title : vibe.head)}</p>
+          <p className="hx__hint">{glue(zodiac && saju ? saju.headline.split(/(?<=\.)\s+/)[0] : vibe.line)}</p>
           <p className="hx__ask">어떤 고민이 있나요?</p>
           <div className="hx__chips">
             {CONCERNS.map((c) => (
               <button key={c.key} type="button" className="hx__chip" onClick={() => onStart(c.key)}>
-                <Art name={CONCERN_ART[c.key]} size={20} />
+                <Art name={CONCERN_ART[c.key]} size={26} />
                 {c.label}
               </button>
             ))}
