@@ -534,6 +534,16 @@ export default function App() {
     return { timing, read: buildDeepRead(pillars, timing, concernKey, concernOption, dateKey, birth?.name ?? null) };
   }, [concernKey, concernOption, birthInput, pillars, birth?.gender, birth?.name, dateKey]);
 
+  // 그제, 어제의 '오늘' 기운 점수(일진). 결과 맨 위 흐름 곡선에 쓴다. 고민 총점은 날마다 거의 안 변해서 곡선이 평평했다. 날짜만 바꿔 같은 계산을 돌린다.
+  const flow = useMemo(() => {
+    if (!deep || !concernKey || !pillars) return null;
+    return [-2, -1].map((n) => {
+      const d = new Date(`${dateKey}T12:00:00`);
+      d.setDate(d.getDate() + n);
+      return buildDeepRead(pillars, deep.timing, concernKey, concernOption, todayKey(d), null).score.parts.find((p) => p.k === '오늘')?.score ?? 70;
+    });
+  }, [deep, concernKey, concernOption, pillars, dateKey]);
+
   function handleConcern(key: ConcernKey) {
     setConcernKey(key);
     setConcernOption(null);
@@ -759,6 +769,7 @@ export default function App() {
           checked={checks.done}
           onToggleCheck={toggleCheck}
           onOpenCompat={() => setScreen('compat')}
+          flow={flow}
           onBack={() => goBack()}
         />
       )}

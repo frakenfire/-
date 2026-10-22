@@ -41,6 +41,7 @@ await shot('6-result');
 const checks = page.locator('.rn-check');
 if (await checks.count()) { await checks.nth(0).click(); await checks.nth(2).click(); await sleep(400); await checks.nth(0).scrollIntoViewIfNeeded(); await page.screenshot({ path: out + '/6b-checked.png' }); }
 
+await page.getByRole('button', { name: '재미' }).click(); await sleep(1200); await page.screenshot({ path: out + '/6c-tab.png' });
 await page.goto('http://localhost:5173/');
 await sleep(1500);
 await shot('7-home-returning');

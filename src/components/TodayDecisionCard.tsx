@@ -1,7 +1,7 @@
 import type { TodayDecision } from '../types/fortune.ts';
 import { Sentences } from './Sentences.tsx';
 import type { ScoreWhy } from '../lib/scoreWhy.ts';
-import { Icon } from './Icon.tsx';
+import { Icon, type IconName } from './Icon.tsx';
 
 export type Tile = { k: string; v: string; swatch?: string };
 
@@ -39,7 +39,7 @@ export function TodayDecisionCard({ decision, scoreWhy, date, intro, goods, avoi
       {/* 오늘 풀이와 점수 이유를 한 장에. 토스 앱처럼 위에서 아래로: 날짜 → 큰 결론 → 설명 →
           점수가 어떻게 나왔는지(막대) → 사주를 어디서 봤는지(항목) → 마음 한 줄.
           두 장으로 나눠 두니 같은 얘기를 두 번 읽는 느낌이었다(사장님 2026-10-12). */}
-      <div className="sec-card tdc__overall">
+      <div className="sec-card tdc__overall" id="rn-sec-today">
         <div className="tdc__top">
           <p className="cat4__head">오늘 풀이</p>
           {date ? <span className="tdc__date">{date}</span> : null}
@@ -99,7 +99,7 @@ export function TodayDecisionCard({ decision, scoreWhy, date, intro, goods, avoi
           </div>
         ) : null}
       </div>
-      <div className="sec-card tdc__act tdc__act--do">
+      <div className="sec-card tdc__act tdc__act--do" id="rn-sec-do">
         <p className="cat4__head">오늘 해보면 좋은 것</p>
         {intro ? <Sentences className="tdc__body tdc__intro" text={intro.do} /> : null}
         <ol className="decide__list decide__list--do">
@@ -149,18 +149,23 @@ export function TodayDecisionCard({ decision, scoreWhy, date, intro, goods, avoi
   );
 }
 
+const TILE_ICON: Record<string, IconName> = { 음식: 'bowl', 음악: 'headphone', 친구: 'users', '조심할 띠': 'users', 시간: 'clock', 방향: 'compass' };
+
 function Tiles({ title, tiles, why }: { title: string; tiles: Tile[]; why: string }) {
   return (
     <div className="tdc__tiles">
       <p className="tdc__tiles-k">{title}</p>
-      <ul className="tdc__grid">
+      {/* 점신 '오늘의 행운' 목록처럼 한 줄에 하나, 오른쪽에 동그란 그림. */}
+      <ul className="rn-luck">
         {tiles.map((t) => (
-          <li key={t.k} className="tdc__tile">
-            <span className="tdc__tile-k">
-              {t.swatch ? <i className="tdc__swatch" style={{ background: t.swatch }} aria-hidden /> : null}
-              {t.k}
+          <li key={t.k} className="rn-luck__row">
+            <span className="rn-luck__txt">
+              <span className="rn-luck__k">{t.k}</span>
+              <strong className="rn-luck__v">{t.v}</strong>
             </span>
-            <strong className="tdc__tile-v">{t.v}</strong>
+            <span className="rn-luck__thumb" style={t.swatch ? { background: t.swatch } : undefined} aria-hidden>
+              {t.swatch ? null : <Icon name={TILE_ICON[t.k] ?? 'sparkle'} size={22} />}
+            </span>
           </li>
         ))}
       </ul>

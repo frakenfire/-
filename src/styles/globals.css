@@ -84,7 +84,8 @@ a:focus-visible {
      카드가 인디케이터 바에 딱 붙어 답답해 보인다. */
   padding: var(--space-4) var(--space-6)
     calc(var(--space-8) + var(--sab, env(safe-area-inset-bottom, 0px)));
-  overflow-y: auto;
+  /* 스크롤은 문서가 한다. 여기를 auto 로 두면 스크롤 상자가 돼서 결과 화면 구역 탭이 위에 붙지 않았다. */
+  overflow-x: clip;
 }
 /* 헤더는 상단에 고정하고, 선택 콘텐츠(그리드·카드)만 남은 공간을
    꽉 채워 세로 중앙에 오게 한다. center(전체 중앙정렬)와 달리 제목이
@@ -1347,10 +1348,6 @@ strong {
   .note {
     max-width: 96px;
   }
-  .score-ring {
-    width: 152px;
-    height: 152px;
-  }
 }
 /* 접근성 — 모션 최소화 설정 사용자에겐 무한/과한 애니메이션을 끈다. */
 @media (prefers-reduced-motion: reduce) {
@@ -1844,37 +1841,6 @@ strong {
   padding: 20px;
   display: block;
 }
-.score-hero__top {
-  display: flex;
-  align-items: center;
-}
-.score-hero__mascot {
-  flex: none;
-  display: flex;
-}
-.score-hero__num {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-.score-hero__k {
-  font-size: 14px;
-  line-height: 21px;
-  font-weight: 500;
-  color: var(--gray-700);
-}
-.score-hero__v {
-  font-size: 20px;
-  line-height: 29px;
-  font-weight: 700;
-  color: var(--brand-strong);
-  letter-spacing: -0.02em;
-}
-.score-hero__v b {
-  font-size: 42px;
-  line-height: 52px;
-  font-weight: 700;
-}
 .score-hero__grade {
   font-size: 15px;
   line-height: 22.5px;
@@ -2099,8 +2065,7 @@ strong {
   transform-origin: center;
   animation: mascot-blink 4.6s ease-in-out infinite;
 }
-.today-hook__art svg,
-.score-hero__mascot svg {
+.today-hook__art svg {
   animation: mascot-bob 3s ease-in-out infinite;
 }
 @media (prefers-reduced-motion: reduce) {
@@ -2120,7 +2085,7 @@ strong {
   95% { transform: scaleY(0.1); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .today-hook__art svg, .score-hero__mascot svg, .compat-result__mascot svg { animation: none; }
+  .today-hook__art svg, .compat-result__mascot svg { animation: none; }
 }
 
 /* ── 쪽지 석 장: 가로로 긴 봉투 세 줄. 작은 카드 셋보다 크고, 누르기 쉽다 ── */
@@ -2170,7 +2135,7 @@ strong {
 }
 
 /* 화면 전환 중 옆으로 삐져나오는 폭을 가둔다 */
-.app { overflow-x: hidden; }
+.app { overflow-x: clip; }
 
 /* ── 쪽지 화면 되돌림: 제비뽑기처럼 세 장이 통에서 솟는다. 색은 흰 종이와 회색뿐 ── */
 @keyframes note-float {
@@ -2435,35 +2400,6 @@ strong {
 
 /* ── 결과 화면: 점신·포스텔러·토스 운세가 공통으로 쓰는 순서를 따른다 ──
    총운 게이지 → 네 가지 운 → 행운 요소 → 개운(오늘 이렇게) → 나에게 → 풀이 → 띠 → 공유 */
-.score-ring {
-  position: relative;
-  flex: none;
-}
-.score-ring__svg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  transform: rotate(-90deg);
-}
-.score-ring__bg {
-  fill: none;
-  stroke: var(--white);
-  stroke-width: 9;
-}
-.score-ring__fg {
-  fill: none;
-  stroke: var(--brand);
-  stroke-width: 9;
-  stroke-linecap: round;
-}
-.score-ring .score-hero__mascot {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
 
 /* 회색 바탕 위 흰 카드: 구역이 한눈에 나뉘고 입체감이 생긴다 */
 .sec-card {
@@ -2752,11 +2688,8 @@ strong {
 /* 여섯 칸이 왜 그렇게 나왔는지. 칸들과 한 덩이로 읽히되 답보다는 뒤로 물러난다. */
 
 /* 점수 카드: 고리를 조금 줄이고 숫자 쪽으로 무게를 옮긴다 */
-.score-ring { width: 96px; height: 96px; }
-.score-hero__top { gap: 14px; }
 
 /* 고리 안의 마스코트가 테두리를 넘지 않게 */
-.score-ring .score-hero__mascot svg { width: 60px; height: 60px; }
 
 /* '더 보기' 줄: 보러가기 글씨가 본문을 밀어 제목이 두 줄로 꺾였다 */
 
@@ -3612,11 +3545,7 @@ strong {
 /* 오늘 곁에 두면 좋은 것 / 멀리하면 좋은 것 */
 .tdc__tiles { margin-top: 16px; padding: 16px; border-radius: 14px; background: var(--gray-50); }
 .tdc__tiles-k { margin: 0 0 10px; font-size: 15px; line-height: 22.5px; font-weight: 700; color: var(--gray-900); }
-.tdc__grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .tdc__tile { display: grid; gap: 2px; padding: 10px 12px; border-radius: 10px; background: var(--white); min-width: 0; }
-.tdc__tile-k { display: flex; align-items: center; gap: 6px; font-size: 13px; line-height: 19.5px; font-weight: 600; color: var(--gray-700); }
-.tdc__tile-v { font-size: 15px; line-height: 22.5px; font-weight: 700; color: var(--gray-900); word-break: keep-all; }
-.tdc__swatch { display: inline-block; width: 12px; height: 12px; border-radius: 50%; border: 1px solid var(--gray-200); }
 .tdc__tiles-why { margin: 10px 0 0; font-size: 15px; line-height: 22.5px; font-weight: 500; color: var(--gray-800); word-break: keep-all; }
 /* 오늘 풀이 한 장: 날짜, 점수 막대, 사주 항목 */
 .tdc__top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
@@ -3744,7 +3673,7 @@ strong {
 .rn-gift__icon { display: flex; }
 .rn-stamps__hint + .rn-gift, .rn-gift + .rn-stamps__hint { margin-top: 10px; }
 .rn-chips { margin: 0 0 10px; display: flex; flex-wrap: wrap; gap: 6px; }
-.rn-chips .rn-chip { margin-left: 0; background: var(--white); }
+.rn-chips .rn-chip { margin-left: 0; }
 .rn-chip--grey { color: var(--gray-700); }
 .rn-persona { animation: rn-stampin 0.55s var(--ease-spring) 0.35s both; }
 .rn-left { margin: 0 0 10px; font-size: 15px; line-height: 22.5px; font-weight: 600; color: var(--gray-700); }
@@ -3752,3 +3681,41 @@ strong {
 @media (prefers-reduced-motion: reduce) {
   .rn-stamp--today .rn-stamp__dot, .rn-stamp--new .rn-stamp__dot, .rn-persona { animation: none; }
 }
+
+/* 리뉴얼 3: 점신식 흐름 곡선, 구역 탭, 행운 목록 */
+.score-hero.rn-hero { background: var(--white); border: 1px solid var(--gray-200); box-shadow: none; }
+.rn-flow { margin-top: 4px; text-align: center; }
+.rn-flow__date { margin: 0; font-size: 14px; line-height: 21px; font-weight: 600; color: var(--gray-700); text-align: left; }
+.rn-chart { margin: 4px -4px 0; }
+.rn-chart__svg { display: block; width: 100%; height: auto; overflow: visible; }
+.rn-chart__line { fill: none; stroke: var(--brand); stroke-width: 2.5; stroke-linecap: round; stroke-dasharray: 600; stroke-dashoffset: 600; animation: rn-draw 1s ease-out 0.2s forwards; }
+.rn-chart__next { fill: none; stroke: var(--gray-300); stroke-width: 2; stroke-dasharray: 4 5; }
+.rn-chart__q { fill: var(--white); stroke: var(--gray-300); stroke-width: 1.5; }
+.rn-chart__qt { font-size: 13px; font-weight: 700; fill: var(--gray-500); }
+.rn-chart__dot { fill: var(--brand); stroke: var(--white); stroke-width: 3; animation: rn-stampin 0.5s var(--ease-spring) 1s both; transform-box: fill-box; transform-origin: center; }
+@keyframes rn-draw { to { stroke-dashoffset: 0; } }
+.rn-chart__days { list-style: none; margin: 6px 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); }
+.rn-chart__day { font-size: 13px; line-height: 19.5px; font-weight: 500; color: var(--gray-500); }
+.rn-chart__day--on { justify-self: center; padding: 0 10px; border: 1.5px solid var(--brand); border-radius: 999px; color: var(--brand-strong); font-weight: 700; }
+.rn-flow__k { margin: 18px 0 0; font-size: 14px; line-height: 21px; font-weight: 500; color: var(--gray-700); }
+.rn-flow__v { margin: 0; font-size: 22px; line-height: 31px; font-weight: 700; color: var(--gray-900); }
+.rn-flow__v b { font-size: 56px; line-height: 70px; letter-spacing: -0.03em; }
+.rn-flow__grade { margin: 0; font-size: 17px; line-height: 25.5px; font-weight: 600; color: var(--brand-strong); }
+
+.rn-tabs { position: sticky; top: 0; z-index: 5; display: flex; margin: 16px -20px 0; padding: 0 20px; background: var(--white); border-bottom: 1px solid var(--gray-200); }
+.rn-tab { flex: 1; min-height: 46px; padding: 0; border: 0; background: none; font-size: 15px; line-height: 22.5px; font-weight: 600; color: var(--gray-500); box-shadow: inset 0 -2px 0 transparent; }
+.rn-tab--on { color: var(--gray-900); box-shadow: inset 0 -2px 0 var(--gray-900); }
+#rn-sec-today, #rn-sec-do, #rn-sec-luck, #rn-sec-tmr { scroll-margin-top: 56px; }
+
+.rn-luck { list-style: none; margin: 0; padding: 0; }
+.rn-luck__row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; }
+.rn-luck__row + .rn-luck__row { border-top: 1px solid var(--gray-100); }
+.rn-luck__txt { display: flex; flex-direction: column; min-width: 0; }
+.rn-luck__k { font-size: 13px; line-height: 19.5px; font-weight: 500; color: var(--gray-600); }
+.rn-luck__v { font-size: 17px; line-height: 25.5px; font-weight: 700; color: var(--gray-900); word-break: keep-all; }
+.rn-luck__thumb { flex: none; display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; border-radius: 50%; background: var(--brand-soft); color: var(--brand-strong); border: 1px solid var(--gray-200); }
+@media (prefers-reduced-motion: reduce) { .rn-chart__line { animation: none; stroke-dashoffset: 0; } .rn-chart__dot { animation: none; } }
+.rn-flow__date { display: flex; justify-content: space-between; }
+.rn-flow__date span { font-size: 13px; line-height: 19.5px; font-weight: 500; color: var(--gray-500); }
+.rn-chips .rn-chip { background: var(--gray-100); }
+.rn-chips .rn-chip:first-child { background: var(--brand-soft); }

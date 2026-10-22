@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { Mascot } from '../components/Mascot.tsx';
 import { MoreConcerns } from '../components/MoreConcerns.tsx';
 import { AppLayout } from '../components/AppLayout.tsx';
 import { Disclaimer } from '../components/Disclaimer.tsx';
@@ -57,10 +56,19 @@ type Props = {
   onToggleCheck?: (i: number) => void;
   /** 맨 끝 궁합 카드 */
   onOpenCompat?: () => void;
+  /** 그제, 어제 점수. 오늘 흐름 곡선에 쓴다 */
+  flow?: number[] | null;
   onBack: () => void;
 };
 
-export function ResultScreen({ result, note, busy, onShare, userName, deep = null, zodiac, chartScores = null, unlockedConcerns = [], onUnlockConcern, onOpenConcern, onAskNoti, checked, onToggleCheck, onOpenCompat, onBack }: Props) {
+export function ResultScreen({ result, note, busy, onShare, userName, deep = null, zodiac, chartScores = null, unlockedConcerns = [], onUnlockConcern, onOpenConcern, onAskNoti, checked, onToggleCheck, onOpenCompat, flow = null, onBack }: Props) {
+  const [tab, setTab] = useState('rn-sec-today');
+  // 지금 보는 구역을 탭에 표시한다. 화면 가운데 줄에 걸친 구역이 지금 구역이다.
+  useEffect(() => {
+    const io = new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting && setTab(e.target.id)), { rootMargin: '-45% 0px -50% 0px' });
+    TABS.forEach(([id]) => { const el = document.getElementById(id); if (el) io.observe(el); });
+    return () => io.disconnect();
+  }, []);
   const { luck } = result;
   const isMonth = result.reading.scale === 'month';
   // 지금이 하루의 어느 토막인지. 지나간 토막은 오늘의 풀이에서 접는다.
@@ -141,7 +149,6 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
   // 뽑은 쪽지가 오늘 하는 말. 고민을 골라 들어왔으면 그 고민의 말로.
   const noteMsg = noteTodayOf(note.id, deep ? deep.concernKey : null, deep ? deep.read.optionKey : null);
 
-  const RING = 2 * Math.PI * 54;
 
   return (
     <AppLayout
@@ -154,7 +161,7 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
       }
     >
       {/* 1. 한눈 요약 */}
-      <div className={`drawn drawn--${note.color} score-hero`}>
+      <div className={`drawn drawn--${note.color} score-hero rn-hero`}>
         {concernLabel || myRank ? (
           <p className="rn-chips">
             {concernLabel ? <span className="rn-chip">{concernLabel}</span> : null}
@@ -167,30 +174,16 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
             <strong className="rn-persona__v">{persona}</strong>
           </p>
         ) : null}
-        <div className="score-hero__top">
-          <span className="score-ring" aria-hidden>
-            <svg className="score-ring__svg" viewBox="0 0 120 120">
-              <circle className="score-ring__bg" cx="60" cy="60" r="54" />
-              <circle
-                className="score-ring__fg"
-                cx="60"
-                cy="60"
-                r="54"
-                style={{ strokeDasharray: RING, strokeDashoffset: RING * (1 - shownTotal / 100) }}
-              />
-            </svg>
-            <span className="score-hero__mascot">
-              <Mascot size={60} score={headScore} bare />
-            </span>
-          </span>
-          <div className="score-hero__num">
-            <span className="score-hero__k">
-              {userName ? `${userName}님의 ` : ''}
-              {concernLabel ?? (isMonth ? '이번 달' : '오늘')} 점수
-            </span>
-            <span className="score-hero__v"><b className="num">{shownTotal}</b>점</span>
-            <span className="score-hero__grade">{headGrade}</span>
-          </div>
+        {/* 점신 '오늘의 흐름' 처럼: 날짜, 며칠 흐름 곡선, 가운데 큰 점수, 한 줄. 내일 칸은 물음표로 남겨 둔다. */}
+        <div className="rn-flow">
+          <p className="rn-flow__date">{dateLabel(todayKey())}{flow ? <span>날마다 달라지는 하루 점수</span> : null}</p>
+          {flow && deep ? <FlowChart past={flow} today={deep.read.score.parts.find((p) => p.k === '오늘')?.score ?? headScore} /> : null}
+          <p className="rn-flow__k">
+            {userName ? `${userName}님의 ` : ''}
+            {concernLabel ?? (isMonth ? '이번 달' : '오늘')} 점수
+          </p>
+          <p className="rn-flow__v"><b className="num">{shownTotal}</b>점</p>
+          <p className="rn-flow__grade">{headGrade}</p>
         </div>
         {/* 뽑은 쪽지 이름은 한 줄로 끝낸다. 결론은 바로 아래 카드가 맡는다.
             예전엔 여기 결론 한 줄과 까닭 한 줄을 크게 두고, 할 일과 피할 일은
@@ -203,6 +196,15 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
           {noteMsg ? <Sentences className="score-hero__msg" text={noteMsg} /> : null}
         </div>
       </div>
+
+      {/* 점신 보고서 탭처럼 구역으로 바로 간다. 순서는 그대로, 긴 화면에서 길을 잃지 않게. */}
+      <nav className="rn-tabs" aria-label="결과 구역">
+        {TABS.map(([id, label]) => (
+          <button key={id} type="button" className={tab === id ? 'rn-tab rn-tab--on' : 'rn-tab'} onClick={() => { setTab(id); document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }}>
+            {label}
+          </button>
+        ))}
+      </nav>
 
       {/* 오늘 전체 종합 → 오늘 할 것과 까닭 → 오늘 하지 말아야 할 것과 까닭.
           고민을 골라 뽑았든 그냥 뽑았든 같은 카드로 그린다. */}
@@ -239,7 +241,7 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
       </div>
       )}
 
-      <div className="sec-card fun">
+      <div className="sec-card fun" id="rn-sec-luck">
         <p className="cat4__head">재미로 하나 더</p>
         <p className="tdc__score-k fun__k">오늘 잘 맞는 띠</p>
         <div className="match">
@@ -282,7 +284,7 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
       {/* 내일 또 뽑을 이유. 오늘 쪽지를 다 본 자리에서 내일 무엇이 달라지는지 한 줄,
           그리고 내일 다시 오게 하는 버튼 하나. '내일 대박' 같은 미끼는 안 쓴다.
           알림은 먼저 띄우지 않는다. 결과를 다 본 사람이 누를 때만 동의 창이 뜬다. */}
-      <div className="sec-card tmr">
+      <div className="sec-card tmr" id="rn-sec-tmr">
         <p className="cat4__head">내일은 어떤 쪽지가 나올까요</p>
         <p className="rn-left">
           새 쪽지까지 <b className="num">{Math.floor(leftMin / 60)}</b>시간 <b className="num">{leftMin % 60}</b>분
@@ -392,6 +394,47 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
       <Disclaimer />
 
     </AppLayout>
+  );
+}
+
+const TABS = [['rn-sec-today', '오늘 풀이'], ['rn-sec-do', '할 일'], ['rn-sec-luck', '재미'], ['rn-sec-tmr', '내일']] as const;
+
+// 그제, 어제, 오늘 점수를 잇는 곡선. 내일은 점선과 물음표로만 그린다.
+function FlowChart({ past, today }: { past: number[]; today: number }) {
+  const xs = [40, 120, 200, 280];
+  // 사흘 안의 높낮이가 보이게 그 범위로 잡는다(점신 흐름 곡선처럼). 점수 숫자는 아래 큰 글씨가 말한다.
+  const all = [...past, today];
+  const lo = Math.min(...all) - 12;
+  const hi = Math.max(...all) + 12;
+  const y = (s: number) => 84 - ((s - lo) / (hi - lo)) * 72;
+  const pts = all.map((s, i) => [xs[i], y(s)] as const);
+  const curve = pts.map(([x, py], i) => {
+    if (!i) return `M${x} ${py}`;
+    const [px, ppy] = pts[i - 1];
+    const mx = (px + x) / 2;
+    return `C${mx} ${ppy} ${mx} ${py} ${x} ${py}`;
+  }).join(' ');
+  const [tx, ty] = pts[pts.length - 1];
+  return (
+    <div className="rn-chart">
+      <svg viewBox="0 0 320 96" className="rn-chart__svg" aria-hidden>
+        <defs>
+          <linearGradient id="rnFlowFill" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="var(--brand)" stopOpacity="0.18" />
+            <stop offset="1" stopColor="var(--brand)" stopOpacity="0" />
+          </linearGradient>
+        </defs>
+        <path d={`${curve} L${tx} 96 L${xs[0]} 96 Z`} fill="url(#rnFlowFill)" />
+        <path d={curve} className="rn-chart__line" />
+        <path d={`M${tx} ${ty} C${(tx + xs[3]) / 2} ${ty} ${(tx + xs[3]) / 2} 48 ${xs[3]} 48`} className="rn-chart__next" />
+        <circle cx={xs[3]} cy={48} r={11} className="rn-chart__q" />
+        <text x={xs[3]} y={53} textAnchor="middle" className="rn-chart__qt">?</text>
+        <circle cx={tx} cy={ty} r={6} className="rn-chart__dot" />
+      </svg>
+      <ol className="rn-chart__days">
+        {['그제', '어제', '오늘', '내일'].map((d) => <li key={d} className={d === '오늘' ? 'rn-chart__day rn-chart__day--on' : 'rn-chart__day'}>{d}</li>)}
+      </ol>
+    </div>
   );
 }
 
