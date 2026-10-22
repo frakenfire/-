@@ -119,6 +119,7 @@ export default function App() {
   // 쪽지 광고를 한 번 더 붙이지 않는다.
   const paidAtEntry = useRef(false);
   const [askWho, setAskWho] = useState(false);
+  const pendingConcern = useRef<ConcernKey | null>(null);
 
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
@@ -584,6 +585,10 @@ export default function App() {
     setConcernOption(null);
     setConcernInFlow(true);
     setScreen('concern');
+    // 홈에서 고민 칩을 눌러 들어왔으면 고민 고르기를 건너뛴다
+    const c = pendingConcern.current;
+    pendingConcern.current = null;
+    if (c) handleConcern(c);
   }
 
   function handleSaveBirth(b: StoredBirth) {
@@ -700,7 +705,8 @@ export default function App() {
           //
           // 고칠 길은 홈에 따로 낸다(아래 onEditBirth). 화면을 건너뛰면서
           // 고칠 데까지 없애면 생년월일을 영영 못 고친다.
-          onStart={() => {
+          onStart={(c) => {
+            pendingConcern.current = c ?? null;
             // 넣어둔 정보가 있으면 그걸로 볼지 새로 넣을지 먼저 묻는다
             if (birthReady) {
               setAskWho(true);

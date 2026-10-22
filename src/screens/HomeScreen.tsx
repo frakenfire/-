@@ -1,14 +1,13 @@
 import { AppLayout } from '../components/AppLayout.tsx';
 import { ZodiacBadge } from '../components/ZodiacBadge.tsx';
 import { Icon } from '../components/Icon.tsx';
-import { Mascot } from '../components/Mascot.tsx';
 import { todayVibe } from '../lib/dayVibe.ts';
 import { todayKey } from '../lib/dateSeed.ts';
 import { sajuToday, dailyZodiacRanking } from '../lib/saju.ts';
 import type { BranchRelation } from '../lib/saju.ts';
-import { softBreak } from '../lib/softBreak.ts';
 import { buildRankingShareText } from '../lib/share.ts';
 import { findZodiac, type Zodiac } from '../data/zodiac.ts';
+import { CONCERNS, type ConcernKey } from '../data/concerns.ts';
 import { useState } from 'react';
 
 // 글자를 세 갈래로 묶는다. 같은 글자는 언제나 같은 색이 되도록, 점수가 아니라
@@ -41,7 +40,7 @@ type Props = {
   streak: number;
   zodiac: Zodiac | null;
   /** 쪽지 뽑기 시작 — 주제 고르기(1단계)로 간다 */
-  onStart: () => void;
+  onStart: (concern?: ConcernKey) => void;
   /** 저장된 이름·생년월일·성별 한 줄. 없으면 아직 안 넣은 것 */
   savedBirth?: string | null;
   /** 저장된 값을 고치러 가는 길 */
@@ -91,7 +90,6 @@ export function HomeScreen({
   // 다음 '광고 없이' 까지 남은 번 수. 가까울수록 더 자주 온다(도장 카드 실험).
   const gift = [3, 7].find((n) => n > weekOn);
   const left = gift ? gift - weekOn : 0;
-  const first = findZodiac(ranking[0]?.animal ?? '')?.label;
 
 
   return (
@@ -116,34 +114,23 @@ export function HomeScreen({
         ) : null}
       </div>
 
-      {/*  메인 focal — '오늘의 나'훅 카드
-          사주 일진(日辰) 기반: 오늘 일진과 내 띠의 전통 관계(삼합·육합·상충 등)로
-          '오늘 기운'을 결정적으로 계산해 개인화. 띠 미설정 시 일진+오늘 기운만 노출.
-          잠긴 결과(?점·?)로 궁금증/FOMO 유발 뽑아야 전부 열림 */}
-      {/* 메인 카드 — 글은 왼쪽, 마스코트는 오른쪽 크게, 버튼은 한 줄 꽉 채워서.
-          물음표 세 칸으로 궁금하게 만들던 방식은 걷었다. 누를 게 하나여야 누르고 싶어진다. */}
+      {/* 메인 카드. 점신처럼 위는 그림과 큰 글 한 덩이, 아래는 바로 누를 것.
+          문장은 억지 줄바꿈(softBreak 14자)을 걷고 글자 폭에 맞춰 고르게 나눈다.
+          '오늘은 손에 / 익은 방식대로' 처럼 낱말 중간이 갈라졌다(사장님 2026-10-22). */}
       {today ? (
-        <div className="today-hook rn-today">
-          <div className="today-hook__head">
-            <div className="today-hook__txt">
-              <span className="today-hook__kw">
-                {today.concern ? `${today.concern} 운세` : '오늘 본 운세'}
-              </span>
-              {today.persona ? (
-                <p className="today-hook__line">
-                  <span className="rn-today__pre">오늘의 나</span>
-                  {today.persona}
-                </p>
-              ) : (
-                <p className="today-hook__line">{today.score}점</p>
-              )}
-              <p className="rn-today__score">
-                <b className="num">{today.score}</b>점
-                <span className="rn-today__grade">{today.grade}</span>
-              </p>
-            </div>
-            <span className="today-hook__art" aria-hidden>
-              <Mascot size={88} score={today.score} bare />
+        <section className="hx hx--done">
+          <div className="hx__top">
+            <span className="hx__kw">{today.concern ? `${today.concern} 운세` : '오늘 본 운세'}</span>
+            <span className="hx__grade">{today.grade}</span>
+          </div>
+          <div className="hx__score">
+            <span className="hx__ring" style={{ ['--p' as string]: `${today.score}%` }} aria-hidden>
+              <b className="num">{today.score}</b>
+              <i>점</i>
+            </span>
+            <span className="hx__who">
+              <span className="hx__pre">오늘의 나</span>
+              <strong className="hx__persona">{today.persona ?? '오늘 운세를 봤어요'}</strong>
             </span>
           </div>
           <div className="rn-progress">
@@ -155,53 +142,60 @@ export function HomeScreen({
             </span>
           </div>
           {onReopen ? (
-            <button type="button" className="btn btn--primary today-hook__cta" onClick={onReopen}>
+            <button type="button" className="btn btn--primary hx__cta" onClick={onReopen}>
               오늘 운세 다시 보기
             </button>
           ) : null}
-          <button type="button" className="btn btn--weak today-hook__cta" onClick={onStart}>
+          <button type="button" className="btn btn--weak hx__cta hx__cta--sub" onClick={() => onStart()}>
             새 쪽지 뽑기
           </button>
-        </div>
+        </section>
       ) : (
-      <div className="today-hook">
-        <div className="today-hook__head">
-          <div className="today-hook__txt">
-            <span className="today-hook__kw">{zodiac && saju ? "오늘 내 사주로 보면" : "오늘의 한마디"}</span>
-            {zodiac && saju ? (
-              <>
-                <p className="today-hook__line">{softBreak(saju.title, 14)}</p>
-                <p className="today-hook__hint">{saju.headline}</p>
-              </>
-            ) : (
-              <>
-                {/* '오늘은 [낱말]이 어울리는 날이에요' 틀을 걷었다. 낱말을 끼우는
-                    틀은 낱말마다 문법이 달라 '다정이 어울리는 날' 처럼 문장이
-                    안 되는 게 나왔다. 이제 한 문장씩 손으로 쓴 것을 그대로 쓴다. */}
-                <p className="today-hook__line">{softBreak(vibe.head, 14)}</p>
-                <p className="today-hook__hint">{vibe.line}</p>
-              </>
-            )}
+        <section className="hx">
+          <span className="hx__orb" aria-hidden><Icon name="clover" size={40} /></span>
+          <span className="hx__kw">{zodiac && saju ? `오늘 ${zodiac.label}` : '오늘의 한마디'}</span>
+          <p className="hx__line">{zodiac && saju ? saju.title : vibe.head}</p>
+          <p className="hx__hint">{zodiac && saju ? saju.headline.split(/(?<=\.)\s+/)[0] : vibe.line}</p>
+          <p className="hx__ask">어떤 고민이 있나요?</p>
+          <div className="hx__chips">
+            {CONCERNS.map((c) => (
+              <button key={c.key} type="button" className="hx__chip" onClick={() => onStart(c.key)}>
+                <Icon name={c.icon} size={16} />
+                {c.label}
+              </button>
+            ))}
           </div>
-          <span className="today-hook__art" aria-hidden>
-            <Mascot size={96} score={streak >= 3 ? 90 : 80} bare />
-          </span>
-        </div>
-        <button type="button" className="btn btn--primary today-hook__cta" onClick={onStart}>
-          {todayNoteName ? '새 쪽지 뽑기' : '오늘의 운세 보기'}
-        </button>
-        {/* 오늘 이미 광고를 보고 연 쪽지는 광고 없이 다시 연다(노출 가이드: 광고를 한 번
-            본 뒤에는 결과를 바로 보여주세요). 새 쪽지를 뽑을 때만 광고가 붙는다. */}
-        {todayNoteName && onReopen ? (
-          <button type="button" className="btn btn--weak today-hook__cta" onClick={onReopen}>
-            오늘 뽑은 {todayNoteName} 쪽지 다시 보기
+          <button type="button" className="btn btn--primary hx__cta" onClick={() => onStart()}>
+            {todayNoteName ? '새 쪽지 뽑기' : '오늘의 운세 보기'}
           </button>
-        ) : null}
-      </div>
+          {todayNoteName && onReopen ? (
+            <button type="button" className="btn btn--weak hx__cta hx__cta--sub" onClick={onReopen}>
+              오늘 뽑은 {todayNoteName} 쪽지 다시 보기
+            </button>
+          ) : null}
+        </section>
       )}
 
+      {/* 바로가기. 점신 첫 화면의 아이콘 줄처럼 자주 가는 곳 넷. */}
+      <nav className="qm" aria-label="바로가기">
+        {onCompat ? (
+          <button type="button" className="qm__item" onClick={onCompat}>
+            <span className="qm__orb qm__orb--pink" aria-hidden><Icon name="heartPair" size={22} /></span>짝궁합
+          </button>
+        ) : null}
+        <button type="button" className="qm__item" onClick={() => document.getElementById('home-rank')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>
+          <span className="qm__orb qm__orb--blue" aria-hidden><Icon name="rank" size={22} /></span>띠별 순위
+        </button>
+        <button type="button" className="qm__item" onClick={() => document.getElementById('home-stamp')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>
+          <span className="qm__orb qm__orb--green" aria-hidden><Icon name="check" size={22} /></span>출석체크
+        </button>
+        <button type="button" className="qm__item" onClick={onEditBirth ?? (() => onStart())}>
+          <span className="qm__orb qm__orb--yellow" aria-hidden><Icon name="star" size={22} /></span>내 정보
+        </button>
+      </nav>
+
       {/* 7일 도장. 연속으로 온 날이 눈에 보여야 내일 또 온다(조사: 출석형 리텐션). */}
-      <section className="sec-card rn-stamps" aria-label="7일 도장">
+      <section className="sec-card rn-stamps" id="home-stamp" aria-label="출석체크">
         {/* 연속 일수를 크게. 잃기 아까운 숫자가 눈에 보여야 내일 또 연다(듀오링고 연속 기록). */}
         <p className="cat4__head">출석체크</p>
         <div className="rn-stamps__head">
@@ -240,7 +234,6 @@ export function HomeScreen({
         {yesterdayDone > 0 ? <p className="rn-stamps__hint">어제는 해볼 것 {yesterdayDone}개를 해봤어요.</p> : null}
       </section>
 
-      {/* 둘이 보는 것과 모두가 보는 것. 궁합은 친구를 부르는 자리라 홈 첫 화면에 둔다. */}
       <div className="rn-tiles">
         {onCompat ? (
           <button type="button" className="rn-promo" onClick={onCompat}>
@@ -251,12 +244,33 @@ export function HomeScreen({
             <span className="rn-promo__art" aria-hidden><Icon name="heartPair" size={34} /></span>
           </button>
         ) : null}
-        <button type="button" className="rn-tile" aria-expanded={rankOpen} onClick={() => setRankOpen((v) => !v)}>
-          <span className="rn-tile__icon" aria-hidden><Icon name="rank" size={22} /></span>
-          <strong className="rn-tile__k">띠별 순위</strong>
-          <span className="rn-tile__v">{myRank ? `내 띠는 ${myRank}위` : first ? `오늘 1위는 ${first}` : '열두 띠 순위 보기'}</span>
-        </button>
       </div>
+
+      <section className="sec-card rk" id="home-rank">
+        <div className="rk__head">
+          <p className="cat4__head">띠별 순위</p>
+          <span className="rk__date">{todayLabel()}</span>
+        </div>
+        <ol className="rk__top">
+          {ranking.slice(0, 3).map((r) => {
+            const z = findZodiac(r.animal);
+            return (
+              <li key={r.animal} className={`rk__pod rk__pod--${r.rank}`}>
+                <span className="rk__no num">{r.rank}위</span>
+                {z ? <ZodiacBadge zodiac={z} size={44} tone={r.rank === 1 ? 'brand' : undefined} /> : null}
+                <strong className="rk__name">{z?.label}</strong>
+                <span className="rk__gloss">{r.relationGloss}</span>
+              </li>
+            );
+          })}
+        </ol>
+        {myRank && zodiac && myRank > 3 ? (
+          <p className="rk__me">내 띠 {zodiac.label}는 오늘 <b className="num">{myRank}</b>위</p>
+        ) : null}
+        <button type="button" className="btn btn--weak rk__all" aria-expanded={rankOpen} onClick={() => setRankOpen((v) => !v)}>
+          {rankOpen ? '접기' : '열두 띠 전체 보기'}
+        </button>
+      </section>
 
       {/* 오늘의 띠 서열 — 매일 갈리는 열두 띠 순위. 아직 아무것도 안 넣은 사람도
           볼 수 있는 유일한 콘텐츠라 '내 띠' 를 아는 척하지 않는다. 순위만 보여준다. */}

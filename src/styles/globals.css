@@ -1434,63 +1434,11 @@ strong {
 }
 /* ── 메인 focal ── '오늘의 나' 훅 카드
    즉시성(오늘 기운 노출) + 개인화 공감 한 줄 + 잠긴 결과(?)로 뽑을 이유 제공 */
-.today-hook {
-  width: 100%;
-  text-align: left;
-  position: relative;
-  overflow: hidden;
-  /* Blue500(#3182f6) 위에서는 순백색조차 3.71:1 이라 작은 글씨가 AA 를 못 넘긴다.
-     TDS 램프에서 한 단계 어두운 Blue700 → Blue900 으로 낮춰 본문·보조 텍스트가
-     모두 4.5:1 이상 확보되게 한다. 하이라이트도 Blue500 까지만 밝힌다. */
-  /* 단색 면. 전에는 그라데이션 + 안쪽 하이라이트 + 컬러 그림자를 세 겹으로 얹었는데,
-     셋 다 토스에 없는 처리다. 토스의 색 카드는 평평한 한 가지 색이다. */
-}
 /* 삽화는 오른쪽 위 — 토스의 색 카드는 글이 왼쪽, 그림이 오른쪽에 온다.
    인사 줄에 떠 있던 걸 카드 안으로 들여 '카드 하나'로 읽히게 했다. */
-.today-hook__art {
-  position: absolute;
-  /* 배지 줄(왼쪽) 옆 빈자리에 얹는다. 아래로는 64px 까지만 내려와
-     헤드라인 첫 줄(67px)과 겹치지 않으므로, 글줄을 좁힐 필요가 없다. */
-  top: 8px;
-  right: 12px;
-  line-height: 0;
-}
-.today-hook__kw {
-  display: block;
-  font-size: 13px;
-  line-height: 19.5px;
-  font-weight: 500;
-  color: var(--white); /* 파란 면 위 13px 는 흰색만 AA 를 넘긴다 */
-}
 /* 띠를 고른 상태에선 위의 persona 줄('○○띠인 당신,')이 일진 배지와의 간격을
    갖고 있다. 띠 미설정이면 그 줄이 없어 헤드라인이 배지에 그대로 붙으므로,
    배지 바로 뒤에 올 때만 같은 22px 를 직접 준다. */
-.today-hook__kw + .today-hook__line {
-  margin-top: 8px;
-}
-.today-hook__line {
-  white-space: pre-line;
-  margin: 0;
-  font-size: 21px;
-  font-weight: 700;
-  line-height: 30px;
-  letter-spacing: -0.02em;
-  color: #fff;
-  word-break: keep-all;
-  text-wrap: balance;
-}
-.today-hook__line b {
-  font-weight: 700;
-  color: #fff;
-}
-.today-hook__hint {
-  margin: 8px 0 0;
-  font-size: 13px;
-  font-weight: 500;
-  line-height: 19.5px;
-  color: #e8f3ff;
-  word-break: keep-all;
-}
 /* 스트릭 마일스톤 축하 — 3·7·14·30일 달성 시 브리핑 상단에 */
 /* 내일 예고 — 결과 하단 리텐션 훅 (달 카드) */
 /* 결과 화면 '오늘의 일진' 스탬프 스트립 — 행운 보고서(3칸 그리드)와 겹치지 않는
@@ -1505,25 +1453,6 @@ strong {
    이 앱에서 '좋다'는 파랑이다 — 진하기로 단계를 만들고, 주의만 주황으로 뺀다. */
 /* 사주 근거 칩 — 일진×내 띠 관계를 가볍게(한자 없이) 보여줌 */
 /* 칸 사이는 박스가 아니라 얇은 선으로 나눈다 */
-.today-hook__cta {
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  font-size: 15px;
-  line-height: 22.5px;
-  font-weight: 700;
-  color: var(--brand-strong);
-  background: #fff;
-  border-radius: 14px;
-
-  display: inline-flex;
-  align-self: flex-start;
-  padding: 12px 20px;}
-@media (prefers-reduced-motion: reduce) {
-  .today-hook:active {
-    transform: none;
-  }
-}
 /* 결과/심층 데이터가 없을 때의 안전망 — 빈 화면 대신 돌아갈 길을 준다 */
 .empty-state {
   display: flex;
@@ -1877,76 +1806,7 @@ strong {
 }
 
 /* ── 메인 카드 재설계: 글 왼쪽, 마스코트 오른쪽 크게, 버튼 한 줄 ── */
-.today-hook {
-  display: block;
-  background: var(--brand-soft);
-  padding: 20px;
-  border-radius: 20px;
-  margin-bottom: var(--space-6);
-  transition: none;
-}
-.today-hook:active {
-  transform: none;
-}
-.today-hook__head {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-.today-hook__txt {
-  flex: 1;
-  min-width: 0;
-}
-.today-hook__art {
-  flex: none;
-  display: flex;
-}
-.today-hook .today-hook__kw {
-  color: var(--gray-700);
-  font-size: 14px;
-  line-height: 21px;
-  font-weight: 500;
-}
-.today-hook .today-hook__line {
-  margin: 4px 0 0;
-  font-size: 22px;
-  line-height: 31px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  color: var(--gray-900);
-  white-space: pre-line;
-}
-.today-hook .today-hook__line b {
-  color: var(--brand-strong);
-}
-.today-hook .today-hook__hint {
-  margin: 6px 0 0;
-  font-size: 15px;
-  line-height: 22.5px;
-  font-weight: 500;
-  color: var(--gray-700);
-  word-break: keep-all;
-}
-.today-hook .today-hook__cta {
-  display: block;
-  width: 100%;
-  margin-top: 16px;
-  background: var(--brand);
-  color: var(--white);
-  font-size: 17px;
-  line-height: 25.5px;
-  font-weight: 700;
-  min-height: 54px;
-  border-radius: 14px;
-  padding: 0 16px;
-  text-align: center;
-}
 /* 오늘 이미 연 쪽지 다시 보기. 새로 뽑기보다 한 단계 낮게 보인다. */
-.today-hook .today-hook__cta.btn--weak {
-  margin-top: 8px;
-  background: var(--white);
-  color: var(--brand-strong);
-}
 
 /* ── 누르는 맛: 토스는 누르는 것마다 손끝에 반응이 온다 ── */
 .btn,
@@ -1959,8 +1819,7 @@ strong {
 }
 .btn:active,
 .compat-pick:active,
-.zodiac-chip:active,
-.today-hook__cta:active {
+.zodiac-chip:active {
   transform: scale(0.97);
 }
 .btn--primary:active {
@@ -1984,15 +1843,6 @@ strong {
   transition: transform 0.15s ease, color 0.15s ease;
 }
 /* 옛 히어로의 절대 배치를 걷는다. 마스코트는 글 옆에 제 자리로 */
-.today-hook .today-hook__art {
-  position: static;
-  width: 96px;
-  height: 96px;
-  right: auto;
-  top: auto;
-  transform: none;
-  opacity: 1;
-}
 
 /* ── 이름 입력: 토스 텍스트 필드 ── */
 .field {
@@ -2021,8 +1871,7 @@ strong {
   box-shadow: 0 0 0 2px var(--brand);
 }
 
-/* ── 입체감: 주인공 카드에만 얇은 그림자 ── */.today-hook,
-.score-hero,
+/* ── 입체감: 주인공 카드에만 얇은 그림자 ── */.score-hero,
 .compat-pick {
   box-shadow: 0 6px 20px rgba(0, 23, 51, 0.06);
 }
@@ -2065,9 +1914,6 @@ strong {
   transform-origin: center;
   animation: mascot-blink 4.6s ease-in-out infinite;
 }
-.today-hook__art svg {
-  animation: mascot-bob 3s ease-in-out infinite;
-}
 @media (prefers-reduced-motion: reduce) {
   .note--idle { animation: none; }
   .mascot__eyes { animation: none; }
@@ -2085,7 +1931,7 @@ strong {
   95% { transform: scaleY(0.1); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .today-hook__art svg, .compat-result__mascot svg { animation: none; }
+  .compat-result__mascot svg { animation: none; }
 }
 
 /* ── 쪽지 석 장: 가로로 긴 봉투 세 줄. 작은 카드 셋보다 크고, 누르기 쉽다 ── */
@@ -3578,18 +3424,12 @@ strong {
 .rn-compat .btn { width: 100%; }
 
 /* 홈: 오늘 받은 한 장 */
-.today-hook.rn-today { background: var(--white); border: 1px solid var(--gray-200); }
 .rn-chip { margin-left: 6px; padding: 1px 8px; border-radius: 999px; background: var(--brand-soft); color: var(--brand-strong); font-style: normal; font-size: 13px; line-height: 19.5px; font-weight: 600; }
-.rn-today__pre { display: block; font-size: 15px; line-height: 22.5px; font-weight: 500; color: var(--gray-700); }
-.rn-today__score { margin: 8px 0 0; font-size: 15px; line-height: 22.5px; font-weight: 600; color: var(--gray-700); display: flex; align-items: baseline; gap: 2px; }
-.rn-today__score b { font-size: 22px; line-height: 31px; font-weight: 700; color: var(--gray-900); }
-.rn-today__grade { margin-left: 8px; font-size: 13px; line-height: 19.5px; color: var(--brand-strong); }
 .rn-progress { margin-top: 16px; padding: 12px 14px; border-radius: 12px; background: var(--gray-50); }
 .rn-progress__k { margin: 0; font-size: 14px; line-height: 21px; font-weight: 500; color: var(--gray-700); }
 .rn-progress__k b { color: var(--brand-strong); }
 .rn-progress__bar { display: block; margin-top: 8px; height: 6px; border-radius: 3px; background: var(--gray-200); overflow: hidden; }
 .rn-progress__bar i { display: block; height: 100%; background: var(--brand); border-radius: 3px; transition: width 0.4s var(--ease-spring); }
-.today-hook.rn-today .today-hook__cta.btn--weak { background: var(--gray-100); color: var(--gray-800); }
 
 /* 홈: 7일 도장 */
 .rn-stamps { margin-top: 0; border: 1px solid var(--gray-200); box-shadow: none; }
@@ -3606,11 +3446,6 @@ strong {
 
 /* 홈: 궁합, 띠 서열 두 칸 */
 .rn-tiles { display: grid; gap: 10px; margin-top: 12px; margin-bottom: var(--space-6); }
-.rn-tile { display: grid; grid-template-columns: 40px 1fr; column-gap: 12px; align-items: center; padding: 14px 16px; border-radius: 16px; border: 1px solid var(--gray-200); background: var(--white); text-align: left; }
-.rn-tile__icon { grid-row: span 2; display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 12px; background: var(--brand-soft); color: var(--brand); }
-.rn-tile__k { font-size: 15px; line-height: 22.5px; font-weight: 700; color: var(--gray-900); }
-.rn-tile__v { font-size: 13px; line-height: 19.5px; font-weight: 500; color: var(--gray-600); word-break: keep-all; }
-.rn-tile[aria-expanded='true'] { border-color: var(--brand); }
 
 /* 리뉴얼 2: 매일 오고 싶게. 숫자는 크게, 도장은 찍히게, 남은 것은 세어 준다 */
 .rn-streak { margin: 0; display: flex; align-items: baseline; gap: 2px; }
@@ -3679,3 +3514,55 @@ strong {
 .rn-promo__k { font-size: 13px; line-height: 19.5px; font-weight: 600; color: var(--brand-strong); }
 .rn-promo__v { font-size: 17px; line-height: 25.5px; font-weight: 700; color: var(--gray-900); word-break: keep-all; }
 .rn-promo__art { flex: none; display: flex; align-items: center; justify-content: center; width: 64px; height: 64px; border-radius: 20px; background: linear-gradient(135deg, var(--brand-soft), var(--white)); color: var(--brand); box-shadow: 0 6px 16px rgba(49, 130, 246, 0.18); }
+
+/* 리뉴얼 5: 메인. 점신처럼 위는 둥근 입체 그림과 큰 글, 아래는 고민 칩과 바로가기 */
+.hx { position: relative; display: flex; flex-direction: column; align-items: flex-start; margin-bottom: 20px; padding: 24px 20px 20px; border-radius: 24px; border: 1px solid var(--gray-200); background: linear-gradient(180deg, #e8f3ff 0, #ffffff 180px); }
+.hx__orb { position: absolute; top: 20px; right: 20px; display: flex; align-items: center; justify-content: center; width: 72px; height: 72px; border-radius: 50%; color: #ffffff; background: radial-gradient(circle at 32% 26%, #ffffff 0, #90c2ff 16%, #3182f6 58%, #194aa6 100%); box-shadow: 0 12px 24px rgba(49, 130, 246, 0.32), inset -6px -8px 14px rgba(25, 74, 166, 0.35); animation: hx-float 3.2s ease-in-out infinite; }
+@keyframes hx-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+.hx__kw { font-size: 14px; line-height: 21px; font-weight: 600; color: var(--brand-strong); }
+.hx__line { margin: 6px 0 0; padding-right: 84px; font-size: 22px; line-height: 31px; font-weight: 700; letter-spacing: -0.02em; color: var(--gray-900); word-break: keep-all; text-wrap: balance; }
+.hx__hint { margin: 8px 0 0; font-size: 15px; line-height: 22.5px; font-weight: 500; color: var(--gray-700); word-break: keep-all; text-wrap: pretty; }
+.hx__ask { margin: 20px 0 0; font-size: 14px; line-height: 21px; font-weight: 600; color: var(--gray-900); }
+.hx__chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.hx__chip { display: inline-flex; align-items: center; gap: 6px; min-height: 38px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--gray-200); background: var(--white); font-size: 14px; line-height: 21px; font-weight: 600; color: var(--gray-800); }
+.hx__chip svg { color: var(--brand); }
+.hx__cta { width: 100%; margin-top: 16px; }
+.hx__cta--sub { margin-top: 8px; }
+.hx--done { background: linear-gradient(180deg, #e8f3ff 0, #ffffff 200px); }
+.hx__top { display: flex; width: 100%; align-items: center; justify-content: space-between; }
+.hx__grade { padding: 2px 10px; border-radius: 999px; background: var(--white); border: 1px solid #c9e2ff; font-size: 13px; line-height: 19.5px; font-weight: 600; color: var(--brand-strong); }
+.hx__score { display: flex; align-items: center; gap: 16px; margin-top: 14px; width: 100%; }
+.hx__ring { position: relative; flex: none; display: flex; align-items: baseline; justify-content: center; width: 104px; height: 104px; padding-top: 28px; border-radius: 50%; background: conic-gradient(#3182f6 var(--p), #e5e8eb 0); }
+.hx__ring::before { content: ''; position: absolute; inset: 9px; border-radius: 50%; background: var(--white); }
+.hx__ring b, .hx__ring i { position: relative; }
+.hx__ring b { font-size: 32px; line-height: 42px; font-weight: 700; color: var(--gray-900); }
+.hx__ring i { font-style: normal; font-size: 14px; line-height: 21px; font-weight: 600; color: var(--gray-700); }
+.hx__who { display: flex; flex-direction: column; min-width: 0; }
+.hx__pre { font-size: 13px; line-height: 19.5px; font-weight: 500; color: var(--gray-600); }
+.hx__persona { font-size: 20px; line-height: 29px; font-weight: 700; color: var(--gray-900); word-break: keep-all; text-wrap: balance; }
+.hx .rn-progress { width: 100%; }
+
+.qm { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-bottom: 20px; }
+.qm__item { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 6px 0; border: 0; background: none; font-size: 13px; line-height: 19.5px; font-weight: 600; color: var(--gray-800); }
+.qm__orb { display: flex; align-items: center; justify-content: center; width: 54px; height: 54px; border-radius: 18px; box-shadow: 0 6px 14px rgba(0, 29, 58, 0.08), inset 0 -3px 0 rgba(0, 27, 55, 0.05); }
+.qm__orb--pink { background: linear-gradient(160deg, #ffeeee, #ffd4d6); color: #f04452; }
+.qm__orb--blue { background: linear-gradient(160deg, #e8f3ff, #c9e2ff); color: #3182f6; }
+.qm__orb--green { background: linear-gradient(160deg, #f0faf6, #aeefd5); color: #03b26c; }
+.qm__orb--yellow { background: linear-gradient(160deg, #fff9e7, #ffefbf); color: #faa131; }
+
+.rk { border: 1px solid var(--gray-200); box-shadow: none; }
+.rk__head { display: flex; align-items: baseline; justify-content: space-between; }
+.rk__date { font-size: 13px; line-height: 19.5px; font-weight: 500; color: var(--gray-500); }
+.rk__top { list-style: none; margin: 4px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); align-items: end; gap: 8px; }
+.rk__pod { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 14px 4px 12px; border-radius: 16px; background: var(--gray-50); }
+.rk__pod--1 { order: 2; padding-top: 22px; background: linear-gradient(180deg, #e8f3ff, #ffffff); border: 1px solid #c9e2ff; }
+.rk__pod--2 { order: 1; }
+.rk__pod--3 { order: 3; }
+.rk__no { font-size: 13px; line-height: 19.5px; font-weight: 700; color: var(--gray-600); }
+.rk__pod--1 .rk__no { color: var(--brand-strong); }
+.rk__name { font-size: 15px; line-height: 22.5px; font-weight: 700; color: var(--gray-900); }
+.rk__gloss { font-size: 13px; line-height: 19.5px; font-weight: 500; color: var(--gray-600); text-align: center; word-break: keep-all; }
+.rk__me { margin: 14px 0 0; text-align: center; font-size: 15px; line-height: 22.5px; font-weight: 500; color: var(--gray-700); }
+.rk__me b { font-weight: 700; color: var(--brand-strong); }
+.rk__all { width: 100%; margin-top: 14px; }
+@media (prefers-reduced-motion: reduce) { .hx__orb { animation: none; } }
