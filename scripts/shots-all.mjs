@@ -18,7 +18,7 @@ await page.reload();
 await sleep(1500);
 await shot('1-home');
 
-await page.getByRole('button', { name: /쪽지 열/ }).first().click();
+await page.getByRole('button', { name: /운세 보기/ }).first().click();
 await sleep(800);
 await shot('2-birth');
 await page.getByPlaceholder('한글 이름').fill('김토스');
@@ -41,7 +41,7 @@ await shot('6-result');
 const checks = page.locator('.rn-check');
 if (await checks.count()) { await checks.nth(0).click(); await checks.nth(2).click(); await sleep(400); await checks.nth(0).scrollIntoViewIfNeeded(); await page.screenshot({ path: out + '/6b-checked.png' }); }
 
-await page.getByRole('button', { name: '재미' }).click(); await sleep(1200); await page.screenshot({ path: out + '/6c-tab.png' });
+await page.getByRole('button', { name: '궁합', exact: true }).click(); await sleep(1200); await page.screenshot({ path: out + '/6c-tab.png' });
 await page.goto('http://localhost:5173/');
 await sleep(1500);
 await shot('7-home-returning');

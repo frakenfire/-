@@ -53,10 +53,10 @@ export function MoreConcerns({ current, unlocked, onUnlock, onOpen }: Props) {
 
   return (
     <div className="sec-card">
-      <p className="cat4__head">다른 고민도 궁금하다면</p>
+      <p className="cat4__head">다른 고민 보기</p>
       <Sentences
         className="more__lead"
-        text="짧은 광고 뒤에 같은 사주 정보로 다른 주제의 답을 계산해요. 지금 본 내용은 그대로 남아요."
+        text="짧은 광고를 보면 같은 사주로 다른 고민을 볼 수 있어요."
       />
       <ul className="more">
         {rest.map((c) => {

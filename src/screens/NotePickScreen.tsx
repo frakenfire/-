@@ -1,22 +1,10 @@
 import { useEffect, useState } from 'react';
 import { AppLayout } from '../components/AppLayout.tsx';
 import { NoteCard } from '../components/NoteCard.tsx';
-import { NOTE_TEASERS, NOTE_PICK_TITLES, NOTE_PICK_LEADS, NOTE_PICK_HINTS, FAQ_POOL } from '../data/copy.ts';
-import { todayKey, hashSeed } from '../lib/dateSeed.ts';
+import { NOTE_PICK_TITLE, NOTE_PICK_LEAD, FAQ_POOL } from '../data/copy.ts';
 import type { Note } from '../types/fortune.ts';
 import { Sentences } from '../components/Sentences.tsx';
 import { AdBadge } from '../components/AdNotice.tsx';
-
-// 여섯 장에 서로 다른 문구를 준다. 날짜가 바뀌면 조합도 바뀌고, 같은 날엔 고정.
-function pickTeasers(seedKey: string): string[] {
-  const pool = [...NOTE_TEASERS];
-  const out: string[] = [];
-  for (let i = 0; i < 6; i += 1) {
-    const idx = hashSeed(`${seedKey}|${i}`) % pool.length;
-    out.push(pool.splice(idx, 1)[0]);
-  }
-  return out;
-}
 
 type Props = {
   notes: Note[];
@@ -39,14 +27,12 @@ export function NotePickScreen({
   notes,
   busy,
   openingId,
-  fortuneLabel,
   onPick,
   onBack,
   personal = false,
   spin = 0,
   adNext = false,
 }: Props) {
-  const teasers = pickTeasers(`${todayKey()}|${fortuneLabel}|${spin}`);
   // 한 장만 고른다. 누르면 바로 열린다.
   const [picked, setPicked] = useState<string | null>(null);
   function toggle(note: Note) {
@@ -54,9 +40,6 @@ export function NotePickScreen({
     setPicked(note.id);
     window.setTimeout(() => onPick([note]), 260);
   }
-  const title = NOTE_PICK_TITLES[spin % NOTE_PICK_TITLES.length];
-  const lead = NOTE_PICK_LEADS[(spin >> 2) % NOTE_PICK_LEADS.length];
-  const hint = NOTE_PICK_HINTS[(spin >> 4) % NOTE_PICK_HINTS.length];
   const [faqIdx, setFaqIdx] = useState(() => spin % FAQ_POOL.length);
   useEffect(() => {
     const t = window.setInterval(() => setFaqIdx((i) => (i + 1) % FAQ_POOL.length), 4000);
@@ -65,8 +48,8 @@ export function NotePickScreen({
 
   return (
     <AppLayout onBack={busy ? undefined : onBack} step={4} totalSteps={4}>
-      <h2 className="h2" data-screen="pick">{title}</h2>
-      <p className="pick-basis">{personal ? lead : '느낌 오는 걸 하나 고르면 돼요'}</p>
+      <h2 className="h2" data-screen="pick">{NOTE_PICK_TITLE}</h2>
+      {personal ? <p className="pick-basis">{NOTE_PICK_LEAD}</p> : null}
       {/* 쪽지 아래 회색 줄로 두었더니 실기기에서 못 보고 지나쳤다. 제목 바로 밑, 배지와 함께 */}
       {adNext ? (
         <p className="pick-ad">
@@ -81,7 +64,6 @@ export function NotePickScreen({
             note={note}
             faceDown
             index={i}
-            teaser={teasers[i]}
             state={
               picked
                 ? picked === note.id
@@ -93,17 +75,18 @@ export function NotePickScreen({
                     : 'dim'
                   : 'idle'
             }
+            teaser={`${i + 1}번`}
             onClick={() => toggle(note)}
           />
         ))}
       </div>
-      <p className="note-fan__hint">{picked ? '열어볼게요' : hint}</p>
+      {picked ? <p className="note-fan__hint">열어볼게요</p> : null}
       </div>
 
       {/* 아래는 비워두지 않는다. 어떻게 뽑히는지, 자주 묻는 것 다섯 줄 */}
       <section className="sec faq">
         <div className="sec__head">
-          <h2 className="sec__title">이렇게 뽑혀요</h2>
+          <h2 className="sec__title">자주 묻는 질문</h2>
           <span className="faq__count">{faqIdx + 1} / {FAQ_POOL.length}</span>
         </div>
         {/* 한 칸만 보이며 돌아간다. 4초마다 다음, 누르면 바로 다음 */}

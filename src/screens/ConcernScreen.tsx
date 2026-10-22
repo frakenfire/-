@@ -22,8 +22,8 @@ export function ConcernScreen({ userName, onSelect, onBack, inFlow = false }: Pr
           <Mascot size={72} mood="calm" bare />
         </span>
         <div className="ask-hero__text">
-          <h2 className="h2">{userName ? `${userName}님, 요즘 뭐가 고민이에요?` : '요즘 뭐가 고민이에요?'}</h2>
-          <p className="lead">하나만 골라주면 그 얘기만 깊게 풀어드려요.</p>
+          <h2 className="h2">{userName ? `${userName}님, 어떤 고민이 있나요?` : '어떤 고민이 있나요?'}</h2>
+          <p className="lead">고민을 고르면 그 주제로 풀어 드려요.</p>
         </div>
       </div>
 
@@ -44,7 +44,7 @@ export function ConcernScreen({ userName, onSelect, onBack, inFlow = false }: Pr
         ))}
       </div>
 
-      <Sentences className="ask-foot" text="고른 고민에 맞는 시기를 사주로 계산해요. 답은 이 기기에서만 만들어져요." />
+      <Sentences className="ask-foot" text="고른 고민에 맞는 시기를 사주로 계산해요." />
     </AppLayout>
   );
 }

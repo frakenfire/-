@@ -2,19 +2,13 @@ import { AppLayout } from '../components/AppLayout.tsx';
 import { ZodiacBadge } from '../components/ZodiacBadge.tsx';
 import { Icon } from '../components/Icon.tsx';
 import { Mascot } from '../components/Mascot.tsx';
-import { Chapter } from '../components/Chapter.tsx';
-import { type DayPart } from '../lib/dayPart.ts';
-import { useDayPart } from '../lib/useDayPart.ts';
-import { GREETINGS } from '../data/copy.ts';
-import { HOW_ROWS, HOW_HEAD, HOW_LEAD, HOW_FOOT } from '../data/howItWorks.ts';
 import { todayVibe } from '../lib/dayVibe.ts';
-import { todayKey, hashSeed } from '../lib/dateSeed.ts';
+import { todayKey } from '../lib/dateSeed.ts';
 import { sajuToday, dailyZodiacRanking } from '../lib/saju.ts';
 import type { BranchRelation } from '../lib/saju.ts';
 import { softBreak } from '../lib/softBreak.ts';
 import { buildRankingShareText } from '../lib/share.ts';
 import { findZodiac, type Zodiac } from '../data/zodiac.ts';
-import { Sentences } from '../components/Sentences.tsx';
 import { useState } from 'react';
 
 // 글자를 세 갈래로 묶는다. 같은 글자는 언제나 같은 색이 되도록, 점수가 아니라
@@ -42,13 +36,6 @@ function todayLabel(): string {
   return `${d.getMonth() + 1}월 ${d.getDate()}일 (${week})`;
 }
 
-// 시간대를 고르고, 그 안에서 날짜 seed 로 문구를 골라 매일 다른 인사를 건넨다.
-// 토막을 가르는 자는 dayPart.ts 하나뿐이다. 전에는 여기서 따로 재고 결과
-// 화면은 아예 안 재서, 두 화면이 지금이 언제인지를 다르게 말할 수 있었다.
-function greeting(dateKey: string, spin: number, slot: DayPart): string {
-  const pool = GREETINGS[slot];
-  return pool[hashSeed(`greet|${dateKey}|${slot}` + '|' + spin) % pool.length];
-}
 
 type Props = {
   streak: number;
@@ -83,7 +70,6 @@ export function HomeScreen({
   savedBirth = null,
   onEditBirth,
   onShareRanking,
-  spin = 0,
   todayNoteName = null,
   onReopen,
   today = null,
@@ -94,9 +80,6 @@ export function HomeScreen({
   // 오늘 이미 뽑았으면 그 결과를 히어로 카드에도 반영한다(잠긴 ?  실제 값).
   // 주간 캘린더는 띠가 있어야 계산된다. 잠금 상태에서도 미리 계산해두면
   // 해금 순간 바로 그려져 '열었는데 빈 화면' 이 없다.
-  // 인사말은 하루 토막을 따라간다. 한 번만 재고 끝내면 두 시에 열어둔 앱이
-  // 일곱 시에도 '오후' 라고 인사한다.
-  const clock = useDayPart();
   const vibe = todayVibe(todayKey());
   const saju = zodiac ? sajuToday(todayKey(), zodiac.id) : null;
   const ranking = dailyZodiacRanking(todayKey());
@@ -116,18 +99,9 @@ export function HomeScreen({
       {/* 첫 블록 — 상단 네비에 앱 이름이 이미 있어서, 큰 제목 자리는 앱 이름을
           반복하지 않고 '나에게 건네는 인사'가 차지한다. (예전엔 같은 글자가 두 번) */}
       <div className="home-hero">
-        <h1 className="h1">{softBreak(greeting(todayKey(), spin, clock.part))}</h1>
-        {/* 날짜와 연속 기록은 제목 위 알약 두 개가 아니라 제목 밑 보조 한 줄이다.
-            제목 위에 뭔가 있으면 헤더가 둘로 읽힌다. */}
-        <p className="home-hero__sub">
-          {todayLabel()}
-          {' · '}
-          {streak >= 7
-            ? `${streak}일째!`
-            : streak >= 2
-              ? `${streak}일째 쪽지`
-              : '오늘의 첫 쪽지'}
-        </p>
+        {/* 인사말을 걷고 점신처럼 이름표 하나로 시작한다. 인사말이 AI 가 쓴 말처럼 읽혔다(사장님 2026-10-22). */}
+        <h1 className="h1">오늘의 운세</h1>
+        <p className="home-hero__sub">{todayLabel()}</p>
         {/* 넣어둔 값을 보여주고 고칠 길을 낸다.
             뽑을 때마다 생년월일 화면을 거치던 걸 없앴으므로, 여기가 아니면
             고칠 데가 없다. 보여주는 일도 한다 - 뭐로 계산하고 있는지 모르면
@@ -136,7 +110,7 @@ export function HomeScreen({
           <p className="home-hero__who">
             <span className="home-hero__who-v">{savedBirth}</span>
             <button type="button" className="home-hero__who-edit" onClick={onEditBirth}>
-              고치기
+              변경
             </button>
           </p>
         ) : null}
@@ -153,16 +127,15 @@ export function HomeScreen({
           <div className="today-hook__head">
             <div className="today-hook__txt">
               <span className="today-hook__kw">
-                오늘 받은 한 장
-                {today.concern ? <i className="rn-chip">{today.concern}</i> : null}
+                {today.concern ? `${today.concern} 운세` : '오늘 본 운세'}
               </span>
               {today.persona ? (
                 <p className="today-hook__line">
-                  <span className="rn-today__pre">오늘의 나는</span>
+                  <span className="rn-today__pre">오늘의 나</span>
                   {today.persona}
                 </p>
               ) : (
-                <p className="today-hook__line">오늘 한 장을 받았어요</p>
+                <p className="today-hook__line">{today.score}점</p>
               )}
               <p className="rn-today__score">
                 <b className="num">{today.score}</b>점
@@ -175,7 +148,7 @@ export function HomeScreen({
           </div>
           <div className="rn-progress">
             <p className="rn-progress__k">
-              해보면 좋은 것 {today.total}개 중 <b className="num">{today.done}</b>개 했어요
+              오늘 할 일 <b className="num">{today.done}</b>/{today.total}
             </p>
             <span className="rn-progress__bar" aria-hidden>
               <i style={{ width: `${Math.round((today.done / today.total) * 100)}%` }} />
@@ -183,7 +156,7 @@ export function HomeScreen({
           </div>
           {onReopen ? (
             <button type="button" className="btn btn--primary today-hook__cta" onClick={onReopen}>
-              오늘 한 장 이어서 보기
+              오늘 운세 다시 보기
             </button>
           ) : null}
           <button type="button" className="btn btn--weak today-hook__cta" onClick={onStart}>
@@ -215,7 +188,7 @@ export function HomeScreen({
           </span>
         </div>
         <button type="button" className="btn btn--primary today-hook__cta" onClick={onStart}>
-          {todayNoteName ? '새 쪽지 뽑기' : '오늘 쪽지 열기'}
+          {todayNoteName ? '새 쪽지 뽑기' : '오늘의 운세 보기'}
         </button>
         {/* 오늘 이미 광고를 보고 연 쪽지는 광고 없이 다시 연다(노출 가이드: 광고를 한 번
             본 뒤에는 결과를 바로 보여주세요). 새 쪽지를 뽑을 때만 광고가 붙는다. */}
@@ -230,6 +203,7 @@ export function HomeScreen({
       {/* 7일 도장. 연속으로 온 날이 눈에 보여야 내일 또 온다(조사: 출석형 리텐션). */}
       <section className="sec-card rn-stamps" aria-label="7일 도장">
         {/* 연속 일수를 크게. 잃기 아까운 숫자가 눈에 보여야 내일 또 연다(듀오링고 연속 기록). */}
+        <p className="cat4__head">출석체크</p>
         <div className="rn-stamps__head">
           <p className="rn-streak">
             <b className="num rn-streak__n">{drawnToday ? streak : Math.max(streak, 0)}</b>
@@ -239,10 +213,10 @@ export function HomeScreen({
         </div>
         <p className="rn-streak__sub">
           {drawnToday
-            ? '오늘 도장을 찍었어요. 내일 또 만나요.'
+            ? '오늘 출석했어요.'
             : streak > 0
-              ? `오늘 한 장이면 ${streak + 1}일째예요.`
-              : '오늘 첫 도장을 찍어볼까요.'}
+              ? `오늘 보면 ${streak + 1}일째예요.`
+              : '운세를 보면 출석 도장이 찍혀요.'}
         </p>
         <ol className="rn-stamps__row">
           {week.map((d) => {
@@ -269,15 +243,17 @@ export function HomeScreen({
       {/* 둘이 보는 것과 모두가 보는 것. 궁합은 친구를 부르는 자리라 홈 첫 화면에 둔다. */}
       <div className="rn-tiles">
         {onCompat ? (
-          <button type="button" className="rn-tile" onClick={onCompat}>
-            <span className="rn-tile__icon" aria-hidden><Icon name="heartPair" size={22} /></span>
-            <strong className="rn-tile__k">나랑 궁합 보기</strong>
-            <span className="rn-tile__v">띠와 별자리로 오늘 궁합</span>
+          <button type="button" className="rn-promo" onClick={onCompat}>
+            <span className="rn-promo__txt">
+              <span className="rn-promo__k">짝궁합</span>
+              <strong className="rn-promo__v">좋아하는 사람과 잘 맞을까?</strong>
+            </span>
+            <span className="rn-promo__art" aria-hidden><Icon name="heartPair" size={34} /></span>
           </button>
         ) : null}
         <button type="button" className="rn-tile" aria-expanded={rankOpen} onClick={() => setRankOpen((v) => !v)}>
           <span className="rn-tile__icon" aria-hidden><Icon name="rank" size={22} /></span>
-          <strong className="rn-tile__k">오늘의 띠 서열</strong>
+          <strong className="rn-tile__k">띠별 순위</strong>
           <span className="rn-tile__v">{myRank ? `내 띠는 ${myRank}위` : first ? `오늘 1위는 ${first}` : '열두 띠 순위 보기'}</span>
         </button>
       </div>
@@ -287,7 +263,7 @@ export function HomeScreen({
       {rankOpen ? (
       <section className="sec">
         <div className="sec__head">
-          <h2 className="sec__title">오늘의 띠 서열</h2>
+          <h2 className="sec__title">띠별 순위</h2>
           {/* 서열표를 만드는 코드는 있었는데 누르는 자리가 없었다.
               주간 카드와 같은 자리, 같은 모양으로 붙인다. */}
           {onShareRanking && ranking.length >= 12 ? (
@@ -356,29 +332,6 @@ export function HomeScreen({
       </section>
       ) : null}
 
-      {/* 이 답은 이렇게 나와요 — 찍는 게 아니라 계산한다는 걸 밝히는 자리.
-          적중률 같은 숫자는 쓰지 않는다. 증명할 수 없는 숫자 한 줄이 나머지 전부의 신뢰를 깎는다.
-          전에는 접어뒀다. 매일 오는 사람에게는 지나갈 길이라서. 그런데 접는
-          것을 화면에서 전부 걷어내기로 해서 여기도 폈다. 매일 오는 사람이
-          여섯 문단을 지나쳐야 하는 건 그대로 남는 값이다. */}
-      <section className="sec how">
-        <Chapter title={HOW_HEAD} fold>
-          <Sentences className="chap__hint" text={HOW_LEAD} />
-          <ol className="how__list">
-            {HOW_ROWS.map((r, i) => (
-              <li key={r.title} className="how__row">
-                <span className="how__no num" aria-hidden>{i + 1}</span>
-                <span className="how__icon" aria-hidden><Icon name={r.icon} size={18} /></span>
-                <span className="how__body">
-                  <strong className="how__title">{r.title}</strong>
-                  <Sentences className="how__text" text={r.body} />
-                </span>
-              </li>
-            ))}
-          </ol>
-          <Sentences className="how__foot" text={HOW_FOOT} />
-        </Chapter>
-      </section>
 
     </AppLayout>
   );

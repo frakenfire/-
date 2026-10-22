@@ -41,7 +41,7 @@ export function TodayDecisionCard({ decision, scoreWhy, date, intro, goods, avoi
           두 장으로 나눠 두니 같은 얘기를 두 번 읽는 느낌이었다(사장님 2026-10-12). */}
       <div className="sec-card tdc__overall" id="rn-sec-today">
         <div className="tdc__top">
-          <p className="cat4__head">오늘 풀이</p>
+          <p className="cat4__head">오늘의 운세</p>
           {date ? <span className="tdc__date">{date}</span> : null}
         </div>
         <p className="tdc__headline">{head}</p>
@@ -50,7 +50,7 @@ export function TodayDecisionCard({ decision, scoreWhy, date, intro, goods, avoi
             글은 줄인다(글만 많다는 사장님 말, 2026-10-12). */}
         {scoreWhy ? (
           <details className="rn-fold">
-          <summary className="rn-fold__k">점수가 나온 이유 자세히 보기</summary>
+          <summary className="rn-fold__k">점수 근거 보기</summary>
           <div className="tdc__score">
             {scoreWhy.luck ? (
               <>
@@ -100,8 +100,8 @@ export function TodayDecisionCard({ decision, scoreWhy, date, intro, goods, avoi
         ) : null}
       </div>
       <div className="sec-card tdc__act tdc__act--do" id="rn-sec-do">
-        <p className="cat4__head">오늘 해보면 좋은 것</p>
-        {intro ? <Sentences className="tdc__body tdc__intro" text={intro.do} /> : null}
+        <p className="cat4__head">오늘 할 일</p>
+        {intro ? <Sentences className="tdc__body tdc__intro" text={dropSo(intro.do)} /> : null}
         <ol className="decide__list decide__list--do">
           {dos.map((d, i) => (
             <li key={d.action} className={['decide__row', onToggle && 'rn-row', checked.includes(i) && 'rn-row--done'].filter(Boolean).join(' ')}>
@@ -125,12 +125,12 @@ export function TodayDecisionCard({ decision, scoreWhy, date, intro, goods, avoi
             </li>
           ))}
         </ol>
-        {onToggle ? <p className="rn-check-hint">{checked.length ? `${dos.length}개 중 ${checked.length}개 했어요` : '해 본 것은 눌러서 체크해요'}</p> : null}
-        {goods ? <Tiles title="오늘 곁에 두면 좋은 것" tiles={goods.tiles} why={goods.why} /> : null}
+        {onToggle ? <p className="rn-check-hint">{checked.length ? `${dos.length}개 중 ${checked.length}개 했어요` : '한 일을 누르면 체크돼요'}</p> : null}
+        {goods ? <Tiles title="행운 아이템" tiles={goods.tiles} why={goods.why} /> : null}
       </div>
       <div className="sec-card tdc__act tdc__act--dont">
-        <p className="cat4__head">오늘은 미뤄두면 좋은 것</p>
-        {intro ? <Sentences className="tdc__body tdc__intro" text={intro.dont} /> : null}
+        <p className="cat4__head">오늘 미룰 일</p>
+        {intro ? <Sentences className="tdc__body tdc__intro" text={dropSo(intro.dont)} /> : null}
         <ul className="decide__list decide__list--dont">
           {donts.map((d) => (
             <li key={d.action} className="decide__row">
@@ -142,7 +142,7 @@ export function TodayDecisionCard({ decision, scoreWhy, date, intro, goods, avoi
             </li>
           ))}
         </ul>
-        {avoids ? <Tiles title="오늘 멀리하면 좋은 것" tiles={avoids.tiles} why={avoids.why} /> : null}
+        {avoids ? <Tiles title="피하면 좋은 것" tiles={avoids.tiles} why={avoids.why} /> : null}
         {decision.note ? <Sentences className="tdc__note" text={decision.note} /> : null}
       </div>
     </section>
@@ -150,6 +150,9 @@ export function TodayDecisionCard({ decision, scoreWhy, date, intro, goods, avoi
 }
 
 const TILE_ICON: Record<string, IconName> = { 음식: 'bowl', 음악: 'headphone', 친구: 'users', '조심할 띠': 'users', 시간: 'clock', 방향: 'compass' };
+
+// '그래서 아래 일들은 ~', '그래서 오늘은 ~ 일들이 잘 맞아요' 처럼 목록 제목을 되풀이하는 끝 문장을 뗀다
+const dropSo = (t: string) => t.replace(/\s*그래서[^.]*\.$/, '');
 
 function Tiles({ title, tiles, why }: { title: string; tiles: Tile[]; why: string }) {
   return (

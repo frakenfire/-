@@ -2585,53 +2585,6 @@ strong {
 /* 상담 결과 — 달 한 덩이 */
 
 /* ── 이 답은 이렇게 나와요 ── */
-.how { margin-top: var(--space-6); }
-.how__list { list-style: none; margin: 0; padding: 0; }
-.how__row {
-  display: grid;
-  grid-template-columns: 22px 28px minmax(0, 1fr);
-  align-items: start;
-  gap: 10px;
-  padding: 14px 0;
-  border-top: 1px solid var(--gray-100);
-}
-.how__row:first-child { border-top: 0; padding-top: 2px; }
-.how__no {
-  font-size: 14px;
-  line-height: 21px;
-  font-weight: 700;
-  color: var(--gray-600);
-}
-.how__icon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  background: var(--brand-soft);
-  color: var(--brand-strong);
-}
-.how__body { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-.how__title { font-size: 16px; line-height: 24px; font-weight: 700; color: var(--gray-900); }
-.how__text {
-  font-size: 14px;
-  line-height: 21px;
-  font-weight: 500;
-  color: var(--gray-700);
-  word-break: keep-all;
-}
-.how__foot {
-  margin: 14px 0 0;
-  padding: 14px;
-  border-radius: 14px;
-  background: var(--gray-50);
-  font-size: 13px;
-  line-height: 19.5px;
-  font-weight: 500;
-  color: var(--gray-700);
-  word-break: keep-all;
-}
 
 /* 본문에 버튼을 두 개 세우면 서로 붙는다. .btn 에는 바깥 여백이 없어서다.
    화면마다 손으로 여백을 넣으면 반드시 한 군데를 빠뜨리므로 규칙으로 막는다. */
@@ -3608,7 +3561,6 @@ strong {
 .rn-fold > summary::after { content: '›'; font-size: 22px; color: var(--gray-500); transform: rotate(90deg); transition: transform 0.15s; }
 .rn-fold[open] > summary::after { transform: rotate(-90deg); }
 .rn-fold__k { font-size: 15px; line-height: 22.5px; font-weight: 600; color: var(--gray-700); }
-.rn-fold--card { margin-top: var(--space-7); padding: 6px 20px; border: 1px solid var(--gray-200); border-radius: 20px; background: var(--white); }
 
 .rn-row { grid-template-columns: 28px minmax(0, 1fr); }
 .rn-check {
@@ -3653,9 +3605,9 @@ strong {
 .rn-stamps__hint { margin: 14px 0 0; font-size: 13px; line-height: 19.5px; font-weight: 500; color: var(--gray-600); word-break: keep-all; }
 
 /* 홈: 궁합, 띠 서열 두 칸 */
-.rn-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; margin-bottom: var(--space-6); }
-.rn-tile { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 16px; border-radius: 16px; border: 1px solid var(--gray-200); background: var(--white); text-align: left; }
-.rn-tile__icon { display: flex; margin-bottom: 8px; color: var(--brand); }
+.rn-tiles { display: grid; gap: 10px; margin-top: 12px; margin-bottom: var(--space-6); }
+.rn-tile { display: grid; grid-template-columns: 40px 1fr; column-gap: 12px; align-items: center; padding: 14px 16px; border-radius: 16px; border: 1px solid var(--gray-200); background: var(--white); text-align: left; }
+.rn-tile__icon { grid-row: span 2; display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 12px; background: var(--brand-soft); color: var(--brand); }
 .rn-tile__k { font-size: 15px; line-height: 22.5px; font-weight: 700; color: var(--gray-900); }
 .rn-tile__v { font-size: 13px; line-height: 19.5px; font-weight: 500; color: var(--gray-600); word-break: keep-all; }
 .rn-tile[aria-expanded='true'] { border-color: var(--brand); }
@@ -3719,3 +3671,11 @@ strong {
 .rn-flow__date span { font-size: 13px; line-height: 19.5px; font-weight: 500; color: var(--gray-500); }
 .rn-chips .rn-chip { background: var(--gray-100); }
 .rn-chips .rn-chip:first-child { background: var(--brand-soft); }
+
+/* 리뉴얼 4: 점신식 짝궁합 카드, 한 줄 순위 */
+.rn-tiles { grid-template-columns: 1fr; }
+.rn-promo { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 20px; border-radius: 16px; border: 1px solid var(--gray-200); background: var(--white); text-align: left; }
+.rn-promo__txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.rn-promo__k { font-size: 13px; line-height: 19.5px; font-weight: 600; color: var(--brand-strong); }
+.rn-promo__v { font-size: 17px; line-height: 25.5px; font-weight: 700; color: var(--gray-900); word-break: keep-all; }
+.rn-promo__art { flex: none; display: flex; align-items: center; justify-content: center; width: 64px; height: 64px; border-radius: 20px; background: linear-gradient(135deg, var(--brand-soft), var(--white)); color: var(--brand); box-shadow: 0 6px 16px rgba(49, 130, 246, 0.18); }

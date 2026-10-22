@@ -97,6 +97,6 @@ export function mbtiTodayOf(el: Element, elKo: string, dayIndex: number): MbtiTo
   return {
     good,
     caution,
-    why: `오늘 나한테 힘이 되는 요소는 ${elKo}예요. ${m.what} 그래서 오늘은 ${m.goodTrait} ${good.type}와 잘 맞고, ${m.cautionTrait} ${caution.type}와는 속도가 조금 다를 수 있어요. 내 MBTI와 상관없이 오늘 하루 어울리기 편한 성향을 골라 봤어요.`,
+    why: `오늘 나한테 힘이 되는 요소는 ${elKo}예요. ${m.what} 그래서 오늘은 ${m.goodTrait} ${good.type}와 잘 맞고, ${m.cautionTrait} ${caution.type}와는 속도가 조금 다를 수 있어요.`,
   };
 }

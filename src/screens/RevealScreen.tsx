@@ -8,7 +8,7 @@ import type { FortuneType } from '../types/fortune.ts';
 
 const COMMON_STEPS = [
   '쪽지를 섞고 있어요',
-  '오늘 풀이를 정리하는 중',
+  '사주를 계산하는 중',
 ];
 
 const TYPE_STEP: Record<FortuneType, string> = {

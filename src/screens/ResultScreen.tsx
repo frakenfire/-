@@ -96,7 +96,7 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
           { k: '시간', v: luckyWhen(luck.time, clock.at).label },
           { k: '방향', v: luck.direction },
         ],
-        why: `오늘 나한테 힘이 되는 요소는 ${boost.ko}예요. 그래서 ${boost.ko}에 해당하는 빛깔과 음식, 음악을 골랐어요. 친구는 오늘 나와 잘 맞는 띠로 골랐어요.`,
+        why: `오늘 나에게 힘이 되는 요소는 ${boost.ko}예요.`,
       }
     : undefined;
   const avoids = boost && press
@@ -107,7 +107,7 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
           { k: '음악', v: press.music[0] },
           { k: '조심할 띠', v: match.caution.label },
         ],
-        why: `${withJosa(press.ko, '은는')} 오늘 힘이 되는 ${withJosa(boost.ko, '을를')} 누르는 요소예요. 그래서 ${press.ko}에 해당하는 빛깔과 음식, 음악은 오늘 조금 멀리해 두면 좋아요. ${match.caution.label} 친구와는 말이 엇갈리기 쉬우니 중요한 얘기는 다음으로 미뤄도 괜찮아요.`,
+        why: `${withJosa(press.ko, '은는')} 오늘 힘이 되는 ${withJosa(boost.ko, '을를')} 누르는 요소예요.`,
       }
     : undefined;
   // 띠는 내 띠와 사주 지지 관계(삼합, 육합 / 충, 해, 형)로 고른다(detail.ts). 그 까닭을 한 줄로.
@@ -117,7 +117,7 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
   // MBTI 는 오늘 힘이 되는 요소에서 고른다. 생년월일이 없어 요소를 모르면 안 그린다.
   const mbti = luck.boost && boost ? mbtiTodayOf(luck.boost, boost.ko, Math.floor(Date.parse(todayKey()) / 86400000)) : null;
   const headScore = deep ? deep.read.score.total : luck.total;
-  const headGrade = deep ? BAND_LABEL[deep.read.score.band] : (GRADE_KO[luck.grade] ?? luck.grade);
+  const headGrade = deep ? BAND_LABEL[deep.read.todayAsk.band] : (GRADE_KO[luck.grade] ?? luck.grade);
   // '오늘의 나' 이름표. 고른 고민과 오늘 힘을 받는 무리로 고른다(리뉴얼 2026-10-19).
   const persona = deep ? personaOf(deep.concernKey, deep.read.todayGroup) : null;
   // 오늘 열두 띠 중 내 자리. 같은 날 같은 띠면 누구나 같다(아침 방송 별자리 순위처럼).
@@ -176,7 +176,7 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
         ) : null}
         {/* 점신 '오늘의 흐름' 처럼: 날짜, 며칠 흐름 곡선, 가운데 큰 점수, 한 줄. 내일 칸은 물음표로 남겨 둔다. */}
         <div className="rn-flow">
-          <p className="rn-flow__date">{dateLabel(todayKey())}{flow ? <span>날마다 달라지는 하루 점수</span> : null}</p>
+          <p className="rn-flow__date">{dateLabel(todayKey())}{flow ? <span>최근 사흘 점수</span> : null}</p>
           {flow && deep ? <FlowChart past={flow} today={deep.read.score.parts.find((p) => p.k === '오늘')?.score ?? headScore} /> : null}
           <p className="rn-flow__k">
             {userName ? `${userName}님의 ` : ''}
@@ -191,7 +191,7 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
             남는다는 말을 들었다. 점수와 쪽지는 여기, 결론은 그 바로 밑이다. */}
         <div className="score-hero__note">
           <span className="drawn__k">
-            오늘 나의 쪽지 · <span className="drawn__kw">{note.name}</span>
+            오늘의 쪽지 <span className="drawn__kw">{note.name}</span>
           </span>
           {noteMsg ? <Sentences className="score-hero__msg" text={noteMsg} /> : null}
         </div>
@@ -242,17 +242,17 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
       )}
 
       <div className="sec-card fun" id="rn-sec-luck">
-        <p className="cat4__head">재미로 하나 더</p>
-        <p className="tdc__score-k fun__k">오늘 잘 맞는 띠</p>
+        <p className="cat4__head">오늘의 궁합</p>
+        <p className="tdc__score-k fun__k">띠 궁합</p>
         <div className="match">
           <div className="match__cell">
-            <span className="match__badge">잘 맞아요</span>
+            <span className="match__badge">잘 맞는 띠</span>
             <ZodiacBadge zodiac={match.good} size={44} tone="brand" />
             <span className="match__label">{match.good.label}</span>
             <span className="match__hint">{match.goodReason}</span>
           </div>
           <div className="match__cell">
-            <span className="match__badge match__badge--bad">살짝 조심</span>
+            <span className="match__badge match__badge--bad">조심할 띠</span>
             <ZodiacBadge zodiac={match.caution} size={44} />
             <span className="match__label">{match.caution.label}</span>
             <span className="match__hint">{match.cautionReason}</span>
@@ -261,16 +261,16 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
         <Sentences className="match__why" text={zodiacWhy} />
       {mbti ? (
         <>
-          <p className="tdc__score-k fun__k fun__k--next">오늘 잘 맞는 MBTI</p>
+          <p className="tdc__score-k fun__k fun__k--next">MBTI 궁합</p>
           <div className="match">
             <div className="match__cell">
-              <span className="match__badge">잘 맞아요</span>
+              <span className="match__badge">잘 맞는 유형</span>
               <span className="match__type">{mbti.good.type}</span>
               <span className="match__label">{mbti.good.nick}</span>
               <span className="match__hint">{mbti.good.hint}</span>
             </div>
             <div className="match__cell">
-              <span className="match__badge match__badge--bad">살짝 조심</span>
+              <span className="match__badge match__badge--bad">조심할 유형</span>
               <span className="match__type match__type--care">{mbti.caution.type}</span>
               <span className="match__label">{mbti.caution.nick}</span>
               <span className="match__hint">{mbti.caution.hint}</span>
@@ -285,9 +285,9 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
           그리고 내일 다시 오게 하는 버튼 하나. '내일 대박' 같은 미끼는 안 쓴다.
           알림은 먼저 띄우지 않는다. 결과를 다 본 사람이 누를 때만 동의 창이 뜬다. */}
       <div className="sec-card tmr" id="rn-sec-tmr">
-        <p className="cat4__head">내일은 어떤 쪽지가 나올까요</p>
+        <p className="cat4__head">내일의 운세</p>
         <p className="rn-left">
-          새 쪽지까지 <b className="num">{Math.floor(leftMin / 60)}</b>시간 <b className="num">{leftMin % 60}</b>분
+          <b className="num">{Math.floor(leftMin / 60)}</b>시간 <b className="num">{leftMin % 60}</b>분 뒤에 열려요
         </p>
         <Sentences
           className="tmr__v"
@@ -317,8 +317,7 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
 
       {/* 고민 답 — 뽑은 쪽지와 오늘 할 일 다음에 온다 */}
       {deep ? (
-        <details className="rn-fold rn-fold--card deep-block">
-          <summary className="rn-fold__k">내 사주로 더 자세히 보기</summary>
+        <div className="deep-block">
           <DeepSections
             concernKey={deep.concernKey}
             read={deep.read}
@@ -326,7 +325,7 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
             userName={userName}
             compact
           />
-        </details>
+        </div>
       ) : null}
 
       {/* 고민 답이 들어온 흐름에서는 아래 네 구역이 그 답과 겹친다.
@@ -385,9 +384,9 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
 
       {onOpenCompat ? (
         <div className="sec-card rn-compat">
-          <p className="cat4__head">오늘 그 사람과는 어떨까요</p>
-          <p className="rn-compat__v">띠와 별자리로 오늘 궁합을 볼 수 있어요.</p>
-          <button type="button" className="btn btn--weak" onClick={onOpenCompat}>궁합 보러 가기</button>
+          <p className="cat4__head">짝궁합</p>
+          <p className="rn-compat__v">좋아하는 사람과 오늘 잘 맞을까?</p>
+          <button type="button" className="btn btn--weak" onClick={onOpenCompat}>궁합 보기</button>
         </div>
       ) : null}
 
@@ -397,7 +396,7 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
   );
 }
 
-const TABS = [['rn-sec-today', '오늘 풀이'], ['rn-sec-do', '할 일'], ['rn-sec-luck', '재미'], ['rn-sec-tmr', '내일']] as const;
+const TABS = [['rn-sec-today', '운세'], ['rn-sec-do', '할 일'], ['rn-sec-luck', '궁합'], ['rn-sec-tmr', '내일']] as const;
 
 // 그제, 어제, 오늘 점수를 잇는 곡선. 내일은 점선과 물음표로만 그린다.
 function FlowChart({ past, today }: { past: number[]; today: number }) {

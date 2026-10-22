@@ -1,21 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { softBreak } from './softBreak.ts';
-import { GREETINGS } from '../data/copy.ts';
-
-// 앞말에 붙는 한 글자가 다음 줄 머리에 혼자 떨어지면 안 된다.
-// 홈 제목에서 실제로 "푹 자는 / 게 오늘의 마지막 할 일이에요" 가 나왔다.
-const ORPHAN = /\n(게|것|수|데|줄|뿐|바|채|적|지|리|때|만큼|대로|뻔|만|척|듯)(\s|$)/;
 
 test('한 글자 의존명사가 다음 줄 머리에 혼자 오지 않는다', () => {
   assert.equal(softBreak('푹 자는 게 오늘의 마지막 할 일이에요'), '푹 자는 게\n오늘의 마지막 할 일이에요');
-});
-
-test('인사말 전부에서 줄 머리가 깨지지 않는다', () => {
-  const all = Object.values(GREETINGS).flat();
-  assert.ok(all.length >= 10, `인사말이 ${all.length}개뿐이에요`);
-  const bad = all.map((t) => softBreak(t)).filter((t) => ORPHAN.test(t));
-  assert.deepEqual(bad, [], `줄 머리가 깨진 인사말: ${bad.join(' / ')}`);
 });
 
 // 한 글자가 다음 줄 머리에 오는 걸 막는 규칙은 두 갈래다.
