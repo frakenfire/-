@@ -91,19 +91,19 @@ export const NATAL_TODAY: Record<GodGroup, { head: string; turn: string; act: st
 export const ELEMENT_TODAY: Record<ConcernKey, Record<'help' | 'care', { link: string; act: string }>> = {
   work: {
     help: { link: '일로 보면, 머리가 맑아서 손에 잡히는 일이 많은 날이에요.', act: '할 일 목록에서 가장 오래 남아 있던 일부터 손대 보세요.' },
-    care: { link: '일로 보면, 해야 할 일이 한꺼번에 몰려 보여 마음이 급해지기 쉬운 날이에요.', act: '새 일을 벌이기보다 하던 일 하나를 마무리해 보세요.' },
+    care: { link: '일로 보면, 할 일이 한꺼번에 몰려 마음이 급한 날이에요.', act: '새 일을 벌이기보다 하던 일 하나를 마무리해 보세요.' },
   },
   money: {
     help: { link: '돈으로 보면, 새로 버는 일보다 이미 가진 돈을 잘 나눠 쓰기 좋은 날이에요.', act: '무엇을 더 살지보다 무엇을 남길지 먼저 생각해 보세요.' },
-    care: { link: '돈으로 보면, 마음이 앞서서 계산보다 결제가 먼저 나가기 쉬운 날이에요.', act: '사고 싶은 게 생기면 장바구니에 담아만 두고 내일 다시 보세요.' },
+    care: { link: '돈으로 보면, 계산보다 결제가 먼저 나가는 날이에요.', act: '사고 싶은 게 생기면 장바구니에 담아만 두고 내일 다시 보세요.' },
   },
   love: {
     help: { link: '연애로 보면, 마음을 표현해도 부담스럽게 느껴지지 않는 날이에요.', act: '전하고 싶던 말이 있다면 짧게라도 먼저 꺼내 보세요.' },
-    care: { link: '연애로 보면, 작은 말에도 서운함이 커지기 쉬운 날이에요.', act: '서운한 마음이 들어도 바로 따지기보다 한 번 더 들어 보세요.' },
+    care: { link: '연애로 보면, 작은 말에도 서운해지는 날이에요.', act: '서운한 마음이 들어도 바로 따지기보다 한 번 더 들어 보세요.' },
   },
   people: {
     help: { link: '사람 관계로 보면, 먼저 연락해도 반갑게 받아 줄 사람이 있는 날이에요.', act: '한동안 연락이 뜸했던 사람에게 안부를 물어보세요.' },
-    care: { link: '사람 관계로 보면, 평소라면 넘길 말에도 마음이 쓰이기 쉬운 날이에요.', act: '불편한 얘기를 꺼내기보다 듣는 쪽에 조금 더 서 보세요.' },
+    care: { link: '사람 관계로 보면, 평소라면 넘길 말이 마음에 걸리는 날이에요.', act: '불편한 얘기를 꺼내기보다 듣는 쪽에 조금 더 서 보세요.' },
   },
   health: {
     help: { link: '몸으로 보면, 미뤄두던 운동이나 산책을 시작하기 좋은 날이에요.', act: '가볍게 걷는 시간을 오늘 일정에 하나 넣어 보세요.' },
@@ -111,7 +111,7 @@ export const ELEMENT_TODAY: Record<ConcernKey, Record<'help' | 'care', { link: s
   },
   mind: {
     help: { link: '마음으로 보면, 나를 다독일 여유가 생기는 날이에요.', act: '나를 위해 좋아하는 일 하나를 해 보세요.' },
-    care: { link: '마음으로 보면, 작은 일에도 생각이 많아지기 쉬운 날이에요.', act: '머릿속 걱정을 종이에 적어 보고, 지금 할 수 있는 것만 골라 보세요.' },
+    care: { link: '마음으로 보면, 작은 일에도 생각이 많아지는 날이에요.', act: '머릿속 걱정을 종이에 적어 보고, 지금 할 수 있는 것만 골라 보세요.' },
   },
 };
 
@@ -155,7 +155,7 @@ export const CONCERN_TODAY: Record<ConcernKey, Record<GodGroup, { head: string; 
   },
   money: {
     self: {
-      head: '오늘은 추천받은 물건에 돈을 쓰고 싶어지기 쉬운 날이에요.',
+      head: '오늘은 추천받은 물건에 돈을 쓰고 싶어지는 날이에요.',
       scene: '누군가 좋다고 한 물건이나 투자가 유난히 마음에 걸리고, 남들도 다 한다는 말에 끌릴 수 있어요.',
       act: '결제하기 전에 정말 필요한 건지 한 번만 더 생각해 보세요.',
     },
@@ -182,7 +182,7 @@ export const CONCERN_TODAY: Record<ConcernKey, Record<GodGroup, { head: string; 
   },
   love: {
     self: {
-      head: '오늘은 편한 사이에서 마음이 자라기 쉬운 날이에요.',
+      head: '오늘은 편한 사이에서 마음이 커지는 날이에요.',
       scene: '친구처럼 지내던 사람의 작은 배려가 평소와 다르게 느껴질 수 있어요.',
       act: '그 사람과 부담 없는 대화를 조금 더 이어가 보세요.',
     },
@@ -209,7 +209,7 @@ export const CONCERN_TODAY: Record<ConcernKey, Record<GodGroup, { head: string; 
   },
   people: {
     self: {
-      head: '오늘은 가까운 사람과 나를 견주기 쉬운 날이에요.',
+      head: '오늘은 가까운 사람과 나를 비교하게 되는 날이에요.',
       scene: '가까운 사람의 소식이 괜히 내 처지와 비교되어 마음이 쓰일 수 있어요.',
       act: '남의 속도보다 내 속도에 맞춰 하루를 보내 보세요.',
     },
@@ -251,7 +251,7 @@ export const CONCERN_TODAY: Record<ConcernKey, Record<GodGroup, { head: string; 
       act: '잠들 시간을 정해 두고 그 전에 화면을 꺼 보세요.',
     },
     authority: {
-      head: '오늘은 쌓인 피로가 몸으로 드러나기 쉬운 날이에요.',
+      head: '오늘은 쌓인 피로가 몸으로 드러나는 날이에요.',
       scene: '어깨나 허리처럼 평소 뻐근하던 곳이 유난히 신경 쓰일 수 있어요.',
       act: '아픈 곳을 참기보다 따뜻하게 풀어 주는 시간을 가져 보세요.',
     },
@@ -273,7 +273,7 @@ export const CONCERN_TODAY: Record<ConcernKey, Record<GodGroup, { head: string; 
       act: '꺼내기 전에 메모장에 먼저 적어 보세요.',
     },
     wealth: {
-      head: '오늘은 남의 일까지 떠맡기 쉬운 날이에요.',
+      head: '오늘은 마음이 약해져 남의 일까지 떠맡는 날이에요.',
       scene: '거절하기 미안해서 받아 든 부탁이 하루를 무겁게 만들 수 있어요.',
       act: '미안한 마음이 들어도 어려운 부탁은 정중히 거절해 보세요.',
     },

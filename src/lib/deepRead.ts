@@ -638,7 +638,7 @@ export function buildDeepRead(
     tomorrowGod === todayGod && tomorrowRels.length === meetRows.length
       ? '내일도 오늘과 비슷한 하루예요. 내일 쪽지에서 오늘과 무엇이 달라지는지 알려드릴게요.'
       : tomorrowGod === todayGod
-        ? `내일은 오늘과 비슷하지만 다른 일이 생기기 쉬운 날이에요. 내일 쪽지에서 무엇이 달라지는지 알려드릴게요.`
+        ? `내일은 오늘과 비슷하지만 다른 일도 생기는 날이에요. 내일 쪽지에서 무엇이 달라지는지 알려드릴게요.`
         : GOD_GROUP_OF[tomorrowGod] === GOD_GROUP_OF[todayGod]
           ? `${CONCERN_TODAY[concernKey][GOD_GROUP_OF[tomorrowGod]].head.replace(/^오늘은/, '내일도')} 내일 쪽지에서 오늘과 무엇이 달라지는지 알려드릴게요.`
           : `${CONCERN_TODAY[concernKey][GOD_GROUP_OF[tomorrowGod]].head.replace(/^오늘은/, '내일은')}`;

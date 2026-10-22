@@ -65,7 +65,7 @@ const MBTI_TODAY: Record<Element, ElementMbti> = {
     cautionTrait: '그때그때 마음 가는 대로 움직이는',
     good: [
       { type: 'ESTJ', nick: '결단의 아이콘', hint: '미루던 결정을 깔끔하게 도와줘요.' },
-      { type: 'INTJ', nick: '전략가', hint: '군더더기 없이 핵심만 짚어 줘요.' },
+      { type: 'INTJ', nick: '전략가', hint: '군더더기 없이 핵심만 말해 줘요.' },
     ],
     caution: [
       { type: 'ESFP', nick: '자유로운 즉흥파', hint: '갑자기 놀자는 말에 계획이 흔들릴 수 있어요.' },

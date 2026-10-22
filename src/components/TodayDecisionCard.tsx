@@ -150,7 +150,7 @@ export function TodayDecisionCard({ decision, scoreWhy, date, intro, goods, avoi
   );
 }
 
-const TILE_ART: Record<string, ArtName> = { 빛깔: 'palette', 음식: 'food', 음악: 'music', 시간: 'clock', 방향: 'compass' };
+const TILE_ART: Record<string, ArtName> = { 색: 'palette', 음식: 'food', 음악: 'music', 시간: 'clock', 방향: 'compass' };
 
 // '그래서 아래 일들은 ~', '그래서 오늘은 ~ 일들이 잘 맞아요' 처럼 목록 제목을 되풀이하는 끝 문장을 뗀다
 const dropSo = (t: string) => t.replace(/\s*그래서[^.]*\.$/, '');

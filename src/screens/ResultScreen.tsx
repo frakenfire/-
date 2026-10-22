@@ -90,7 +90,7 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
   const goods = boost
     ? {
         tiles: [
-          { k: '빛깔', v: luck.color.name, swatch: luck.color.hex },
+          { k: '색', v: luck.color.name, swatch: luck.color.hex },
           { k: '음식', v: luck.food.name },
           { k: '음악', v: boost.music[luck.number % boost.music.length] },
           { k: '친구', v: `${match.good.label} 친구`, art: match.good.id as ArtName },
@@ -103,7 +103,7 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
   const avoids = boost && press
     ? {
         tiles: [
-          { k: '빛깔', v: press.colors[0] },
+          { k: '색', v: press.colors[0] },
           { k: '음식', v: `${press.taste}이 강한 음식` },
           { k: '음악', v: press.music[0] },
           { k: '조심할 띠', v: match.caution.label, art: match.caution.id as ArtName },

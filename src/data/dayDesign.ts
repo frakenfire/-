@@ -31,7 +31,7 @@ export const PLANS: Record<FortuneType, Record<MoodGroup, MoodPlan[]>> = {
     up: [
       {
         headline: '잘 풀리는 날이에요. 시작한 일은 오늘 안에 끝내요.',
-        vibe: '손댄 일이 막힘없이 끝나기 쉬운 날이에요.',
+        vibe: '손댄 일이 막힘없이 끝나는 날이에요.',
         steps: [
           { when: '아침', text: '기대되는 일 하나 정해두고 시작해요. 목표가 있으면 힘이 덜 빠져요.' },
           { when: '낮', text: '잘될수록 몰아치고 싶어지지만, 점심 뒤엔 10분 쉬어가요.' },
@@ -90,7 +90,7 @@ export const PLANS: Record<FortuneType, Record<MoodGroup, MoodPlan[]>> = {
         holdOff: '기분에 취해 계획에 없던 지출을 하는 것',
       },
       {
-        headline: '오늘은 주변 사람에게 도움받기 쉬운 날이에요.',
+        headline: '오늘은 주변에서 도움을 받는 날이에요.',
         vibe: '먼저 인사하면 상대도 반갑게 받아줄 수 있어요.',
         steps: [
           { when: '아침', text: '오늘 만날 사람 한 명에게 미리 안부를 보내요.' },
@@ -264,7 +264,7 @@ export const PLANS: Record<FortuneType, Record<MoodGroup, MoodPlan[]>> = {
         holdOff: '마음이 흔들릴 때 중요한 답장을 보내는 것',
       },
       {
-        headline: '이런 날엔 좋아하는 것 하나면 충분해요.',
+        headline: '이런 날엔 좋아하는 것 하나만 하세요.',
         vibe: '작은 위로가 큰 계획보다 더 도움이 될 수 있어요.',
         steps: [
           { when: '아침', text: '좋아하는 노래로 하루를 열어요.' },
@@ -476,7 +476,7 @@ export const PLANS: Record<FortuneType, Record<MoodGroup, MoodPlan[]>> = {
       },
       {
         headline: '이번 달은 지내는 공간을 바꾸면 기분도 같이 바뀌는 달이에요.',
-        vibe: '책상이나 방을 정리하면 마음도 한결 정리돼요.',
+        vibe: '책상이나 방을 치우면 머릿속도 정리돼요.',
         steps: [
           { when: '1주차', text: '가장 어질러진 곳 하나를 정해요.' },
           { when: '2주차', text: '주말에 30분만 들여 그곳을 비워요.' },
@@ -576,7 +576,7 @@ export const PLANS: Record<FortuneType, Record<MoodGroup, MoodPlan[]>> = {
         holdOff: '안 좋은 일만 곱씹으며 한 달을 보내는 것',
       },
       {
-        headline: '이번 달은 기대를 조금 내려놓으면 마음이 한결 편해져요.',
+        headline: '이번 달은 기대를 조금 내려놓아야 마음이 편해요.',
         vibe: '다 잘하기보다 하나씩 끝내는 달이에요.',
         steps: [
           { when: '1주차', text: '목표를 절반으로 줄여 다시 적어요.' },
@@ -624,7 +624,7 @@ export const PLANS: Record<FortuneType, Record<MoodGroup, MoodPlan[]>> = {
       },
       {
         headline: '오늘은 표정 하나가 말보다 더 잘 전해질 때가 있어요.',
-        vibe: '내가 웃으면 상대도 편하게 말을 꺼내기 쉬운 날이에요.',
+        vibe: '내가 먼저 웃으면 상대도 편하게 말을 꺼내는 날이에요.',
         steps: [
           { when: '아침', text: '거울 보고 한 번 웃고 나가요.' },
           { when: '낮', text: '먼저 웃으며 대화를 열어봐요.' },
@@ -644,7 +644,7 @@ export const PLANS: Record<FortuneType, Record<MoodGroup, MoodPlan[]>> = {
       },
       {
         headline: '잘 풀리는 날일수록, 같이 할 계획도 세워봐요.',
-        vibe: '같이 할 일을 제안하면 좋다는 답을 듣기 쉬운 날이에요.',
+        vibe: '같이 할 일을 제안하면 좋다는 답이 오는 날이에요.',
         steps: [
           { when: '아침', text: '함께 하고 싶은 것 하나를 떠올려봐요.' },
           { when: '낮', text: '주말에 같이 할 일을 가볍게 제안해봐요.' },
@@ -716,7 +716,7 @@ export const PLANS: Record<FortuneType, Record<MoodGroup, MoodPlan[]>> = {
       },
       {
         headline: '오늘은 마음을 확인하기보다 편하게 대화해요.',
-        vibe: '조급하게 서두르지 않으면 관계가 한결 편안해져요.',
+        vibe: '서두르지 않으면 사이가 편해져요.',
         steps: [
           { when: '아침', text: '답장이 늦으면 마음이 졸여도, 휴대폰은 한 시간에 한 번만 봐요.' },
           { when: '낮', text: '다정한 한마디를 툭 건네봐요.' },
@@ -786,7 +786,7 @@ export const PLANS: Record<FortuneType, Record<MoodGroup, MoodPlan[]>> = {
       },
       {
         headline: '오늘은 듣는 사람이 사랑받아요.',
-        vibe: '말을 잘 들어주면 호감을 얻기 쉬운 날이에요.',
+        vibe: '말을 잘 들어주면 호감을 얻는 날이에요.',
         steps: [
           { when: '아침', text: '상대 말을 끝까지 들어요.' },
           { when: '낮', text: '중간에 끊지 않고 고개를 끄덕여요.' },
@@ -912,7 +912,7 @@ export const PLANS: Record<FortuneType, Record<MoodGroup, MoodPlan[]>> = {
       },
       {
         headline: '오늘은 뜻밖의 수입이나 보상이 들어올 수 있어요.',
-        vibe: '잊고 있던 돈을 찾기 쉬운 날이에요.',
+        vibe: '잊고 있던 돈이 눈에 띄는 날이에요.',
         steps: [
           { when: '아침', text: '놓친 환급이나 정산이 없는지 확인해봐요.' },
           { when: '낮', text: '작은 이득이 생기면 기록해둬요.' },
@@ -972,7 +972,7 @@ export const PLANS: Record<FortuneType, Record<MoodGroup, MoodPlan[]>> = {
       },
       {
         headline: '오늘은 작은 돈이 모이는 날이에요.',
-        vibe: '쿠폰과 포인트로 몇천 원을 아끼기 쉬운 날이에요.',
+        vibe: '쿠폰과 포인트로 몇천 원을 아끼는 날이에요.',
         steps: [
           { when: '아침', text: '잔돈을 한곳에 모아요.' },
           { when: '낮', text: '포인트와 쿠폰을 확인해요.' },
@@ -1018,7 +1018,7 @@ export const PLANS: Record<FortuneType, Record<MoodGroup, MoodPlan[]>> = {
         steps: [
           { when: '아침', text: '평소처럼 필요한 것만 계산해요.' },
           { when: '낮', text: '사고 싶은 게 생기면 1분 기다린 뒤 정해요.' },
-          { when: '저녁', text: '오늘 지출을 가볍게 되짚어봐요.' },
+          { when: '저녁', text: '오늘 쓴 돈을 확인해요.' },
         ],
         holdOff: '남의 소비를 보고 괜히 위축되는 것',
       },
@@ -1054,7 +1054,7 @@ export const PLANS: Record<FortuneType, Record<MoodGroup, MoodPlan[]>> = {
       },
       {
         headline: '평소대로 쓰면 무난한 날이에요.',
-        vibe: '예산만 지켜도 돈을 남기기 쉬운 날이에요.',
+        vibe: '예산만 지켜도 돈이 남는 날이에요.',
         steps: [
           { when: '아침', text: '사고 싶은 게 있으면 하루 재워요.' },
           { when: '낮', text: '점심은 평소 값으로 해요.' },
@@ -1190,7 +1190,7 @@ export const PLANS: Record<FortuneType, Record<MoodGroup, MoodPlan[]>> = {
       },
       {
         headline: '오늘 낸 의견이 오래 기억되는 날이에요.',
-        vibe: '회의에서 먼저 말한 사람이 기억되기 쉬운 날이에요.',
+        vibe: '회의에서 먼저 말한 사람이 기억되는 날이에요.',
         steps: [
           { when: '아침', text: '회의나 대화에서 먼저 말을 꺼내봐요.' },
           { when: '낮', text: '준비한 걸 자신 있게 말해요.' },
@@ -1468,7 +1468,7 @@ export const PLANS: Record<FortuneType, Record<MoodGroup, MoodPlan[]>> = {
       },
       {
         headline: '오늘은 자신감이 과해지지 않게만 조심하면 돼요.',
-        vibe: '컨디션이 좋을수록 무리하기 쉬운 날이에요.',
+        vibe: '컨디션이 좋아서 무리하게 되는 날이에요.',
         steps: [
           { when: '아침', text: '자신 있는 일일수록 한 번 더 봐요.' },
           { when: '낮', text: '확실해 보여도 숫자와 날짜는 다시 봐요.' },
@@ -1478,7 +1478,7 @@ export const PLANS: Record<FortuneType, Record<MoodGroup, MoodPlan[]>> = {
       },
       {
         headline: '오늘은 속도보다 순서가 중요한 날이에요.',
-        vibe: '급하게 처리하다 놓치는 게 생기기 쉬운 하루예요.',
+        vibe: '서두르다 놓치는 게 생기는 날이에요.',
         steps: [
           { when: '아침', text: '순서를 미리 정하고 하나씩 처리해요.' },
           { when: '낮', text: '송금이나 서류 제출은 한 건씩 끝내고 다음 건으로 넘어가요. 그래야 빠진 첨부 파일이 바로 보여요.' },
@@ -1491,7 +1491,7 @@ export const PLANS: Record<FortuneType, Record<MoodGroup, MoodPlan[]>> = {
         vibe: '기분 좋은 날엔 오타와 숫자 실수를 놓치기 쉬워요.',
         steps: [
           { when: '아침', text: '보내기 전에 한 번 더 읽는 습관을 들여요.' },
-          { when: '낮', text: '금액, 날짜, 이름은 손가락으로 짚어가며 확인해요.' },
+          { when: '낮', text: '금액, 날짜, 이름은 하나씩 다시 확인해요.' },
           { when: '저녁', text: '내일 일정을 미리 확인하고 마무리해요.' },
         ],
         holdOff: '괜찮겠지 하고 확인을 건너뛰는 것',
@@ -1518,7 +1518,7 @@ export const PLANS: Record<FortuneType, Record<MoodGroup, MoodPlan[]>> = {
       },
       {
         headline: '기분 좋은 날일수록 확인 한 번은 해요.',
-        vibe: '잘 풀릴 때 작은 실수를 놓치기 쉬운 날이에요.',
+        vibe: '잘 풀리는 만큼 작은 실수를 놓치는 날이에요.',
         steps: [
           { when: '아침', text: '나가기 전 소지품을 봐요.' },
           { when: '낮', text: '보내기 전에 한 번 읽어요.' },
@@ -1527,7 +1527,7 @@ export const PLANS: Record<FortuneType, Record<MoodGroup, MoodPlan[]>> = {
         holdOff: '잘된다고 대충 넘기는 것',
       },
       {
-        headline: '오늘은 말이 빨라지기 쉬운 날이에요.',
+        headline: '오늘은 말이 빨라지는 날이에요.',
         vibe: '말을 한 번 삼키면 실수가 줄어드는 날이에요.',
         steps: [
           { when: '아침', text: '말하기 전에 속으로 3초 세어봐요.' },
@@ -1570,11 +1570,11 @@ export const PLANS: Record<FortuneType, Record<MoodGroup, MoodPlan[]>> = {
       },
       {
         headline: '오늘은 말 한마디를 조심하면 무탈해요.',
-        vibe: '의도와 다르게 전달되기 쉬운 날이에요.',
+        vibe: '한 말이 뜻과 다르게 전해지는 날이에요.',
         steps: [
           { when: '아침', text: '중요한 말은 문자보다 직접 전해요.' },
           { when: '낮', text: '농담도 상대를 보고 건네요.' },
-          { when: '저녁', text: '오늘 오간 말을 한 번 되짚어봐요.' },
+          { when: '저녁', text: '오늘 오간 말을 다시 떠올려 봐요.' },
         ],
         holdOff: '뜻대로 안 됐다고 감정적으로 반응하는 것',
       },
@@ -1652,7 +1652,7 @@ export const PLANS: Record<FortuneType, Record<MoodGroup, MoodPlan[]>> = {
       },
       {
         headline: '이런 날엔 30만 원 넘는 결제와 계약서 서명을 내일로 넘겨요.',
-        vibe: '마음이 무거우면 판단이 흐려지기 쉬운 날이에요.',
+        vibe: '마음이 무거워 판단이 흐려지는 날이에요.',
         steps: [
           { when: '아침', text: '중요한 결정은 마음이 가벼울 때로 미뤄요.' },
           { when: '낮', text: '운전이나 이동은 평소보다 여유 있게 해요.' },
@@ -1726,7 +1726,7 @@ export const PLANS: Record<FortuneType, Record<MoodGroup, MoodPlan[]>> = {
     up: [
       {
         headline: '오늘은 먼저 웃고 인사하면 반가운 답을 듣기 쉬워요.',
-        vibe: '먼저 건넨 인사가 좋은 대화로 이어지기 쉬운 날이에요.',
+        vibe: '먼저 건넨 인사가 대화로 이어지는 날이에요.',
         steps: [
           { when: '아침', text: '거울 보고 한 번 웃고 나가요.' },
           { when: '낮', text: '먼저 인사하고 먼저 웃어봐요.' },
@@ -1806,7 +1806,7 @@ export const PLANS: Record<FortuneType, Record<MoodGroup, MoodPlan[]>> = {
       },
       {
         headline: '좋은 일이 있으면 주변과 나눠보세요.',
-        vibe: '작게 나눈 것에 고맙다는 말을 듣기 쉬운 날이에요.',
+        vibe: '작게 나눈 것에 고맙다는 말을 듣는 날이에요.',
         steps: [
           { when: '아침', text: '간식 하나를 더 사요.' },
           { when: '낮', text: '옆 사람에게 건네요.' },
@@ -1838,7 +1838,7 @@ export const PLANS: Record<FortuneType, Record<MoodGroup, MoodPlan[]>> = {
       },
       {
         headline: '평범한 날에도 쿠폰이나 덤 같은 작은 행운이 있어요.',
-        vibe: '천천히 둘러보면 작은 행운을 찾기 쉬운 날이에요.',
+        vibe: '천천히 둘러보면 작은 행운이 보이는 날이에요.',
         steps: [
           { when: '아침', text: '오늘은 평소보다 주변을 천천히 둘러봐요.' },
           { when: '낮', text: '사소한 선택 하나에 직감을 믿어봐요.' },
@@ -1848,7 +1848,7 @@ export const PLANS: Record<FortuneType, Record<MoodGroup, MoodPlan[]>> = {
       },
       {
         headline: '오늘은 사람을 통해 반가운 소식을 듣기 쉬워요.',
-        vibe: '만나는 사람에게서 쓸 만한 이야기를 듣기 쉬운 날이에요.',
+        vibe: '만나는 사람에게서 쓸 만한 얘기를 듣는 날이에요.',
         steps: [
           { when: '아침', text: '오랜만에 연락 온 사람에게 반갑게 답해요.' },
           { when: '낮', text: '새로운 사람과의 대화에 마음을 열어봐요.' },
@@ -1920,7 +1920,7 @@ export const PLANS: Record<FortuneType, Record<MoodGroup, MoodPlan[]>> = {
       },
       {
         headline: '마음이 무거운 날은, 기분을 올리는 게 먼저예요.',
-        vibe: '좋아하는 것 하나로 기분을 올리기 쉬운 날이에요.',
+        vibe: '좋아하는 것 하나로 기분이 오르는 날이에요.',
         steps: [
           { when: '아침', text: '좋아하는 노래 한 곡으로 시작해요.' },
           { when: '낮', text: '따뜻한 음료 한 잔을 천천히 마셔요.' },
@@ -1944,7 +1944,7 @@ export const PLANS: Record<FortuneType, Record<MoodGroup, MoodPlan[]>> = {
         steps: [
           { when: '아침', text: '오늘은 아무것도 안 해도 괜찮아요.' },
           { when: '낮', text: '걷고 싶으면 집 앞을 10분만 걸어요. 그 이상은 내일로 미뤄도 돼요.' },
-          { when: '저녁', text: '오늘 충분히 쉬면 내일 몸이 한결 가벼울 수 있어요.' },
+          { when: '저녁', text: '오늘 푹 쉬어야 내일 몸이 가벼워요.' },
         ],
         holdOff: '쉬면서도 죄책감을 느끼는 것',
       },
@@ -1973,7 +1973,7 @@ export const PLANS: Record<FortuneType, Record<MoodGroup, MoodPlan[]>> = {
         vibe: '내 기분을 잘 챙기면 다른 일에도 여유 있게 대응할 수 있어요.',
         steps: [
           { when: '아침', text: '웃긴 영상 하나로 시동을 걸어요.' },
-          { when: '낮', text: '하늘 한 번 보고 심호흡 세 번이면 충분해요.' },
+          { when: '낮', text: '하늘 한 번 보고 숨을 크게 쉬어요.' },
           { when: '저녁', text: '오늘 웃었던 순간을 떠올리며 마무리해요.' },
         ],
         holdOff: '남이 올린 좋은 순간만 보고 비교하는 것',

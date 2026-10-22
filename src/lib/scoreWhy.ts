@@ -93,7 +93,7 @@ function elementRow(read: DeepRead, concernKey: ConcernKey): NonNullable<ScoreWh
     meet = `오늘 날은 ${today}에 속하고, ${withJosa(today, '은는')} ${withJosa(need, '을를')} 살려주는 요소예요.`;
   } else if (CTRL[today] === need) {
     help = false;
-    head = `오늘은 내게 ${lack} 요소가 눌리기 쉬운 날이에요.`;
+    head = `오늘은 내게 ${lack} 요소가 눌리는 날이에요.`;
     meet = `오늘 날은 ${today}에 속하고, ${withJosa(today, '은는')} ${withJosa(need, '을를')} 누르는 요소라 평소보다 쉽게 지칠 수 있어요.`;
   } else if (today === most.el) {
     help = false;
