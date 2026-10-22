@@ -27,6 +27,7 @@ import type { Element } from '../lib/saju.ts';
 // 힘이 되는 요소를 누르는 요소(쇠는 나무를, 물은 불을, 나무는 흙을, 불은 쇠를, 흙은 물을 누른다)
 const PRESS_OF: Record<Element, Element> = { wood: 'metal', fire: 'water', earth: 'wood', metal: 'fire', water: 'earth' };
 import { BAND_LABEL, personaOf } from '../data/todayPersona.ts';
+import { Art, CONCERN_ART, type ArtName } from '../components/Art.tsx';
 import { dailyZodiacRanking } from '../lib/saju.ts';
 import type { DeepRead } from '../lib/deepRead.ts';
 import type { TimingRead } from '../lib/timing.ts';
@@ -92,7 +93,7 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
           { k: '빛깔', v: luck.color.name, swatch: luck.color.hex },
           { k: '음식', v: luck.food.name },
           { k: '음악', v: boost.music[luck.number % boost.music.length] },
-          { k: '친구', v: `${match.good.label} 친구` },
+          { k: '친구', v: `${match.good.label} 친구`, art: match.good.id as ArtName },
           { k: '시간', v: luckyWhen(luck.time, clock.at).label },
           { k: '방향', v: luck.direction },
         ],
@@ -105,7 +106,7 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
           { k: '빛깔', v: press.colors[0] },
           { k: '음식', v: `${press.taste}이 강한 음식` },
           { k: '음악', v: press.music[0] },
-          { k: '조심할 띠', v: match.caution.label },
+          { k: '조심할 띠', v: match.caution.label, art: match.caution.id as ArtName },
         ],
         why: `${withJosa(press.ko, '은는')} 오늘 힘이 되는 ${withJosa(boost.ko, '을를')} 누르는 요소예요.`,
       }
@@ -168,6 +169,7 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
             {myRank && zodiac ? <span className="rn-chip rn-chip--grey">12띠 중 {zodiac.label} {myRank}위</span> : null}
           </p>
         ) : null}
+        {deep ? <Art name={CONCERN_ART[deep.concernKey]} size={64} className="rn-hero__art" /> : null}
         {persona ? (
           <p className="rn-persona">
             <span className="rn-persona__k">오늘의 나</span>
@@ -247,13 +249,13 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
         <div className="match">
           <div className="match__cell">
             <span className="match__badge">잘 맞는 띠</span>
-            <ZodiacBadge zodiac={match.good} size={44} tone="brand" />
+            <ZodiacBadge zodiac={match.good} size={64} tone="brand" />
             <span className="match__label">{match.good.label}</span>
             <span className="match__hint">{match.goodReason}</span>
           </div>
           <div className="match__cell">
             <span className="match__badge match__badge--bad">조심할 띠</span>
-            <ZodiacBadge zodiac={match.caution} size={44} />
+            <ZodiacBadge zodiac={match.caution} size={64} />
             <span className="match__label">{match.caution.label}</span>
             <span className="match__hint">{match.cautionReason}</span>
           </div>

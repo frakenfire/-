@@ -1,6 +1,7 @@
 import { AppLayout } from '../components/AppLayout.tsx';
 import { ZodiacBadge } from '../components/ZodiacBadge.tsx';
 import { Icon } from '../components/Icon.tsx';
+import { Art, CONCERN_ART } from '../components/Art.tsx';
 import { todayVibe } from '../lib/dayVibe.ts';
 import { todayKey } from '../lib/dateSeed.ts';
 import { sajuToday, dailyZodiacRanking } from '../lib/saju.ts';
@@ -119,6 +120,7 @@ export function HomeScreen({
           '오늘은 손에 / 익은 방식대로' 처럼 낱말 중간이 갈라졌다(사장님 2026-10-22). */}
       {today ? (
         <section className="hx hx--done">
+          <Art name={today.concern ? CONCERN_ART[(CONCERNS.find((c) => c.label === today.concern)?.key ?? 'love')] : 'crystal'} size={64} className="hx__orb hx__orb--done" />
           <div className="hx__top">
             <span className="hx__kw">{today.concern ? `${today.concern} 운세` : '오늘 본 운세'}</span>
             <span className="hx__grade">{today.grade}</span>
@@ -152,7 +154,7 @@ export function HomeScreen({
         </section>
       ) : (
         <section className="hx">
-          <span className="hx__orb" aria-hidden><Icon name="clover" size={40} /></span>
+          <Art name="crystal" size={84} className="hx__orb" />
           <span className="hx__kw">{zodiac && saju ? `오늘 ${zodiac.label}` : '오늘의 한마디'}</span>
           <p className="hx__line">{zodiac && saju ? saju.title : vibe.head}</p>
           <p className="hx__hint">{zodiac && saju ? saju.headline.split(/(?<=\.)\s+/)[0] : vibe.line}</p>
@@ -160,7 +162,7 @@ export function HomeScreen({
           <div className="hx__chips">
             {CONCERNS.map((c) => (
               <button key={c.key} type="button" className="hx__chip" onClick={() => onStart(c.key)}>
-                <Icon name={c.icon} size={16} />
+                <Art name={CONCERN_ART[c.key]} size={20} />
                 {c.label}
               </button>
             ))}
@@ -180,17 +182,17 @@ export function HomeScreen({
       <nav className="qm" aria-label="바로가기">
         {onCompat ? (
           <button type="button" className="qm__item" onClick={onCompat}>
-            <span className="qm__orb qm__orb--pink" aria-hidden><Icon name="heartPair" size={22} /></span>짝궁합
+            <span className="qm__orb" aria-hidden><Art name="hearts" size={38} /></span>짝궁합
           </button>
         ) : null}
         <button type="button" className="qm__item" onClick={() => document.getElementById('home-rank')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>
-          <span className="qm__orb qm__orb--blue" aria-hidden><Icon name="rank" size={22} /></span>띠별 순위
+          <span className="qm__orb" aria-hidden><Art name="trophy" size={38} /></span>띠별 순위
         </button>
         <button type="button" className="qm__item" onClick={() => document.getElementById('home-stamp')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>
-          <span className="qm__orb qm__orb--green" aria-hidden><Icon name="check" size={22} /></span>출석체크
+          <span className="qm__orb" aria-hidden><Art name="calendar" size={38} /></span>출석체크
         </button>
         <button type="button" className="qm__item" onClick={onEditBirth ?? (() => onStart())}>
-          <span className="qm__orb qm__orb--yellow" aria-hidden><Icon name="star" size={22} /></span>내 정보
+          <span className="qm__orb" aria-hidden><Art name="id" size={38} /></span>내 정보
         </button>
       </nav>
 
@@ -224,7 +226,7 @@ export function HomeScreen({
           })}
         </ol>
         <p className="rn-gift">
-          <span className="rn-gift__icon" aria-hidden><Icon name="heartSpark" size={18} /></span>
+          <span className="rn-gift__icon" aria-hidden><Art name="gift" size={22} /></span>
           {!gift
             ? '이번 주 광고 없이 열리는 날은 다 받았어요.'
             : left === 1 && !drawnToday
@@ -241,7 +243,7 @@ export function HomeScreen({
               <span className="rn-promo__k">짝궁합</span>
               <strong className="rn-promo__v">좋아하는 사람과 잘 맞을까?</strong>
             </span>
-            <span className="rn-promo__art" aria-hidden><Icon name="heartPair" size={34} /></span>
+            <span className="rn-promo__art" aria-hidden><Art name="hearts" size={52} /></span>
           </button>
         ) : null}
       </div>

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { AppLayout } from '../components/AppLayout.tsx';
-import { Mascot } from '../components/Mascot.tsx';
+import { Art } from '../components/Art.tsx';
 import type { FortuneType } from '../types/fortune.ts';
 
 // 몽글몽글 로딩 연출 — 쪽지 요정이 결과를 "준비하는" 과정을 보여준다.
@@ -55,7 +55,7 @@ export function RevealScreen({ fortuneType, special, adNext = false }: Props) {
     <AppLayout>
       <div className="center-hero">
         <div className="reveal-mascot">
-          <Mascot size={132} mood="happy" />
+          <Art name="crystal" size={132} className="reveal-orb" />
         </div>
         <p className="reveal-msg" key={idx}>
           {steps[idx]}

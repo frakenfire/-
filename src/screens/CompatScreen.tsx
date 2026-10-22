@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ZodiacBadge } from '../components/ZodiacBadge.tsx';
 import { Icon } from '../components/Icon.tsx';
-import { Mascot } from '../components/Mascot.tsx';
+import { Art } from '../components/Art.tsx';
 import { AppLayout } from '../components/AppLayout.tsx';
 import { AdBadge } from '../components/AdNotice.tsx';
 import { Disclaimer } from '../components/Disclaimer.tsx';
@@ -55,7 +55,7 @@ function PickMark({ item, size = 24 }: { item: { emoji: string; label: string };
   }
   return (
     <span className="zbadge" style={{ width: size, height: size }} aria-hidden>
-      <Icon name="star" size={Math.round(size * 0.55)} />
+      <Art name="star" size={Math.round(size * 0.8)} />
     </span>
   );
 }
@@ -265,6 +265,7 @@ export function CompatScreen({
         <div className="zodiac-grid zodiac-grid--full picker-grid">
           {options.map((z) => (
             <button key={z.id} type="button" className="zodiac-chip" onClick={() => choose(z.id)}>
+              <PickMark item={z} size={52} />
               <span className="zodiac-chip__label">{z.label}</span>
               <span className="zodiac-chip__sub num">
                 {'dateRange' in z ? z.dateRange : zodiacYears(z.id as ZodiacId, thisYear).join(' · ')}
@@ -311,15 +312,15 @@ export function CompatScreen({
         <button type="button" className={myLabel ? 'compat-pick' : 'compat-pick compat-pick--empty'} onClick={() => setPicking('my')}>
           <span className="compat-pick__k">나</span>
           <span className="compat-pick__emoji">
-            {myLabel ? <PickMark item={myLabel} size={44} /> : <span className="compat-pick__empty"><Mascot size={36} mood="calm" bare /></span>}
+            {myLabel ? <PickMark item={myLabel} size={72} /> : <span className="compat-q">?</span>}
           </span>
           <span className="compat-pick__label">{myLabel ? myLabel.label : `${modeLabel} 고르기`}</span>
         </button>
-        <span className="compat-pair__x">×</span>
+        <Art name="hearts" size={40} className="compat-pair__art" />
         <button type="button" className={friendLabel ? 'compat-pick' : 'compat-pick compat-pick--empty'} onClick={() => setPicking('friend')}>
           <span className="compat-pick__k">상대</span>
           <span className="compat-pick__emoji">
-            {friendLabel ? <PickMark item={friendLabel} size={44} /> : <span className="compat-pick__empty"><Mascot size={36} mood="calm" bare /></span>}
+            {friendLabel ? <PickMark item={friendLabel} size={72} /> : <span className="compat-q">?</span>}
           </span>
           <span className="compat-pick__label">{friendLabel ? friendLabel.label : `${modeLabel} 고르기`}</span>
         </button>
@@ -357,11 +358,32 @@ export function CompatScreen({
         </div>
       ) : null}
 
-      {!ready ? (
+      {!ready && mode === 'zodiac' && myZodiac ? (
+        // 비어 있던 자리에 '오늘 나랑 잘 맞는 띠' 세 마리. 누르면 바로 그 띠로 본다.
+        <div className="cbest">
+          <p className="cat4__head">오늘 {findZodiac(myZodiac)?.label}와 잘 맞는 띠</p>
+          <ol className="cbest__list">
+            {ZODIACS.filter((z) => z.id !== myZodiac)
+              .map((z) => ({ z, score: computeCompat(dateKey, myZodiac, z.id as ZodiacId).score }))
+              .sort((a, b) => b.score - a.score)
+              .slice(0, 3)
+              .map(({ z, score }, i) => (
+                <li key={z.id}>
+                  <button type="button" className="cbest__row" onClick={() => { setFriendZodiac(z.id as ZodiacId); setUnlocked(false); }}>
+                    <span className="cbest__no num">{i + 1}</span>
+                    <ZodiacBadge zodiac={z} size={48} />
+                    <span className="cbest__name">{z.label}</span>
+                    <span className="cbest__score num">{score}점</span>
+                  </button>
+                </li>
+              ))}
+          </ol>
+        </div>
+      ) : !ready ? (
         <p className="compat-hint">두 {modeLabel}를 고르면 오늘의 궁합이 나와요</p>
       ) : !unlocked ? (
         <div className="compat-lock">
-          <div className="compat-lock__score">?</div>
+          <Art name="crystal" size={88} className="compat-lock__art" />
           <p className="compat-lock__title">오늘 우리 궁합, 몇 점일까요?</p>
           <p className="compat-lock__teaser">
             잘 맞는 정도, 대화, 안 싸우기 점수와 오늘 둘이 해볼 일까지 보여드려요
@@ -384,7 +406,7 @@ export function CompatScreen({
             <span className="compat-result__badge">{BAND_EMOJI[result.band]} 오늘의 {modeLabel} 궁합</span>
             <div className="compat-result__scorerow">
               <div className="compat-result__score num">{result.score}<small>점</small></div>
-              <span className="compat-result__mascot" aria-hidden><Mascot size={52} score={result.score} bare /></span>
+              <span className="compat-result__mascot" aria-hidden><Art name="hearts" size={56} /></span>
             </div>
             <p className="compat-result__archetype">{result.archetype}</p>
             <p className="compat-result__head">{result.headline}</p>

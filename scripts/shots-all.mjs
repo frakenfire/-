@@ -46,7 +46,11 @@ await page.goto('http://localhost:5173/');
 await sleep(1500);
 await shot('7-home-returning');
 const compat = page.getByRole('button', { name: /궁합/ }).first();
-if (await compat.count()) { await compat.click(); await sleep(1200); await shot('8-compat'); }
+if (await compat.count()) {
+  await compat.click(); await sleep(1200); await shot('8-compat');
+  await page.locator('.compat-pick').nth(1).click(); await sleep(800); await shot('8b-compat-pick');
+  await page.locator('.zodiac-chip', { hasText: '토끼띠' }).click(); await sleep(800); await shot('8c-compat-ready');
+}
 
 await browser.close();
 console.log('done');

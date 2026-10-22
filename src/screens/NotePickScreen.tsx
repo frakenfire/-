@@ -63,7 +63,6 @@ export function NotePickScreen({
             key={note.id}
             note={note}
             faceDown
-            index={i}
             state={
               picked
                 ? picked === note.id

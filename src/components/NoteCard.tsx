@@ -1,5 +1,5 @@
 import { Icon } from './Icon.tsx';
-import { Mascot } from './Mascot.tsx';
+import { Art } from './Art.tsx';
 import type { Note } from '../types/fortune.ts';
 import { NOTE_COLOR_CLASS } from '../data/notes.ts';
 
@@ -7,7 +7,6 @@ type Props = {
   note: Note;
   /** 뽑기 전(접힘)이면 내용을 숨긴다 */
   faceDown?: boolean;
-  index?: number;
   /** idle: 대기 · opening: 선택돼 펼쳐짐 · dim: 다른 쪽지 선택됨 */
   state?: 'idle' | 'opening' | 'dim';
   /** 접힌 상태에서 보여줄 한 줄 (3장이 서로 다른 문구를 갖는다) */
@@ -20,7 +19,7 @@ type Props = {
 //
 // 예전엔 장마다 몇 도씩 기울여 뒀다. 부채꼴로 겹쳐 놓을 때 쓰던 장치인데,
 // 지금처럼 격자에 세우면 기울어진 장만 자리를 더 차지해서 줄이 안 맞아 보인다.
-export function NoteCard({ note, faceDown, index = 0, state = 'idle', teaser, onClick }: Props) {
+export function NoteCard({ note, faceDown, state = 'idle', teaser, onClick }: Props) {
   const opening = state === 'opening';
   return (
     <button
@@ -32,10 +31,8 @@ export function NoteCard({ note, faceDown, index = 0, state = 'idle', teaser, on
       aria-label={faceDown ? '쪽지 뽑기' : `${note.name} 쪽지`}
     >
       <span className="note__seal" aria-hidden>
-        {opening ? (
-          <Mascot size={40} mood="grin" bare />
-        ) : faceDown ? (
-          <Mascot size={40} mood={(['happy', 'calm', 'happy'] as const)[index % 3]} bare />
+        {faceDown || opening ? (
+          <Art name="envelope" size={48} />
         ) : (
           <Icon name={note.icon} size={26} />
         )}

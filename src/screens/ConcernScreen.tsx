@@ -1,6 +1,5 @@
 import { AppLayout } from '../components/AppLayout.tsx';
-import { Icon } from '../components/Icon.tsx';
-import { Mascot } from '../components/Mascot.tsx';
+import { Art, CONCERN_ART } from '../components/Art.tsx';
 import { CONCERNS, type ConcernKey } from '../data/concerns.ts';
 import { Sentences } from '../components/Sentences.tsx';
 
@@ -19,7 +18,7 @@ export function ConcernScreen({ userName, onSelect, onBack, inFlow = false }: Pr
     <AppLayout onBack={onBack} step={inFlow ? 2 : 1} totalSteps={inFlow ? 4 : 3}>
       <div className="ask-hero">
         <span className="ask-hero__art" aria-hidden>
-          <Mascot size={72} mood="calm" bare />
+          <Art name="crystal" size={72} />
         </span>
         <div className="ask-hero__text">
           <h2 className="h2">{userName ? `${userName}님, 어떤 고민이 있나요?` : '어떤 고민이 있나요?'}</h2>
@@ -31,7 +30,7 @@ export function ConcernScreen({ userName, onSelect, onBack, inFlow = false }: Pr
         {CONCERNS.map((c) => (
           <button key={c.key} type="button" className="concern-row" onClick={() => onSelect(c.key)}>
             <span className="concern-row__icon" aria-hidden>
-              <Icon name={c.icon} size={22} />
+              <Art name={CONCERN_ART[c.key]} size={30} />
             </span>
             <span className="concern-row__body">
               <span className="concern-row__label">{c.label}</span>
