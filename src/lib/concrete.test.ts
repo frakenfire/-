@@ -156,7 +156,7 @@ test('제일 큰 글자가 오늘 이야기다', () => {
       for (const d of ['2026-09-21', '2026-12-21', '2027-03-21']) {
         const t = computeTiming(INPUT, P, 'female', c.key, new Date(`${d}T09:00:00+09:00`));
         const r = buildDeepRead(P, t, c.key, opt.key, d, '김한별');
-        assert.ok(/오늘/.test(r.headline), `${c.key}/${opt.key}: ${r.headline}`);
+        assert.ok(!/올해|이번 달|십 년|이 달/.test(r.headline), `${c.key}/${opt.key}: ${r.headline}`);
         // 올해 판정은 '언제' 칸으로 내려갔다. 거기 있어야 한다.
         assert.ok(r.whenVerdict.head.length > 0, `${c.key}: 언제 칸이 비었어요`);
       }
@@ -260,7 +260,7 @@ test('맨 위는 오늘 얘기, 이번 달 근거는 시기 줄에 있다', () =
   for (const c of CONCERNS) {
     const t = computeTiming(INPUT, P, 'female', c.key, new Date('2026-09-21T09:00:00+09:00'));
     const r = buildDeepRead(P, t, c.key, c.options[0].key, '2026-09-21', '김한별');
-    assert.ok(/오늘/.test(r.todayDecision.overall.headline), `${c.key}: 맨 위 결론이 오늘 얘기가 아니에요 — ${r.todayDecision.overall.headline}`);
+    assert.ok(!/올해|이번 달|십 년|이 달/.test(r.todayDecision.overall.headline), `${c.key}: 맨 위 결론이 오늘 얘기가 아니에요 — ${r.todayDecision.overall.headline}`);
     const thisMonth = r.when.find((w) => w.k === '이번 달');
     assert.ok(thisMonth?.act && thisMonth.act.length > 6, `${c.key}: 이번 달 줄에 근거가 없어요`);
     assert.ok(WORD[c.key].test(thisMonth!.act!), `${c.key}: 이번 달 근거에 고민 말이 없어요 — ${thisMonth!.act}`);

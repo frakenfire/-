@@ -17,9 +17,9 @@ export const NOTE_TODAY: Record<string, Record<NoteTodayKey, string>> = { ...par
 // 연락하세요' 가 가면 헤어진 사람에게 연락하라는 말로 읽힌다.
 const BY_OPTION: Record<string, Record<string, string>> = {
   'love/past': {
-    courage: '지난 사이에 하고 싶은 말이 떠오르는 날이에요. 보내지 말고 메모장에만 적어 두세요.',
-    contact: '지난 사이가 자꾸 생각나는 날이에요. 그 사람 말고 친한 친구에게 연락하세요.',
-    firstStep: '지난 사이에서 한 발 떨어지는 첫날이에요. 자꾸 열어 보는 대화방이 있으면 알림부터 끄세요.',
+    courage: '지난 사이에 하고 싶었던 말이 다시 떠오를 수 있어요. 보내기보다는 메모장에만 적어 두는 편이 마음을 추스르는 데 나아요.',
+    contact: '지난 사이가 자꾸 생각나면 연락하고 싶은 마음이 커지기도 해요. 그 사람보다는 편한 친구와 이야기를 나눠 보세요.',
+    firstStep: '지난 사이에서 한 발 떨어지려 해도 자꾸 대화방을 열어 보게 될 수 있어요. 그런 대화방이 있다면 알림부터 꺼 두세요.',
   },
 };
 
