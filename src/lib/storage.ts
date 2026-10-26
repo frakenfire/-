@@ -450,3 +450,19 @@ export function weekCount(stamps: string[], today: string): number {
     return gap >= 0 && gap < 7;
   }).length;
 }
+
+// 오늘의 답 기록. 다음 날 '어제의 답' 으로 보여 준다(같은 물음에 답이 날마다 바뀌는 게 보여야 또 연다).
+// { '2026-10-26': { 'love/some': '연락하세요. 고백은 아직' } } 꼴, 최근 14일만 둔다.
+const ANSWER_LOG_KEY = 'todayAnswerLog';
+function loadAnswerLog(): Record<string, Record<string, string>> {
+  try { return JSON.parse(safeGet(ANSWER_LOG_KEY) ?? '{}') ?? {}; } catch { return {}; }
+}
+export function saveAnswer(date: string, key: string, label: string): void {
+  const log = loadAnswerLog();
+  log[date] = { ...log[date], [key]: label };
+  const keep = Object.keys(log).sort().slice(-14);
+  safeSet(ANSWER_LOG_KEY, JSON.stringify(Object.fromEntries(keep.map((d) => [d, log[d]]))));
+}
+export function loadAnswer(date: string, key: string): string | null {
+  return loadAnswerLog()[date]?.[key] ?? null;
+}

@@ -1,6 +1,6 @@
 import { AppLayout } from '../components/AppLayout.tsx';
 import { ZodiacBadge } from '../components/ZodiacBadge.tsx';
-import { Icon } from '../components/Icon.tsx';
+import { StampCard } from '../components/StampCard.tsx';
 import { Art, CONCERN_ART } from '../components/Art.tsx';
 import { todayVibe } from '../lib/dayVibe.ts';
 import { todayKey } from '../lib/dateSeed.ts';
@@ -26,14 +26,6 @@ function glue(t: string): string {
   return t.replace(/ (대로|것|수|때|만큼|데|줄|뿐|듯|척|걸|게)(?=[\s이가은는을를도에의로만.]|$)/g, ' $1');
 }
 
-// 오늘까지 7일. 도장 줄에 쓴다.
-function lastWeek(today: string): { key: string; label: string }[] {
-  return Array.from({ length: 7 }, (_, i) => {
-    const d = new Date(`${today}T12:00:00`);
-    d.setDate(d.getDate() - (6 - i));
-    return { key: todayKey(d), label: i === 6 ? '오늘' : ['일', '월', '화', '수', '목', '금', '토'][d.getDay()] };
-  });
-}
 
 
 function todayLabel(): string {
@@ -91,12 +83,6 @@ export function HomeScreen({
   const ranking = dailyZodiacRanking(todayKey());
   const myRank = zodiac ? ranking.find((r) => r.animal === zodiac.id)?.rank ?? null : null;
   const [rankOpen, setRankOpen] = useState(false);
-  const week = lastWeek(todayKey());
-  const weekOn = week.filter((d) => stamps.includes(d.key)).length;
-  const drawnToday = stamps.includes(todayKey());
-  // 다음 '광고 없이' 까지 남은 번 수. 가까울수록 더 자주 온다(도장 카드 실험).
-  const gift = [3, 7].find((n) => n > weekOn);
-  const left = gift ? gift - weekOn : 0;
 
 
   return (
@@ -202,45 +188,7 @@ export function HomeScreen({
         </button>
       </nav>
 
-      {/* 7일 도장. 연속으로 온 날이 눈에 보여야 내일 또 온다(조사: 출석형 리텐션). */}
-      <section className="sec-card rn-stamps" id="home-stamp" aria-label="출석체크">
-        {/* 연속 일수를 크게. 잃기 아까운 숫자가 눈에 보여야 내일 또 연다(듀오링고 연속 기록). */}
-        <p className="cat4__head">출석체크</p>
-        <div className="rn-stamps__head">
-          <p className="rn-streak">
-            <b className="num rn-streak__n">{drawnToday ? streak : Math.max(streak, 0)}</b>
-            <span className="rn-streak__u">일째</span>
-          </p>
-          <span className="rn-stamps__run">이번 주 <b className="num">{weekOn}</b>/7</span>
-        </div>
-        <p className="rn-streak__sub">
-          {drawnToday
-            ? '오늘 출석했어요.'
-            : streak > 0
-              ? `오늘 보면 ${streak + 1}일째예요.`
-              : '운세를 보면 출석 도장이 찍혀요.'}
-        </p>
-        <ol className="rn-stamps__row">
-          {week.map((d) => {
-            const on = stamps.includes(d.key);
-            return (
-              <li key={d.key} className={on ? (d.key === todayKey() ? 'rn-stamp rn-stamp--on rn-stamp--new' : 'rn-stamp rn-stamp--on') : d.key === todayKey() ? 'rn-stamp rn-stamp--today' : 'rn-stamp'}>
-                <span className="rn-stamp__dot">{on ? <Icon name="check" size={16} /> : null}</span>
-                <span className="rn-stamp__d">{d.label}</span>
-              </li>
-            );
-          })}
-        </ol>
-        <p className="rn-gift">
-          <span className="rn-gift__icon" aria-hidden><Art name="gift" size={22} /></span>
-          {!gift
-            ? '이번 주 광고 없이 열리는 날은 다 받았어요.'
-            : left === 1 && !drawnToday
-              ? '오늘 쪽지는 광고 없이 열려요.'
-              : `광고 없이 열리는 날까지 ${left}번 남았어요.`}
-        </p>
-        {yesterdayDone > 0 ? <p className="rn-stamps__hint">어제는 해볼 것 {yesterdayDone}개를 해봤어요.</p> : null}
-      </section>
+      <StampCard stamps={stamps} streak={streak} yesterdayDone={yesterdayDone} id="home-stamp" />
 
       <div className="rn-tiles">
         {onCompat ? (

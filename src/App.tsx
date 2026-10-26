@@ -778,6 +778,9 @@ export default function App() {
           onAskNoti={canAskNotification() && !notiAsked ? handleAskNoti : undefined}
           checked={checks.done}
           onToggleCheck={toggleCheck}
+          stamps={stamps}
+          streak={streak}
+          yesterdayKey={yesterdayKey}
           onOpenCompat={() => setScreen('compat')}
           flow={flow}
           onBack={() => goBack()}

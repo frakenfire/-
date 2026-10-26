@@ -3570,3 +3570,45 @@ strong {
 .rn-ans__line { margin: 12px 0 0; font-size: 15px; line-height: 22.5px; font-weight: 500; color: var(--gray-800); word-break: keep-all; text-wrap: pretty; }
 .rn-ans__when { display: inline-block; margin: 12px 0 0; padding: 4px 10px; border-radius: 8px; background: var(--brand-soft); font-size: 13px; line-height: 19.5px; font-weight: 500; color: var(--brand-strong); }
 .rn-ans__when b { font-weight: 700; }
+
+/* ── 결과 화면 글자 크기와 카드 간격 한 벌 (사장님 2026-10-26: 폰트 크기와 레이아웃을 맞춰라) ──
+   크기가 열한 가지, 카드 사이가 16, 20, 28 로 섞여 있었다. 한 벌로 묶는다.
+     섹션 제목 20 · 카드 핵심 문장 22 · 항목 제목 17 · 본문 16 · 이유와 곁말 14 · 이름표 13
+     카드 사이 16, 카드 안 여백 22/20 */
+.app__body .sec-card .cat4__head { font-size: 20px; line-height: 29px; font-weight: 700; margin-bottom: 12px; }
+.app__body .sec-card .cat4__head--sub { font-size: 17px; line-height: 25.5px; }
+.app__body .tdc__top .cat4__head { margin-bottom: 0; }
+.app__body .tdc__headline { font-size: 22px; line-height: 31px; font-weight: 700; letter-spacing: -0.02em; }
+.app__body .tdc__summary,
+.app__body .tdc__body,
+.app__body .tdc__intro,
+.app__body .rn-note__msg,
+.app__body .rn-ans__line,
+.app__body .tmr__v,
+.app__body .match__why,
+.app__body .tdc__tiles-why { font-size: 16px; line-height: 24px; font-weight: 500; color: var(--gray-800); }
+.app__body .tdc__act-v,
+.app__body .rn-luck__v,
+.app__body .match__label,
+.app__body .tdc__tiles-k { font-size: 17px; line-height: 25.5px; font-weight: 700; color: var(--gray-900); }
+.app__body .tdc__act-why,
+.app__body .rn-luck__k,
+.app__body .match__hint,
+.app__body .tdc__feeling { font-size: 14px; line-height: 21px; font-weight: 500; color: var(--gray-600); }
+.app__body .rn-persona__v { font-size: 20px; line-height: 29px; }
+.app__body .sec-card + .sec-card,
+.app__body .tdc .sec-card,
+.app__body .rn-tabs + .tdc .sec-card:first-child { margin-top: 16px; }
+.app__body .rn-flow__k { margin-top: 10px; }
+.app__body .rn-chart__days { margin-top: 4px; }
+
+/* 오늘의 답 아래 어제의 답, 내일 카드의 잠긴 내일의 답 */
+.rn-ans__prev { margin: 6px 0 0; font-size: 13px; line-height: 19.5px; font-weight: 500; color: var(--gray-500); word-break: keep-all; }
+.rn-ans__prev s { font-weight: 600; color: var(--gray-600); text-decoration-color: var(--gray-400); }
+.rn-next { margin: 0 0 14px; padding: 14px 16px; border-radius: 16px; background: var(--gray-50); text-align: center; }
+.rn-next__lock { display: inline-flex; align-items: center; gap: 6px; margin: 8px 0 0; padding: 6px 14px; border-radius: 999px; background: var(--gray-200); font-size: 15px; line-height: 22.5px; font-weight: 700; color: var(--gray-700); }
+.app__body .tdc + .sec-card { margin-top: 16px; }
+.rn-flow__row { display: flex; align-items: center; justify-content: center; gap: 10px; }
+.rn-flow__row .rn-flow__grade { padding: 2px 10px; border-radius: 999px; background: var(--brand-soft); }
+.rn-flow__row .rn-band--ok { background: var(--gray-100); }
+.rn-flow__row .rn-band--hard { background: #fff3e0; }

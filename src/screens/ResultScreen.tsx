@@ -18,6 +18,9 @@ import { partPassed } from '../lib/dayPart.ts';
 import { useDayPart } from '../lib/useDayPart.ts';
 import { noteTodayOf, NOTE_KIND } from '../data/noteToday/index.ts';
 import { todayAnswerOf } from '../data/todayAnswer.ts';
+import { StampCard } from '../components/StampCard.tsx';
+import { Icon } from '../components/Icon.tsx';
+import { saveAnswer, loadAnswer } from '../lib/storage.ts';
 
 const NOTE_KIND_CLASS = { 응원: 'cheer', 주의: 'care', 행운: 'chance', 소식: 'news' } as const;
 import { findConcern, type ConcernKey } from '../data/concerns.ts';
@@ -44,6 +47,11 @@ type Props = {
   spin?: number;
   /** 고민을 고르고 들어왔으면 그 답을 결과 안에 같이 낸다 */
   deep?: { concernKey: ConcernKey; read: DeepRead; timing: TimingRead } | null;
+  /** 출석 도장과 연속 일수. 결과를 다 본 자리에서 '내일 오면 며칠째' 를 보여 준다 */
+  stamps?: string[];
+  streak?: number;
+  /** 어제 날짜. '어제의 답' 을 꺼낼 때 쓴다 */
+  yesterdayKey?: string;
   zodiac: Zodiac | null;
   /** 명식에서 계산된 네 가지 운 점수. 생년월일이 없으면 null */
   chartScores?: Record<'love' | 'money' | 'work' | 'health', number> | null;
@@ -65,7 +73,7 @@ type Props = {
   onBack: () => void;
 };
 
-export function ResultScreen({ result, note, busy, onShare, userName, deep = null, zodiac, chartScores = null, unlockedConcerns = [], onUnlockConcern, onOpenConcern, onAskNoti, checked, onToggleCheck, onOpenCompat, flow = null, onBack }: Props) {
+export function ResultScreen({ result, note, busy, onShare, userName, deep = null, zodiac, chartScores = null, unlockedConcerns = [], onUnlockConcern, onOpenConcern, onAskNoti, checked, onToggleCheck, onOpenCompat, flow = null, onBack, stamps = [], streak = 0, yesterdayKey }: Props) {
   const [tab, setTab] = useState('rn-sec-today');
   // 지금 보는 구역을 탭에 표시한다. 화면 가운데 줄에 걸친 구역이 지금 구역이다.
   useEffect(() => {
@@ -159,6 +167,10 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
   // 오늘의 답. 고른 고민이 묻는 '둘 중 어느 쪽' 에 오늘 밴드로 답한다(사장님 2026-10-26: 결과에 차별점이 없다).
   const answer = deep ? todayAnswerOf(deep.concernKey, deep.read.optionKey) : null;
   const answerPos = { hard: 0, ok: 1, good: 2 }[todayBand];
+  const answerKey = deep ? `${deep.concernKey}/${deep.read.optionKey ?? ''}` : '';
+  const answerLabel = answer ? answer[todayBand].label : null;
+  useEffect(() => { if (answerLabel) saveAnswer(todayKey(), answerKey, answerLabel); }, [answerKey, answerLabel]);
+  const yesterdayAnswer = answer && yesterdayKey ? loadAnswer(yesterdayKey, answerKey) : null;
 
 
   return (
@@ -194,12 +206,17 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
             {userName ? `${userName}님의 ` : ''}
             {concernLabel ?? (isMonth ? '이번 달' : '오늘')} 점수
           </p>
-          <p className="rn-flow__v"><b className="num">{shownTotal}</b>점</p>
-          <p className={`rn-flow__grade rn-band--${todayBand}`}>{headGrade}</p>
+          {/* 점수와 판정을 한 줄에. 오늘의 답 카드가 첫 화면 안에 들어오게 한 줄을 아낀다. */}
+          <div className="rn-flow__row">
+            <p className="rn-flow__v"><b className="num">{shownTotal}</b>점</p>
+            <p className={`rn-flow__grade rn-band--${todayBand}`}>{headGrade}</p>
+          </div>
           {answer ? (
             <div className="rn-ans">
               <p className="rn-ans__k">오늘의 답</p>
               <p className="rn-ans__q">{answer.q}</p>
+              {/* 어제 같은 물음에 뭐라고 답했는지. 바로 밑 오늘 답과 나란히 보여야 날마다 바뀌는 게 보이고, 내일 또 연다. */}
+              {yesterdayAnswer ? <p className="rn-ans__prev">{yesterdayAnswer === answerLabel ? '어제와 같은 답이에요' : <>어제는 <s>{yesterdayAnswer.replace(/^오늘은 /, '')}</s></>}</p> : null}
               <p className={`rn-ans__a rn-ans__a--${todayBand}`}>{answer[todayBand].label}</p>
               <div className="rn-ans__meter" role="img" aria-label={`${answer.ends[0]}에서 ${answer.ends[1]} 사이, 오늘은 ${answer[todayBand].label}`}>
                 <span>{answer.ends[0]}</span>
@@ -317,8 +334,18 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
       {/* 내일 또 뽑을 이유. 오늘 쪽지를 다 본 자리에서 내일 무엇이 달라지는지 한 줄,
           그리고 내일 다시 오게 하는 버튼 하나. '내일 대박' 같은 미끼는 안 쓴다.
           알림은 먼저 띄우지 않는다. 결과를 다 본 사람이 누를 때만 동의 창이 뜬다. */}
+      <StampCard stamps={stamps} streak={streak} />
+
       <div className="sec-card tmr" id="rn-sec-tmr">
         <p className="cat4__head">내일의 운세</p>
+        {/* 같은 물음의 내일 답은 잠가 둔다. 오늘 답을 본 사람이 내일 답을 보러 다시 온다. */}
+        {answer ? (
+          <div className="rn-next">
+            <p className="rn-ans__k">내일의 답</p>
+            <p className="rn-ans__q">{answer.q.replace(/^오늘/, '내일')}</p>
+            <p className="rn-next__lock"><Icon name="lock" size={18} /><span>내일 열려요</span></p>
+          </div>
+        ) : null}
         <p className="rn-left">
           <b className="num">{Math.floor(leftMin / 60)}</b>시간 <b className="num">{leftMin % 60}</b>분 뒤에 열려요
         </p>
@@ -438,7 +465,7 @@ function FlowChart({ past, today }: { past: number[]; today: number }) {
   const all = [...past, today];
   const lo = Math.min(...all) - 12;
   const hi = Math.max(...all) + 12;
-  const y = (s: number) => 84 - ((s - lo) / (hi - lo)) * 72;
+  const y = (s: number) => 56 - ((s - lo) / (hi - lo)) * 46;
   const pts = all.map((s, i) => [xs[i], y(s)] as const);
   const curve = pts.map(([x, py], i) => {
     if (!i) return `M${x} ${py}`;
@@ -449,18 +476,18 @@ function FlowChart({ past, today }: { past: number[]; today: number }) {
   const [tx, ty] = pts[pts.length - 1];
   return (
     <div className="rn-chart">
-      <svg viewBox="0 0 320 96" className="rn-chart__svg" aria-hidden>
+      <svg viewBox="0 0 320 64" className="rn-chart__svg" aria-hidden>
         <defs>
           <linearGradient id="rnFlowFill" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0" stopColor="var(--brand)" stopOpacity="0.18" />
             <stop offset="1" stopColor="var(--brand)" stopOpacity="0" />
           </linearGradient>
         </defs>
-        <path d={`${curve} L${tx} 96 L${xs[0]} 96 Z`} fill="url(#rnFlowFill)" />
+        <path d={`${curve} L${tx} 64 L${xs[0]} 64 Z`} fill="url(#rnFlowFill)" />
         <path d={curve} className="rn-chart__line" />
-        <path d={`M${tx} ${ty} C${(tx + xs[3]) / 2} ${ty} ${(tx + xs[3]) / 2} 48 ${xs[3]} 48`} className="rn-chart__next" />
-        <circle cx={xs[3]} cy={48} r={11} className="rn-chart__q" />
-        <text x={xs[3]} y={53} textAnchor="middle" className="rn-chart__qt">?</text>
+        <path d={`M${tx} ${ty} C${(tx + xs[3]) / 2} ${ty} ${(tx + xs[3]) / 2} 32 ${xs[3]} 32`} className="rn-chart__next" />
+        <circle cx={xs[3]} cy={32} r={11} className="rn-chart__q" />
+        <text x={xs[3]} y={37} textAnchor="middle" className="rn-chart__qt">?</text>
         <circle cx={tx} cy={ty} r={6} className="rn-chart__dot" />
       </svg>
       <ol className="rn-chart__days">
