@@ -10,7 +10,6 @@ type Pick = { type: string; nick: string; hint: string };
 
 type ElementMbti = {
   /** 이 요소가 어떤 성질인지 */
-  what: string;
   /** 잘 맞는 성향을 꾸미는 말. '~ 사람인' 앞에 온다 */
   goodTrait: string;
   /** 속도가 다를 수 있는 성향을 꾸미는 말 */
@@ -21,7 +20,6 @@ type ElementMbti = {
 
 const MBTI_TODAY: Record<Element, ElementMbti> = {
   wood: {
-    what: '나무는 새로 시작하고 뻗어 나가는 요소예요.',
     goodTrait: '새로운 생각을 반기는',
     cautionTrait: '정해진 순서를 중요하게 여기는',
     good: [
@@ -34,7 +32,6 @@ const MBTI_TODAY: Record<Element, ElementMbti> = {
     ],
   },
   fire: {
-    what: '불은 마음을 드러내고 표현하는 요소예요.',
     goodTrait: '반응이 크고 따뜻한',
     cautionTrait: '감정 표현이 조용한',
     good: [
@@ -47,7 +44,6 @@ const MBTI_TODAY: Record<Element, ElementMbti> = {
     ],
   },
   earth: {
-    what: '흙은 믿음을 쌓고 자리를 지키는 요소예요.',
     goodTrait: '꾸준하고 약속을 잘 지키는',
     cautionTrait: '계획을 자주 바꾸는',
     good: [
@@ -60,7 +56,6 @@ const MBTI_TODAY: Record<Element, ElementMbti> = {
     ],
   },
   metal: {
-    what: '쇠는 정리하고 결단하는 요소예요.',
     goodTrait: '핵심을 짚고 깔끔하게 정하는',
     cautionTrait: '그때그때 마음 가는 대로 움직이는',
     good: [
@@ -73,7 +68,6 @@ const MBTI_TODAY: Record<Element, ElementMbti> = {
     ],
   },
   water: {
-    what: '물은 깊이 생각하고 살피는 요소예요.',
     goodTrait: '이야기를 깊게 나누는',
     cautionTrait: '속도가 빠르고 바로 정하는',
     good: [
@@ -90,13 +84,13 @@ const MBTI_TODAY: Record<Element, ElementMbti> = {
 export type MbtiToday = { good: Pick; caution: Pick; why: string };
 
 /** 오늘 힘이 되는 요소와 날짜로 고른다. 같은 날에는 몇 번을 봐도 같다 */
-export function mbtiTodayOf(el: Element, elKo: string, dayIndex: number): MbtiToday {
+export function mbtiTodayOf(el: Element, dayIndex: number): MbtiToday {
   const m = MBTI_TODAY[el];
   const good = m.good[dayIndex % 2];
   const caution = m.caution[(dayIndex + 1) % 2];
   return {
     good,
     caution,
-    why: `오늘 나한테 힘이 되는 요소는 ${elKo}예요. ${m.what} 그래서 오늘은 ${m.goodTrait} ${good.type}와 잘 맞고, ${m.cautionTrait} ${caution.type}와는 속도가 조금 다를 수 있어요.`,
+    why: `오늘은 ${m.goodTrait} ${good.type}와 잘 맞고, ${m.cautionTrait} ${caution.type}와는 속도가 조금 다를 수 있어요.`,
   };
 }

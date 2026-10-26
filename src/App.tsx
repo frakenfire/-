@@ -11,6 +11,7 @@ import { shouldShowNoteAd } from './lib/adPolicy.ts';
 import { WhoSheet } from './components/WhoSheet.tsx';
 import { todayVibe } from './lib/dayVibe.ts';
 import { shareBriefing, shareForUnlock, shareMessage } from './lib/share.ts';
+import { todayAnswerOf } from './data/todayAnswer.ts';
 import { ConcernScreen } from './screens/ConcernScreen.tsx';
 import { ConcernAskScreen } from './screens/ConcernAskScreen.tsx';
 import { computeTiming } from './lib/timing.ts';
@@ -462,7 +463,10 @@ export default function App() {
       title: result.title,
       topic: deep && concernKey ? findConcern(concernKey).label : undefined,
       score: deep ? deep.read.score.total : result.luck.total,
-      headline: decision.overall.headline,
+      // 고민을 골랐으면 '오늘의 답' 을 보낸다. 받은 사람이 같은 물음의 자기 답을 보러 들어오게.
+      headline: deep && concernKey
+        ? (({ q, ...p }) => `${q} ${p[deep.read.todayAsk.band].label}`)(todayAnswerOf(concernKey, deep.read.optionKey))
+        : decision.overall.headline,
       bestWhen: deep ? deep.timing.bestMonth.label : undefined,
       careWhen: deep ? deep.timing.hardMonth.label : undefined,
       persona: deep && concernKey ? personaOf(concernKey, deep.read.todayGroup) : undefined,

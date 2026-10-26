@@ -17,6 +17,7 @@ import type { Zodiac } from '../data/zodiac.ts';
 import { partPassed } from '../lib/dayPart.ts';
 import { useDayPart } from '../lib/useDayPart.ts';
 import { noteTodayOf, NOTE_KIND } from '../data/noteToday/index.ts';
+import { todayAnswerOf } from '../data/todayAnswer.ts';
 
 const NOTE_KIND_CLASS = { 응원: 'cheer', 주의: 'care', 행운: 'chance', 소식: 'news' } as const;
 import { findConcern, type ConcernKey } from '../data/concerns.ts';
@@ -99,7 +100,7 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
           { k: '시간', v: luckyWhen(luck.time, clock.at).label },
           { k: '방향', v: luck.direction },
         ],
-        why: `오늘 나에게 힘이 되는 요소는 ${boost.ko}예요.`,
+        why: '오늘 내 사주에 힘을 보태는 것들로 골랐어요.',
       }
     : undefined;
   const avoids = boost && press
@@ -110,7 +111,7 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
           { k: '음악', v: press.music[0] },
           { k: '조심할 띠', v: match.caution.label, art: match.caution.id as ArtName },
         ],
-        why: `${withJosa(press.ko, '은는')} 오늘 힘이 되는 ${withJosa(boost.ko, '을를')} 누르는 요소예요.`,
+        why: '내 사주에 힘을 보태는 쪽을 약하게 만드는 것들이라 오늘은 멀리하면 좋아요.',
       }
     : undefined;
   // 띠는 내 띠와 사주 지지 관계(삼합, 육합 / 충, 해, 형)로 고른다(detail.ts). 그 까닭을 한 줄로.
@@ -118,7 +119,7 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
     ? `내 띠인 ${withJosa(zodiac.label, '과와')} ${withJosa(match.good.label, '은는')} 서로 힘을 보태는 띠예요. ${withJosa(match.caution.label, '은는')} 부딪히기 쉬운 띠라, 오늘 만날 일이 있다면 말을 한 번 더 고르면 좋아요.`
     : '오늘 날짜로 고른 띠예요. 생년월일을 넣으면 내 띠를 기준으로 골라 드려요.';
   // MBTI 는 오늘 힘이 되는 요소에서 고른다. 생년월일이 없어 요소를 모르면 안 그린다.
-  const mbti = luck.boost && boost ? mbtiTodayOf(luck.boost, boost.ko, Math.floor(Date.parse(todayKey()) / 86400000)) : null;
+  const mbti = luck.boost && boost ? mbtiTodayOf(luck.boost, Math.floor(Date.parse(todayKey()) / 86400000)) : null;
   const headScore = deep ? deep.read.score.total : luck.total;
   const headGrade = deep ? BAND_LABEL[deep.read.todayAsk.band] : (GRADE_KO[luck.grade] ?? luck.grade);
   // '오늘의 나' 이름표. 고른 고민과 오늘 힘을 받는 무리로 고른다(리뉴얼 2026-10-19).
@@ -155,6 +156,9 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
   const decision = deep ? deep.read.todayDecision : todayVibe(todayKey()).decision;
   const verdict = decision.overall.headline.split(/(?<=[.!?])\s+/)[0];
   const todayBand = deep ? deep.read.todayAsk.band : 'ok';
+  // 오늘의 답. 고른 고민이 묻는 '둘 중 어느 쪽' 에 오늘 밴드로 답한다(사장님 2026-10-26: 결과에 차별점이 없다).
+  const answer = deep ? todayAnswerOf(deep.concernKey, deep.read.optionKey) : null;
+  const answerPos = { hard: 0, ok: 1, good: 2 }[todayBand];
 
 
   return (
@@ -192,7 +196,21 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
           </p>
           <p className="rn-flow__v"><b className="num">{shownTotal}</b>점</p>
           <p className={`rn-flow__grade rn-band--${todayBand}`}>{headGrade}</p>
-          <p className="rn-flow__verdict">{verdict}</p>
+          {answer ? (
+            <div className="rn-ans">
+              <p className="rn-ans__k">오늘의 답</p>
+              <p className="rn-ans__q">{answer.q}</p>
+              <p className={`rn-ans__a rn-ans__a--${todayBand}`}>{answer[todayBand].label}</p>
+              <div className="rn-ans__meter" role="img" aria-label={`${answer.ends[0]}에서 ${answer.ends[1]} 사이, 오늘은 ${answer[todayBand].label}`}>
+                <span>{answer.ends[0]}</span>
+                <span className="rn-ans__track">{[0, 1, 2].map((i) => <i key={i} className={i === answerPos ? 'rn-ans__dot--on' : undefined} />)}</span>
+                <span>{answer.ends[1]}</span>
+              </div>
+              <p className="rn-ans__line">{answer[todayBand].line}</p>
+            </div>
+          ) : (
+            <p className="rn-flow__verdict">{verdict}</p>
+          )}
         </div>
       </div>
 
@@ -223,7 +241,7 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
           고민을 골라 뽑았든 그냥 뽑았든 같은 카드로 그린다. */}
       <TodayDecisionCard
         decision={decision}
-        headInHero
+        headInHero={!answer}
         scoreWhy={deep ? scoreWhyOf(deep.read, deep.concernKey, findConcern(deep.concernKey).label) : undefined}
         date={dateLabel(todayKey())}
         intro={deep ? todayIntroOf(deep.concernKey, deep.read.todayGroup) : undefined}

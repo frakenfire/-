@@ -45,7 +45,7 @@ export function scoreWhyOf(read: DeepRead, concernKey: ConcernKey, concernLabel:
     top.k === '오늘'
       ? '오늘 하루가 가장 든든해서, 다른 날보다 오늘 움직이는 편이 나아요.'
       : order(top.k) > order(low.k)
-        ? `${top.k}의 좋은 점수가 ${low.k}의 낮은 점수를 받쳐주고 있어요.`
+        ? `${top.k} 점수가 높아서 ${low.k} 점수가 낮은 만큼을 채워 주고 있어요.`
         : `${top.k} 점수가 넉넉해서 ${low.k} 점수가 낮아도 크게 흔들리지는 않아요.`,
   ].join(' ');
 
