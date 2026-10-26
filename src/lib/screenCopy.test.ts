@@ -191,7 +191,8 @@ test('오늘 하나만 놓고 바로 답한다', () => {
     // 덩이 제목이 이미 '지금 어떻게 하면 될까요' 라고 묻는다. 그 밑에서 또
     // 물으면 질문이 두 번이다. 여기서는 바로 답한다.
     const both = `${r.todayAsk.head} ${r.todayAsk.sum}`;
-    assert.ok(!both.includes('?'), `또 묻고 있어요: ${both}`);
+    // 따옴표 안은 사용자가 보낼 말의 예시라 물음표를 써도 된다(COPY_STYLE v5).
+    assert.ok(!both.replace(/"[^"]*"/g, '').includes('?'), `또 묻고 있어요: ${both}`);
     // 첫 줄은 오늘 무엇을 해도 되는지 판정하고, 시키는 대신 권하는 말로 끝난다.
     assert.ok(!/올해|이번 달|십 년|이 달/.test(r.todayAsk.head), `오늘 얘기가 아니에요: ${r.todayAsk.head}`);
     assert.ok(/요\.$/.test(r.todayAsk.head), `말로 끝나지 않아요: ${r.todayAsk.head}`);
@@ -275,7 +276,7 @@ test('네 벌 모두 오늘 하나만 놓고 단언하고, 두 줄이 같은 말
           const { head, sum } = todayAskOf(c.key, o.key, b, p);
           const at = `${c.key}/${o.key}/${b}/${p}`;
           const both = `${head} ${sum}`;
-          if (both.includes('?')) bad.push(`${at} 또 묻고 있어요: ${both}`);
+          if (both.replace(/"[^"]*"/g, '').includes('?')) bad.push(`${at} 또 묻고 있어요: ${both}`);
           if (!(!/올해|이번 달|십 년|이 달/.test(head))) bad.push(`${at} 오늘 얘기가 아니에요: ${head}`);
           // 사장님 본보기(2026-10-12): 오늘 할 일을 '~해보세요, ~하지 마세요' 로 분명하게 말해도 된다.
           if (!/요\.$/.test(head)) bad.push(`${at} 말로 끝나지 않아요: ${head}`);

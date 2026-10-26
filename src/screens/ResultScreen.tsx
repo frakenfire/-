@@ -207,6 +207,7 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
                 <span>{answer.ends[1]}</span>
               </div>
               <p className="rn-ans__line">{answer[todayBand].line}</p>
+              {todayBand !== 'hard' ? <p className="rn-ans__when">좋은 시간 <b>{luckyWhen(luck.time, clock.at).label}</b></p> : null}
             </div>
           ) : (
             <p className="rn-flow__verdict">{verdict}</p>

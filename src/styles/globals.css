@@ -3568,3 +3568,5 @@ strong {
 .rn-ans__track i { position: relative; width: 12px; height: 12px; border-radius: 50%; background: var(--gray-300); }
 .rn-ans__track i.rn-ans__dot--on { width: 16px; height: 16px; background: var(--brand); }
 .rn-ans__line { margin: 12px 0 0; font-size: 15px; line-height: 22.5px; font-weight: 500; color: var(--gray-800); word-break: keep-all; text-wrap: pretty; }
+.rn-ans__when { display: inline-block; margin: 12px 0 0; padding: 4px 10px; border-radius: 8px; background: var(--brand-soft); font-size: 13px; line-height: 19.5px; font-weight: 500; color: var(--brand-strong); }
+.rn-ans__when b { font-weight: 700; }

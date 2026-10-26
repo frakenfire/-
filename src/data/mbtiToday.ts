@@ -91,6 +91,6 @@ export function mbtiTodayOf(el: Element, dayIndex: number): MbtiToday {
   return {
     good,
     caution,
-    why: `오늘은 ${m.goodTrait} ${good.type}와 잘 맞고, ${m.cautionTrait} ${caution.type}와는 속도가 조금 다를 수 있어요.`,
+    why: `오늘은 ${m.goodTrait} ${good.type}와 잘 맞고, ${m.cautionTrait} ${caution.type}와는 속도가 안 맞아요.`,
   };
 }

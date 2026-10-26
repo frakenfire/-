@@ -1,0 +1,49 @@
+#!/usr/bin/env node
+// 결과 문구가 다시 물러지지 않게 막는다(COPY_STYLE v5).
+//
+// "~할 수 있어요, ~기 쉬워요, ~편이에요" 를 문장마다 붙이면 판단을 안 한 글이 된다.
+// 사장님이 두 번(10-06, 10-26) "애매하다, 직설적이지 않다" 고 했고 두 번 다 이 어미가 원인이었다.
+//   1) 한 칸(문자열 하나)에 무른 어미는 한 번까지
+//   2) 전체 칸 중 무른 어미가 든 칸은 10% 까지(10-26 전부 다시 써서 0%)
+//   3) 오늘의 답 이름표에는 누그러뜨리는 말(가볍게, 살짝, 조금, 천천히)을 쓰지 않는다
+import { readFileSync, readdirSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
+const root = fileURLToPath(new URL('../src/data/', import.meta.url)).replace(/\\/g, '/');
+const files = [
+  ...readdirSync(root + 'todayVerdict').map((f) => 'todayVerdict/' + f),
+  ...readdirSync(root + 'optionDay').filter((f) => f !== 'index.ts').map((f) => 'optionDay/' + f),
+  'noteToday/partA.ts', 'noteToday/partB.ts', 'noteToday/index.ts',
+  'todayAnswer.ts', 'todayIntro.ts', 'feeling.ts',
+  // 접힌 점수 근거, 내일 카드, 오늘 글자 카드, 내 사주 자세히, 쪽지 본문(10-26 다시 씀)
+  'scoreWhyCopy.ts', 'concernReadings.ts', 'tenGodDay.ts', 'resultTemplates.ts', '../lib/sinsal.ts',
+].filter((f) => f.endsWith('.ts') && !f.endsWith('.test.ts'));
+
+const HEDGE = /수 있어요|기 쉬워요|기 쉬운|편이에요|편이 나아요|기미가|것 같아요|지도 몰라요|ㄹ지도|싶어지기/g;
+const SOFT = /가볍게|살짝|조금|천천히/;
+
+let cells = 0;
+let hedged = 0;
+const bad = [];
+for (const f of files) {
+  const src = readFileSync(root + f, 'utf8');
+  // 키 없는 배열 칸(tenGodDay 본문, resultTemplates 요약)도 센다
+  for (const m of src.matchAll(/(?:(\w+): |^[ \t]+)'([^']{12,})'/gm)) {
+    const [, key = '', text] = m;
+    if (!/[가-힣]/.test(text) || key === 'q') continue;
+    cells++;
+    const n = (text.match(HEDGE) || []).length;
+    if (n) hedged++;
+    if (n > 1) bad.push(`${f} ${key}: 무른 어미 ${n}번  ${text}`);
+  }
+  if (f === 'todayAnswer.ts') {
+    for (const m of src.matchAll(/label: '([^']+)'/g)) if (SOFT.test(m[1])) bad.push(`${f} 답 이름표가 누그러짐: ${m[1]}`);
+  }
+}
+const rate = hedged / cells;
+if (rate > 0.1) bad.push(`무른 어미가 든 칸이 ${(rate * 100).toFixed(0)}% (${hedged}/${cells}), 10% 까지`);
+if (bad.length) {
+  console.error(`❌ 직설 검사 ${bad.length}곳:\n\n` + bad.slice(0, 60).map((b) => '  - ' + b).join('\n') + (bad.length > 60 ? `\n  ...외 ${bad.length - 60}곳` : ''));
+  process.exit(1);
+}
+console.log(`✅ 직설 검사 통과 (칸 ${cells}개, 무른 어미 든 칸 ${(rate * 100).toFixed(0)}%)`);
