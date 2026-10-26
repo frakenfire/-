@@ -16,7 +16,9 @@ import { DeepSections } from '../components/DeepSections.tsx';
 import type { Zodiac } from '../data/zodiac.ts';
 import { partPassed } from '../lib/dayPart.ts';
 import { useDayPart } from '../lib/useDayPart.ts';
-import { noteTodayOf } from '../data/noteToday/index.ts';
+import { noteTodayOf, NOTE_KIND } from '../data/noteToday/index.ts';
+
+const NOTE_KIND_CLASS = { 응원: 'cheer', 주의: 'care', 행운: 'chance', 소식: 'news' } as const;
 import { findConcern, type ConcernKey } from '../data/concerns.ts';
 import { withJosa } from '../lib/josa.ts';
 import { OHAENG } from '../data/ohaeng.ts';
@@ -149,6 +151,10 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
 
   // 뽑은 쪽지가 오늘 하는 말. 고민을 골라 들어왔으면 그 고민의 말로.
   const noteMsg = noteTodayOf(note.id, deep ? deep.concernKey : null, deep ? deep.read.optionKey : null);
+  // 오늘의 운세 판정 한 줄. 점신처럼 점수 바로 밑에 둔다(사장님 2026-10-26: 판정 먼저, 풀이는 그다음).
+  const decision = deep ? deep.read.todayDecision : todayVibe(todayKey()).decision;
+  const verdict = decision.overall.headline.split(/(?<=[.!?])\s+/)[0];
+  const todayBand = deep ? deep.read.todayAsk.band : 'ok';
 
 
   return (
@@ -185,19 +191,24 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
             {concernLabel ?? (isMonth ? '이번 달' : '오늘')} 점수
           </p>
           <p className="rn-flow__v"><b className="num">{shownTotal}</b>점</p>
-          <p className="rn-flow__grade">{headGrade}</p>
-        </div>
-        {/* 뽑은 쪽지 이름은 한 줄로 끝낸다. 결론은 바로 아래 카드가 맡는다.
-            예전엔 여기 결론 한 줄과 까닭 한 줄을 크게 두고, 할 일과 피할 일은
-            한참 아래에 까닭 없이 따로 뒀다. '그래서 오늘 뭘 하라는 거지' 가
-            남는다는 말을 들었다. 점수와 쪽지는 여기, 결론은 그 바로 밑이다. */}
-        <div className="score-hero__note">
-          <span className="drawn__k">
-            오늘의 쪽지 <span className="drawn__kw">{note.name}</span>
-          </span>
-          {noteMsg ? <Sentences className="score-hero__msg" text={noteMsg} /> : null}
+          <p className={`rn-flow__grade rn-band--${todayBand}`}>{headGrade}</p>
+          <p className="rn-flow__verdict">{verdict}</p>
         </div>
       </div>
+
+      {/* 오늘의 쪽지. 뽑기라 사주 풀이와 따로, 짧은 한마디만. 쪽지마다 성격(응원, 주의, 행운, 소식)을 붙인다. */}
+      {noteMsg ? (
+        <section className="sec-card rn-note" aria-label="오늘의 쪽지">
+          <div className="rn-note__top">
+            <Art name="envelope" size={48} />
+            <span className="rn-note__name">
+              <span className={`rn-note__kind rn-note__kind--${NOTE_KIND_CLASS[NOTE_KIND[note.id] ?? '응원']}`}>{NOTE_KIND[note.id] ?? '응원'} 쪽지</span>
+              <strong>{note.name}</strong>
+            </span>
+          </div>
+          <Sentences className="rn-note__msg" text={noteMsg} />
+        </section>
+      ) : null}
 
       {/* 점신 보고서 탭처럼 구역으로 바로 간다. 순서는 그대로, 긴 화면에서 길을 잃지 않게. */}
       <nav className="rn-tabs" aria-label="결과 구역">
@@ -211,7 +222,8 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
       {/* 오늘 전체 종합 → 오늘 할 것과 까닭 → 오늘 하지 말아야 할 것과 까닭.
           고민을 골라 뽑았든 그냥 뽑았든 같은 카드로 그린다. */}
       <TodayDecisionCard
-        decision={deep ? deep.read.todayDecision : todayVibe(todayKey()).decision}
+        decision={decision}
+        headInHero
         scoreWhy={deep ? scoreWhyOf(deep.read, deep.concernKey, findConcern(deep.concernKey).label) : undefined}
         date={dateLabel(todayKey())}
         intro={deep ? todayIntroOf(deep.concernKey, deep.read.todayGroup) : undefined}
