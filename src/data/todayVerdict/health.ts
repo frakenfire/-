@@ -297,7 +297,7 @@ export const HEALTH: Record<string, Ask> = {
       ok: [
         // self
         {
-          head: '건강 습관은 무난한데 남의 식단을 보면 내 기준이 흔들려요.',
+          head: '건강 습관은 무난한데 남의 식단을 보면 내 밥상이 괜히 초라해 보여요.',
           sum: '남의 기록 말고 지난달 내 몸과 비교하세요.',
         },
         // output
@@ -312,7 +312,7 @@ export const HEALTH: Record<string, Ask> = {
         },
         // authority
         {
-          head: '지난 검진 때 신경 쓰였던 부분이 오늘 다시 떠올라요.',
+          head: '지난 건강검진 결과지에서 신경 쓰였던 숫자가 오늘 다시 떠올라요.',
           sum: '결과지를 꺼내 그 항목만 다시 읽으세요. 숫자 하나로 혼자 겁먹지 않아도 돼요.',
         },
         // support

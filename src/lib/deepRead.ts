@@ -79,11 +79,18 @@ export type DeepRead = {
     /** 이 주제에서 실제로 본 자리 */
     focus: string;
     /** 타고난 별 — 조견표로 대조한 것만 */
-    sinsal: { k: string; at: string; v: string }[];
+    /** name 은 '도화살' 처럼 사람들이 검색하는 이름. 스레드에서 이 이름으로 묻는다 */
+    sinsal: { k: string; at: string; v: string; name: string }[];
     /** 비어 있는 두 글자 */
     gongmang: string;
     /** 일주 예순 가지 중 내 것. 사주에서 '나' 를 가리키는 최소 단위다 */
     dayPillar: { name: string; nick: string; line: string; strong: string; watch: string } | null;
+    /** 일간. 스레드에서 '난 을목이고 엄마 계수야' 처럼 자기소개로 쓴다 */
+    ilgan: { name: string; gloss: string };
+    /** 일간을 뺀 일곱 자리(본기 기준)에 십신 무리가 몇 번 나오는지. 0 이면 '무인성' 처럼 부른다 */
+    groups: { name: string; v: string }[];
+    /** 백호살, 괴강살처럼 일주 하나로 정해지는 살 */
+    dayStars: { name: string; v: string }[];
   };
   /** 이름이 실어 나르는 기운. 이름을 안 넣었으면 null */
   name: {
@@ -114,6 +121,8 @@ export type DeepRead = {
   yearCompare: { k: string; thisYear: string; nextYear: string }[];
   /** 두 해의 차이를 한 문장으로 */
   yearGap: string;
+  /** 올해와 내년 점수. 내 사주 한눈에 카드가 '2027년 정미년' 줄로 쓴다 */
+  years: { label: string; score: number }[];
   basis: string;
   /** 달마다 한 덩이씩 — 이번 달, 좋은 달, 피할 달 */
   slots: { k: string; label: string; band: string; bandKey: Band; outer: string; good: string; care: string }[];
@@ -267,6 +276,41 @@ const BIG_MOVE: Record<ConcernKey, Record<string, string>> = {
   people: { work: '동료와 따지는 대화', friend: '오래된 서운함을 꺼내는 대화', family: '집안 돈 문제를 정하는 대화', new: '돈이나 일을 같이 섞는 약속' },
   health: { tired: '운동량 늘리기', sleep: '수면 습관을 한꺼번에 바꾸기', ache: '아픈 부위를 쓰는 운동', keep: '새 운동 등록' },
   mind: { anxious: '이직이나 이사 같은 결정', burnt: '새로 일을 맡는 것', stuck: '두 선택지 중 최종 선택', lonely: '새 모임 가입' },
+};
+
+// 일간 이름과 뜻. 갑목은 큰 나무, 계수는 비와 이슬처럼 명리에서 흔히 쓰는 그림이다.
+const ELEMENT_SHORT: Record<Element, string> = { wood: '목', fire: '화', earth: '토', metal: '금', water: '수' };
+const ILGAN_GLOSS = ['큰 나무', '풀과 꽃', '태양', '촛불', '큰 산', '논밭', '바위와 쇠', '보석', '큰 강과 바다', '비와 이슬'];
+// 십신 무리 이름과, 없을 때('무인성')와 많을 때 오늘 바로 쓰는 한 줄
+const GROUP_NAME: Record<GodGroup, string> = { self: '비겁', output: '식상', wealth: '재성', authority: '관성', support: '인성' };
+const GROUP_READ: Record<GodGroup, { none: string; many: string }> = {
+  self: {
+    none: '남에게 맞추느라 내 것을 잘 못 챙겨요. 원하는 건 먼저 말해야 들어와요.',
+    many: '내가 하던 대로 하려는 고집이 세요. 같이 하는 일은 누가 뭘 맡을지부터 나누면 안 부딪혀요.',
+  },
+  output: {
+    none: '생각은 많은데 말과 행동으로 잘 안 꺼내요. 떠오른 건 그날 바로 적거나 말하세요.',
+    many: '말과 아이디어가 넘쳐요. 한 번 뱉은 말은 남으니 중요한 말은 하루 두고 하세요.',
+  },
+  wealth: {
+    none: '돈 계산보다 사람과 마음을 먼저 봐요. 통장은 자동이체로 정해 두면 새지 않아요.',
+    many: '돈과 실속에 밝아요. 일을 여러 개 벌이면 몸이 먼저 지치니 하나씩 끝내세요.',
+  },
+  authority: {
+    none: '누가 정해 준 틀을 답답해해요. 마감과 약속은 내가 먼저 정해 둬야 지켜져요.',
+    many: '책임감이 강해서 남의 기대에 맞추다 지쳐요. 거절할 일은 그날 거절하세요.',
+  },
+  support: {
+    none: '기대기보다 혼자 해결하는 게 익숙해요. 막히면 혼자 버티지 말고 바로 물어보세요.',
+    many: '생각과 걱정이 많아 시작이 늦어요. 다 알아보기 전에 작게 먼저 해 보세요.',
+  },
+};
+// 일주 하나로 정해지는 살. 백호는 갑진 을미 병술 정축 무진 임술 계축, 괴강은 경진 경술 임진 임술 무술(조견표).
+const BAEKHO = { name: '백호살', v: '한번 마음먹으면 끝까지 밀어붙여요. 급할수록 운전과 칼질, 큰돈 쓰는 일은 한 번 더 확인하세요.' };
+const GOEGANG = { name: '괴강살', v: '기가 세고 결단이 빨라요. 남이 내 속도를 못 따라오면 설명을 한 줄 더 해 주세요.' };
+const DAY_STARS: Record<string, { name: string; v: string }[]> = {
+  갑진: [BAEKHO], 을미: [BAEKHO], 병술: [BAEKHO], 정축: [BAEKHO], 무진: [BAEKHO], 계축: [BAEKHO],
+  임술: [BAEKHO, GOEGANG], 경진: [GOEGANG], 경술: [GOEGANG], 임진: [GOEGANG], 무술: [GOEGANG],
 };
 
 export function bigMoveOf(concern: ConcernKey, optionKey: string | null): string {
@@ -528,6 +572,7 @@ export function buildDeepRead(
   // 조견표로 대조만 하는 것들. 해석을 고르지 않으니 누가 계산해도 같다.
   const stars = sinsalOf(pillars).map((x) => ({
     k: SINSAL_KO[x.key].word,
+    name: ({ 천을귀인: '천을귀인', 문창귀인: '문창귀인', 도화: '도화살', 역마: '역마살', 화개: '화개살' } as const)[x.key],
     at: x.at,
     v: SINSAL_KO[x.key].line,
   }));
@@ -547,13 +592,21 @@ export function buildDeepRead(
         ? '내가 주도하려는 성향이 강해요. 그래서 일정과 순서를 직접 정할 때 편하고, 단체방에서 의견이 너무 많이 오가면 오히려 답답해져요.'
         : '주변의 도움을 받을 때 강점을 더 잘 써요. 혼자 밀어붙이기보다 배우고 도움받을 때 결과가 좋아요.',
     season: prof.hasSeasonalSupport
-      ? '태어난 계절이 내 성향과 잘 맞아서 기본적으로 버티는 힘이 있는 편이에요.'
+      ? '태어난 계절이 내 성향과 잘 맞아서 힘든 시기도 잘 버텨요.'
       : '태어난 계절이 나를 직접 돕지는 않아요. 그래서 무엇을 하느냐만큼 이사나 계약 날짜를 언제로 잡느냐도 중요하게 봐요.',
     todayEl: ELEMENT_KO[STEMS[todayPillar.stem].el],
     usefulEl: ELEMENT_KO[prof.usefulElement],
-    useful: `내 사주에는 다섯 요소 중 ${withJosa(ELEMENT_KO[prof.usefulElement], '이가')} 모자라요. ${withJosa(ELEMENT_KO[prof.usefulElement], '이가')} 들어오는 해와 달에는 일이 덜 막히는 편이에요.`,
+    useful: `내 사주를 고르게 맞춰 주는 요소는 ${ELEMENT_KO[prof.usefulElement]}예요. ${withJosa(ELEMENT_KO[prof.usefulElement], '이가')} 들어오는 해와 달에는 막혔던 일이 풀려요.`,
     focus,
     sinsal: stars,
+    ilgan: { name: STEMS[pillars.dayStem].kor + ELEMENT_SHORT[myEl], gloss: ILGAN_GLOSS[pillars.dayStem] },
+    // 일곱 자리 중 0 이면 '무인성', 3 이상이면 '인성 많음'. 고른 무리는 싣지 않는다.
+    groups: (['self', 'output', 'wealth', 'authority', 'support'] as GodGroup[]).flatMap((g) => {
+      const n = Math.round(prof.groupWeights[g] * prof.gods.length);
+      return n === 0 ? [{ name: `무${GROUP_NAME[g]}`, v: GROUP_READ[g].none }]
+        : n >= 3 ? [{ name: `${GROUP_NAME[g]} 많음`, v: GROUP_READ[g].many }] : [];
+    }),
+    dayStars: DAY_STARS[STEMS[pillars.day.stem].kor + BRANCHES[pillars.day.branch].kor] ?? [],
     gongmang,
     dayPillar: (() => {
       const read = dayPillarOf(pillars.day.stem, pillars.day.branch);
@@ -747,8 +800,8 @@ export function buildDeepRead(
         ? `내 사주에는 ${withJosa(concern.shortName, '과와')} 관련된 특징이 따로 보이지 않아요. `
         : `${withJosa(concern.shortName, '과와')} 관련된 특징이 내 사주 여덟 자리 중 ${score.natalCount}곳에서 보여요. `)
         + `${score.natalCount >= 3
-          ? '타고난 성향이 받쳐줘서 시기를 덜 타는 편이에요.'
-          : '타고난 성향보다 언제 움직이느냐에 더 영향을 받는 편이에요.'}`,
+          ? '타고난 성향이 받쳐줘서 운이 나쁜 해에도 크게 흔들리지 않아요.'
+          : '타고난 성향보다 언제 움직이느냐가 결과를 더 크게 바꿔요.'}`,
       // 견줄 대상이 없는 줄이다. '이 점수가 기준' 이라는 설명은 누구에게나
       // 같은 화면 글이라 DeepSections 가 붙인다.
       vs: null,
@@ -974,6 +1027,7 @@ export function buildDeepRead(
     decade,
     yearCompare,
     yearGap,
+    years: [y0, y1].map((y) => ({ label: y.label, score: y.score })),
     basis: concern.basis,
   };
 }

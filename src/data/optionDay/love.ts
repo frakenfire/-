@@ -31,7 +31,7 @@ const TABLE: Record<string, Record<TenGod, DayAct>> = {
       avoidWhy: '남의 연애를 구경하는 동안 내 저녁 약속은 하나도 안 생겨요.',
     },
     sanggwan: {
-      doIt: '늘 가던 곳 말고 안 가본 모임에 나가기',
+      doIt: '동호회나 동네 모임처럼 안 가본 자리에 나가기',
       doWhy: '늘 보던 사람들 사이에서는 새로 알게 되는 사람이 생기지 않아요.',
       avoid: '지난 소개가 별로였다고 주선해준 친구에게 불평하기',
       avoidWhy: '불평을 들은 친구는 다시는 누구를 소개해 주지 않아요.',
@@ -45,8 +45,8 @@ const TABLE: Record<string, Record<TenGod, DayAct>> = {
     jeongjae: {
       doIt: '이번 달 모임과 데이트에 쓸 돈 미리 정하기',
       doWhy: '쓸 돈이 정해져 있으면 부르는 자리마다 갈지 말지 고민하지 않아요.',
-      avoid: '조건표부터 만들어 사람 걸러내기',
-      avoidWhy: '조건으로 먼저 거르면 같이 있으면 편한 사람까지 빠져요.',
+      avoid: '키나 직업부터 따져 소개 자리 거절하기',
+      avoidWhy: '키와 직업으로 먼저 거르면 같이 있으면 편한 사람까지 빠져요.',
     },
     pyeongwan: {
       doIt: '지친 날 잡힌 소개 자리는 정중히 날짜 옮기기',
@@ -63,7 +63,7 @@ const TABLE: Record<string, Record<TenGod, DayAct>> = {
     pyeonin: {
       doIt: '혼자 가보고 싶던 전시나 공연 다녀오기',
       doWhy: '내 취향이 분명해야 누구를 알게 돼도 꺼낼 얘기가 생겨요.',
-      avoid: '들어온 연락을 고민만 하며 묵혀두기',
+      avoid: '호감 보인 사람의 메시지를 며칠씩 묵혀두기',
       avoidWhy: '답을 미루는 동안 그 사람은 관심 없다는 뜻으로 받아들여요.',
     },
     jeongin: {
@@ -83,7 +83,7 @@ const TABLE: Record<string, Record<TenGod, DayAct>> = {
     geopjae: {
       doIt: '둘이서만 보는 약속 먼저 제안하기',
       doWhy: '그 사람에게 관심 있는 사람이 또 있다면 먼저 약속을 잡은 쪽이 시간을 가져가요.',
-      avoid: '그 사람 주변의 다른 이성 떠보기',
+      avoid: '그 사람에게 다른 이성과 무슨 사이냐고 묻기',
       avoidWhy: '아직 정해진 사이도 아닌데 질투를 보이면 그 사람은 한발 물러서요.',
     },
     siksin: {
@@ -155,7 +155,7 @@ const TABLE: Record<string, Record<TenGod, DayAct>> = {
       avoidWhy: '줄 서다 지치면 마주 앉아서도 둘 다 말이 없어요.',
     },
     sanggwan: {
-      doIt: '둘 다 안 해본 데이트 하나 골라 도전하기',
+      doIt: '볼링이나 공방처럼 둘 다 안 해본 데이트 하기',
       doWhy: '처음 하는 일을 같이 하면 오랜만에 새 이야깃거리가 생겨요.',
       avoid: '다른 사람 앞에서 애인의 말투나 습관 흉보기',
       avoidWhy: '남들 앞에서 들은 흉은 둘이 있을 때 들은 것보다 훨씬 오래 남아요.',
@@ -179,8 +179,8 @@ const TABLE: Record<string, Record<TenGod, DayAct>> = {
       avoidWhy: '이유 없는 짜증을 받은 애인은 자기가 뭘 잘못했는지부터 찾아요.',
     },
     jeonggwan: {
-      doIt: '둘이 하자던 일 하나 내가 먼저 챙기기',
-      doWhy: '미뤄 둔 예매 하나만 해 둬도 애인은 내 말을 믿게 돼요.',
+      doIt: '가자고만 하던 공연이나 식당 예약 먼저 해두기',
+      doWhy: '말로만 하던 약속을 내가 잡아 두면 애인은 내 말을 믿게 돼요.',
       avoid: '귀가 시간 같은 규칙을 혼자 정해 통보하기',
       avoidWhy: '혼자 정해서 알린 규칙은 애인에게 감시받는 기분만 줘요.',
     },
@@ -229,7 +229,7 @@ const TABLE: Record<string, Record<TenGod, DayAct>> = {
       avoidWhy: '정리 안 된 마음으로 시작하면 새 사람에게도 나에게도 상처가 남아요.',
     },
     jeongjae: {
-      doIt: '함께 쓰던 구독이나 공유 계정 하나씩 정리하기',
+      doIt: '같이 쓰던 구독 계정과 공유 앨범에서 나오기',
       doWhy: '결제 알림과 공유 앨범이 끊기면 그 사람이 떠오르는 순간도 줄어요.',
       avoid: '누가 더 잘못했는지 하나하나 따지기',
       avoidWhy: '잘잘못을 세는 동안에는 정리가 한 발짝도 안 나가요.',
@@ -249,12 +249,12 @@ const TABLE: Record<string, Record<TenGod, DayAct>> = {
     pyeonin: {
       doIt: '생각 많아질 밤에 볼 영화나 책 골라두기',
       doWhy: '다른 이야기에 빠져 있으면 그 사람 말을 되새길 틈이 없어요.',
-      avoid: '그 사람 말에 숨은 뜻이 있었는지 되짚기',
+      avoid: '헤어질 때 들은 말의 속뜻을 혼자 따져 보기',
       avoidWhy: '답이 없는 추측을 하면 밤새 같은 장면만 다시 떠올라요.',
     },
     jeongin: {
       doIt: '믿을 만한 친구나 가족에게 요즘 마음 털어놓기',
-      doWhy: '말로 꺼내고 나면 혼자 안고 있던 마음이 훨씬 가벼워져요.',
+      doWhy: '말로 꺼내고 나면 같은 생각을 혼자 되풀이하는 밤이 줄어요.',
       avoid: '힘든 밤에 기대고 싶다고 그 사람에게 메시지 보내기',
       avoidWhy: '끝난 사이에 다시 기대면 정리하던 마음이 처음으로 돌아가요.',
     },

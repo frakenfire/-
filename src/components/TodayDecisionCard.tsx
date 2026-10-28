@@ -4,7 +4,8 @@ import type { ScoreWhy } from '../lib/scoreWhy.ts';
 import { Icon } from './Icon.tsx';
 import { Art, type ArtName } from './Art.tsx';
 
-export type Tile = { k: string; v: string; swatch?: string; art?: ArtName };
+/** how: 이 아이템을 오늘 어떻게 쓰는지 한 줄. '연회색' 만 있으면 그래서 뭘 하라는 건지 모른다(사장님 2026-10-28) */
+export type Tile = { k: string; v: string; swatch?: string; art?: ArtName; how?: string };
 
 type Props = {
   decision: TodayDecision;
@@ -168,6 +169,7 @@ function Tiles({ title, tiles, why }: { title: string; tiles: Tile[]; why: strin
             <span className="rn-luck__txt">
               <span className="rn-luck__k">{t.k}</span>
               <strong className="rn-luck__v">{t.v}</strong>
+              {t.how ? <span className="rn-luck__how">{t.how}</span> : null}
             </span>
             <span className="rn-luck__thumb" style={t.swatch ? { background: t.swatch } : undefined} aria-hidden>
               {t.swatch ? null : <Art name={t.art ?? TILE_ART[t.k] ?? 'sparkles'} size={34} />}

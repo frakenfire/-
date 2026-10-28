@@ -22,8 +22,13 @@ import { StampCard } from '../components/StampCard.tsx';
 import { Icon } from '../components/Icon.tsx';
 import { saveAnswer, loadAnswer } from '../lib/storage.ts';
 
+// 행운 아이템 '시간', '방향' 을 고민에 맞는 일로 풀 때 쓰는 앞말
+const TILE_WHEN: Record<ConcernKey | 'none', string> = { work: '중요한 연락과 보고는', money: '결제와 이체는', love: '그 사람에게 연락은', people: '어려운 말은', health: '운동과 산책은', mind: '미뤄 둔 일은', none: '중요한 일은' };
+const TILE_WHERE: Record<ConcernKey | 'none', string> = { work: '미팅이나 외근 장소를', money: '장 보러 갈 곳을', love: '만날 장소를', people: '약속 장소를', health: '산책길을', mind: '바람 쐬러 갈 곳을', none: '약속 장소를' };
+
 const NOTE_KIND_CLASS = { 응원: 'cheer', 주의: 'care', 행운: 'chance', 소식: 'news' } as const;
 import { findConcern, type ConcernKey } from '../data/concerns.ts';
+import { STEMS, BRANCHES } from '../lib/saju.ts';
 import { withJosa } from '../lib/josa.ts';
 import { OHAENG } from '../data/ohaeng.ts';
 import { todayIntroOf } from '../data/todayIntro.ts';
@@ -101,12 +106,12 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
   const goods = boost
     ? {
         tiles: [
-          { k: '색', v: luck.color.name, swatch: luck.color.hex },
-          { k: '음식', v: luck.food.name },
-          { k: '음악', v: boost.music[luck.number % boost.music.length] },
-          { k: '친구', v: `${match.good.label} 친구`, art: match.good.id as ArtName },
-          { k: '시간', v: luckyWhen(luck.time, clock.at).label },
-          { k: '방향', v: luck.direction },
+          { k: '색', v: luck.color.name, swatch: luck.color.hex, how: '이 색 옷이나 소품 하나를 걸치고 나가세요.' },
+          { k: '음식', v: luck.food.name, how: '점심이나 저녁 메뉴로 고르세요.' },
+          { k: '음악', v: boost.music[luck.number % boost.music.length], how: '출근길이나 일할 때 틀어 두세요.' },
+          { k: '친구', v: `${match.good.label} 친구`, art: match.good.id as ArtName, how: '오늘 먼저 연락하면 반갑게 받아요.' },
+          { k: '시간', v: luckyWhen(luck.time, clock.at).label, how: `${TILE_WHEN[deep?.concernKey ?? 'none']} 이때 하세요.` },
+          { k: '방향', v: luck.direction, how: `${TILE_WHERE[deep?.concernKey ?? 'none']} 이쪽으로 잡으세요.` },
         ],
         why: '오늘 내 사주에 힘을 보태는 것들로 골랐어요.',
       }
@@ -114,17 +119,17 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
   const avoids = boost && press
     ? {
         tiles: [
-          { k: '색', v: press.colors[0] },
-          { k: '음식', v: `${press.taste}이 강한 음식` },
-          { k: '음악', v: press.music[0] },
-          { k: '조심할 띠', v: match.caution.label, art: match.caution.id as ArtName },
+          { k: '색', v: press.colors[0], how: '오늘은 이 색 옷을 피하세요.' },
+          { k: '음식', v: `${press.taste}이 강한 음식`, how: '오늘 메뉴에서는 빼세요.' },
+          { k: '음악', v: press.music[0], how: '오늘은 조용한 음악이 나아요.' },
+          { k: '조심할 띠', v: match.caution.label, art: match.caution.id as ArtName, how: '이 띠인 사람과 돈 얘기, 따지는 얘기는 내일로 미루세요.' },
         ],
         why: '내 사주에 힘을 보태는 쪽을 약하게 만드는 것들이라 오늘은 멀리하면 좋아요.',
       }
     : undefined;
   // 띠는 내 띠와 사주 지지 관계(삼합, 육합 / 충, 해, 형)로 고른다(detail.ts). 그 까닭을 한 줄로.
   const zodiacWhy = zodiac
-    ? `내 띠인 ${withJosa(zodiac.label, '과와')} ${withJosa(match.good.label, '은는')} 서로 힘을 보태는 띠예요. ${withJosa(match.caution.label, '은는')} 부딪히기 쉬운 띠라, 오늘 만날 일이 있다면 말을 한 번 더 고르면 좋아요.`
+    ? `${zodiac.label}인 나와 ${withJosa(match.good.label, '은는')} 서로 힘을 보태는 사이예요. ${withJosa(match.caution.label, '과와')}는 부딪히니 오늘 만나면 말을 한 번 더 고르세요.`
     : '오늘 날짜로 고른 띠예요. 생년월일을 넣으면 내 띠를 기준으로 골라 드려요.';
   // MBTI 는 오늘 힘이 되는 요소에서 고른다. 생년월일이 없어 요소를 모르면 안 그린다.
   const mbti = luck.boost && boost ? mbtiTodayOf(luck.boost, Math.floor(Date.parse(todayKey()) / 86400000)) : null;
@@ -291,6 +296,8 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
       </div>
       )}
 
+      {deep ? <MySaju read={deep.read} /> : null}
+
       <div className="sec-card fun" id="rn-sec-luck">
         <p className="cat4__head">오늘의 궁합</p>
         <p className="tdc__score-k fun__k">띠 궁합</p>
@@ -328,6 +335,12 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
           </div>
           <Sentences className="match__why" text={mbti.why} />
         </>
+      ) : null}
+      {/* 띠와 MBTI 는 누구에게나 같은 말이다. 내가 아는 그 사람과의 궁합으로 바로 넘어가게 한다. */}
+      {onOpenCompat ? (
+        <button type="button" className="btn btn--primary rn-compat__btn" onClick={onOpenCompat}>
+          그 사람과 오늘 궁합 보기
+        </button>
       ) : null}
       </div>
 
@@ -442,13 +455,6 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
       )}
 
 
-      {onOpenCompat ? (
-        <div className="sec-card rn-compat">
-          <p className="cat4__head">짝궁합</p>
-          <p className="rn-compat__v">좋아하는 사람과 오늘 잘 맞을까?</p>
-          <button type="button" className="btn btn--weak" onClick={onOpenCompat}>궁합 보기</button>
-        </div>
-      ) : null}
 
       <Disclaimer />
 
@@ -456,7 +462,87 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
   );
 }
 
-const TABS = [['rn-sec-today', '운세'], ['rn-sec-do', '할 일'], ['rn-sec-luck', '궁합'], ['rn-sec-tmr', '내일']] as const;
+const TABS = [['rn-sec-today', '운세'], ['rn-sec-do', '할 일'], ['rn-sec-me', '내 사주'], ['rn-sec-luck', '궁합'], ['rn-sec-tmr', '내일']] as const;
+
+// 내 사주 한눈에. 스레드에서 사람들이 묻는 것(무슨 일주인지, 도화살이 있는지, 무슨 기운이 많은지,
+// 지금 대운이 어떤지, 올해 병오년이 어떤지)을 접힌 상세 풀이에서 꺼내 한 장에 둔다(사장님 2026-10-28).
+function MySaju({ read }: { read: DeepRead }) {
+  const c = read.chart;
+  const dp = c.dayPillar;
+  const els = [...c.elements].sort((a, b) => b.pct - a.pct);
+  const most = els[0];
+  const least = els[els.length - 1];
+  // '무인성', '식상 많음' 처럼 스레드에서 부르는 이름(deepRead 가 치우친 무리만 싣는다)
+  const odd = c.groups;
+  const stars = [...c.sinsal.map((x) => ({ name: x.name, v: x.v })), ...c.dayStars];
+  const yearName = (label: string) => {
+    const y = Number.parseInt(label, 10);
+    return Number.isFinite(y) ? `${label} ${STEMS[(y - 4) % 10].kor}${BRANCHES[(y - 4) % 12].kor}년` : label;
+  };
+  return (
+    <section className="sec-card rn-me" id="rn-sec-me" aria-label="내 사주 한눈에">
+      <p className="cat4__head">내 사주 한눈에</p>
+      <div className="rn-me__row">
+        <p className="rn-me__k">나는</p>
+        <p className="rn-me__v">{c.ilgan.name}<span className="rn-me__vs">{c.ilgan.gloss}</span></p>
+        {dp ? (
+          <>
+            <p className="rn-me__sub"><span className="rn-me__star">{dp.name}</span> {dp.nick}</p>
+            <Sentences className="rn-me__line" text={`${dp.strong} ${dp.watch}`} />
+          </>
+        ) : null}
+      </div>
+      <div className="rn-me__row">
+        <p className="rn-me__k">내 사주의 살</p>
+        {stars.length ? (
+          <ul className="rn-me__stars">
+            {stars.map((x) => (
+              <li key={x.name}>
+                <span className="rn-me__star">{x.name}</span>
+                <Sentences className="rn-me__line" text={x.v} />
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="rn-me__line">도화살, 역마살 같은 살은 없어요.</p>
+        )}
+      </div>
+      <div className="rn-me__row">
+        <p className="rn-me__k">없는 것과 많은 것</p>
+        {odd.length ? (
+          <ul className="rn-me__stars">
+            {odd.map((g) => (
+              <li key={g.name}>
+                <span className="rn-me__star">{g.name}</span>
+                <Sentences className="rn-me__line" text={g.v} />
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="rn-me__line">비겁, 식상, 재성, 관성, 인성이 고르게 있어요. 한쪽으로 치우치지 않아 어느 일이든 무난하게 해내요.</p>
+        )}
+      </div>
+      <div className="rn-me__row">
+        <p className="rn-me__k">많은 요소와 모자란 요소</p>
+        <p className="rn-me__v">{most.el} {most.pct}% 많아요<span className="rn-me__vs">{least.el} {least.pct}% 모자라요</span></p>
+        <p className="rn-me__sub">나에게 필요한 요소(용신) <span className="rn-me__star">{c.usefulEl}</span></p>
+        <Sentences className="rn-me__line" text={c.useful} />
+      </div>
+      <div className="rn-me__row">
+        <p className="rn-me__k">지금 대운</p>
+        <Sentences className="rn-me__line" text={read.daeunLine} />
+      </div>
+      {read.years.length === 2 ? (
+        <div className="rn-me__row">
+          <p className="rn-me__k">올해와 내년</p>
+          <p className="rn-me__v">{read.years[0].score}점<span className="rn-me__vs">{yearName(read.years[0].label)}</span></p>
+          <p className="rn-me__v">{read.years[1].score}점<span className="rn-me__vs">{yearName(read.years[1].label)}</span></p>
+          <Sentences className="rn-me__line" text={read.yearGap} />
+        </div>
+      ) : null}
+    </section>
+  );
+}
 
 // 그제, 어제, 오늘 점수를 잇는 곡선. 내일은 점선과 물음표로만 그린다.
 function FlowChart({ past, today }: { past: number[]; today: number }) {
