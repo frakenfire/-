@@ -8,10 +8,16 @@ const store = new Map<string, string>();
     getItem: (k: string) => (store.has(k) ? store.get(k)! : null),
     setItem: (k: string, v: string) => void store.set(k, v),
     removeItem: (k: string) => void store.delete(k),
+    get length() {
+      return store.size;
+    },
+    key: (i: number) => [...store.keys()][i] ?? null,
   },
 };
 
-const { loadBirth, saveBirth, clearBirth } = await import('./storage.ts');
+const { loadBirth, saveBirth, clearAllData, saveTodayDraw, loadTodayDraw, drawnConcerns, saveTodayChecks, loadTodayChecks, checksOn } =
+  await import('./storage.ts');
+const { readFileSync } = await import('node:fs');
 
 beforeEach(() => store.clear());
 
@@ -63,8 +69,11 @@ test('모르는 성별 값은 안 받는다', () => {
 
 test('지우면 아무것도 안 남는다', () => {
   saveBirth({ date: '1992-03-03', time: null, name: '김한별', gender: 'male' });
-  clearBirth();
+  store.set('todayAnswerLog', '{}'); // 접두사가 다른 키도 같이 지운다
+  store.set('otherApp', 'keep');
+  clearAllData();
   assert.equal(loadBirth(), null);
+  assert.deepEqual([...store.keys()], ['otherApp']);
 });
 
 test('태어난 곳이 저장되고 아는 값만 돌아온다', () => {
@@ -73,4 +82,43 @@ test('태어난 곳이 저장되고 아는 값만 돌아온다', () => {
   // 모르는 값이 남아 있으면 경도가 없는 채로 계산이 서울로 조용히 돌아간다
   store.set('tomorrowNoteBirth', JSON.stringify({ date: '1992-03-03', time: null, place: 'atlantis' }));
   assert.equal(loadBirth()?.place, undefined);
+});
+
+// 광고로 다른 고민을 열면 처음 본 고민의 쪽지와 체크가 덮였다. 고민마다 따로 남는다.
+test('고민마다 오늘 쪽지와 체크가 따로 남는다', () => {
+  const draw = (concernKey: string, noteId: string) =>
+    ({ date: '2026-11-18', noteId, fortuneType: 'tomorrow', mood: 'soso', concernKey, option: null });
+  saveTodayDraw(draw('love', 'n1'));
+  saveTodayChecks({ date: '2026-11-18', done: [0, 2], total: 5, concern: 'love' });
+  saveTodayDraw(draw('money', 'n2'));
+  saveTodayChecks({ date: '2026-11-18', done: [], total: 5, concern: 'money' });
+
+  assert.equal(loadTodayDraw('2026-11-18', 'love')?.noteId, 'n1');
+  assert.equal(loadTodayDraw('2026-11-18')?.noteId, 'n2', '고민을 안 주면 마지막 것');
+  assert.deepEqual(drawnConcerns('2026-11-18').sort(), ['love', 'money']);
+  assert.deepEqual(loadTodayChecks('2026-11-18', 'love').done, [0, 2]);
+  assert.deepEqual(loadTodayChecks('2026-11-18', 'money').done, []);
+  assert.equal(checksOn('2026-11-18'), 0);
+  // 날이 바뀌면 없는 것으로 본다
+  assert.equal(loadTodayDraw('2026-11-19', 'love'), null);
+  assert.deepEqual(drawnConcerns('2026-11-19'), []);
+});
+
+test('예전 모양(하나짜리) 저장본도 읽는다', () => {
+  store.set('tomorrowNoteTodayDraw', JSON.stringify({ date: '2026-11-18', noteId: 'n1', fortuneType: 'tomorrow', mood: 'soso', concernKey: 'love', option: null }));
+  store.set('tomorrowNoteChecks', JSON.stringify({ date: '2026-11-18', done: [1], total: 5 }));
+  assert.equal(loadTodayDraw('2026-11-18', 'love')?.noteId, 'n1');
+  assert.equal(loadTodayDraw('2026-11-18')?.noteId, 'n1');
+  assert.equal(checksOn('2026-11-18'), 1);
+});
+
+// '다른 사람 정보 넣기' 가 먼저 지우고 화면을 열어서, 뒤로 나가면 내 정보가 사라졌다.
+test('다른 사람 정보 넣기는 넣어둔 정보를 지우지 않는다', () => {
+  const app = readFileSync(new URL('../App.tsx', import.meta.url), 'utf8');
+  const at = app.indexOf('function handleNewPerson');
+  assert.ok(at > 0, 'handleNewPerson 을 못 찾았어요');
+  const body = app.slice(at, app.indexOf('\n  }', at));
+  assert.doesNotMatch(body, /clearBirth|clearAllData|setBirth\(null\)/, '열기만 했는데 정보를 지워요');
+  // 새 사람 화면은 빈 칸으로 열린다
+  assert.match(app, /initial=\{newPerson \? null : birth\}/);
 });

@@ -84,6 +84,22 @@ export function HomeScreen({
   const ranking = dailyZodiacRanking(todayKey());
   const myRank = zodiac ? ranking.find((r) => r.animal === zodiac.id)?.rank ?? null : null;
   const [rankOpen, setRankOpen] = useState(false);
+  // 순위는 그 띠와 오늘 날짜(일진)의 사이로 매긴다. '찰떡 사이' 만 적으면 누구와
+  // 찰떡인지가 없다. 오늘 날의 띠는 순위에서 자기 자신(비화·자형)인 띠다.
+  const dayAnimal = findZodiac(ranking.find((r) => r.relation === 'self' || r.relation === 'selfPunish')?.animal ?? '');
+  const dayName = dayAnimal ? `${dayAnimal.label.replace(/띠$/, '')}날` : '오늘';
+  const pairGloss = (gloss: string) => `${dayName}과 ${gloss}`;
+  const shareRanking = () =>
+    onShareRanking?.(
+      buildRankingShareText({
+        dateLabel: todayLabel(),
+        top3: ranking.slice(0, 3).map((r) => ({ label: findZodiac(r.animal)?.label ?? '', toneWord: pairGloss(r.relationGloss) })),
+        last: { label: findZodiac(ranking[11].animal)?.label ?? '', toneWord: pairGloss(ranking[11].relationGloss) },
+        me: zodiac && myRank
+          ? { label: zodiac.label, rank: myRank, gloss: pairGloss(ranking.find((r) => r.animal === zodiac.id)?.relationGloss ?? '') }
+          : null,
+      }),
+    );
 
 
   return (
@@ -171,18 +187,12 @@ export function HomeScreen({
         </section>
       )}
 
-      {/* 바로가기. 점신 첫 화면의 아이콘 줄처럼 자주 가는 곳 넷. */}
-      <nav className="qm" aria-label="바로가기">
-        {onCompat ? (
-          <button type="button" className="qm__item" onClick={onCompat}>
-            <span className="qm__orb" aria-hidden><Art name="hearts" size={38} /></span>짝궁합
-          </button>
-        ) : null}
+      {/* 바로가기. 점신 첫 화면의 아이콘 줄처럼 자주 가는 곳.
+          출석체크는 바로 아래 카드로 스크롤만 해서 뺐고, 궁합은 아래 배너와
+          같은 그림으로 두 번 나와서 배너 하나만 남겼다(11-18). */}
+      <nav className="qm hm-qm2" aria-label="바로가기">
         <button type="button" className="qm__item" onClick={() => document.getElementById('home-rank')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>
           <span className="qm__orb" aria-hidden><Art name="trophy" size={38} /></span>띠별 순위
-        </button>
-        <button type="button" className="qm__item" onClick={() => document.getElementById('home-stamp')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>
-          <span className="qm__orb" aria-hidden><Art name="calendar" size={38} /></span>출석체크
         </button>
         <button type="button" className="qm__item" onClick={onEditBirth ?? (() => onStart())}>
           <span className="qm__orb" aria-hidden><Art name="id" size={38} /></span>내 정보
@@ -191,23 +201,27 @@ export function HomeScreen({
 
       <StampCard stamps={stamps} streak={streak} yesterdayDone={yesterdayDone} id="home-stamp" />
 
-      <div className="rn-tiles">
-        {onCompat ? (
+      {onCompat ? (
+        <div className="rn-tiles">
           <button type="button" className="rn-promo" onClick={onCompat}>
             <span className="rn-promo__txt">
-              <span className="rn-promo__k">짝궁합</span>
-              <strong className="rn-promo__v">좋아하는 사람과 잘 맞을까?</strong>
+              <span className="rn-promo__k">궁합</span>
+              <strong className="rn-promo__v">상대 띠만 고르면 돼요</strong>
             </span>
             <span className="rn-promo__art" aria-hidden><Art name="hearts" size={52} /></span>
           </button>
-        ) : null}
-      </div>
+        </div>
+      ) : null}
 
+      {/* 오늘의 띠 서열. 아무것도 안 넣은 사람도 볼 수 있는 콘텐츠라 '내 띠' 를
+          아는 척하지 않는다. 펼치면 같은 카드 안에서 1~3위 단상이 열두 줄 목록으로
+          바뀐다. 예전에는 아래에 '띠별 순위' 카드를 하나 더 열어 제목과 1~3위가 두 번 나왔다. */}
       <section className="sec-card rk" id="home-rank">
         <div className="rk__head">
           <p className="cat4__head">띠별 순위</p>
-          <span className="rk__date">{todayLabel()}</span>
+          <span className="rk__date">{todayLabel()} {dayName}</span>
         </div>
+        {!rankOpen ? (
         <ol className="rk__top">
           {ranking.slice(0, 3).map((r) => {
             const z = findZodiac(r.animal);
@@ -216,68 +230,19 @@ export function HomeScreen({
                 <span className="rk__no num">{r.rank}위</span>
                 {z ? <ZodiacBadge zodiac={z} size={44} tone={r.rank === 1 ? 'brand' : undefined} /> : null}
                 <strong className="rk__name">{z?.label}</strong>
-                <span className="rk__gloss">{r.relationGloss}</span>
+                <span className="rk__gloss">{pairGloss(r.relationGloss)}</span>
               </li>
             );
           })}
         </ol>
-        {myRank && zodiac && myRank > 3 ? (
+        ) : null}
+        {myRank && zodiac && myRank > 3 && !rankOpen ? (
           <p className="rk__me">내 띠 {zodiac.label}는 오늘 <b className="num">{myRank}</b>위</p>
         ) : null}
-        <button type="button" className="btn btn--weak rk__all" aria-expanded={rankOpen} onClick={() => setRankOpen((v) => !v)}>
-          {rankOpen ? '접기' : '열두 띠 전체 보기'}
-        </button>
-      </section>
-
-      {/* 오늘의 띠 서열 — 매일 갈리는 열두 띠 순위. 아직 아무것도 안 넣은 사람도
-          볼 수 있는 유일한 콘텐츠라 '내 띠' 를 아는 척하지 않는다. 순위만 보여준다. */}
-      {rankOpen ? (
-      <section className="sec">
-        <div className="sec__head">
-          <h2 className="sec__title">띠별 순위</h2>
-          {/* 서열표를 만드는 코드는 있었는데 누르는 자리가 없었다.
-              주간 카드와 같은 자리, 같은 모양으로 붙인다. */}
-          {onShareRanking && ranking.length >= 12 ? (
-            <button
-              type="button"
-              className="sec__action"
-              onClick={() =>
-                onShareRanking(
-                  buildRankingShareText({
-                    dateLabel: todayLabel(),
-                    top3: ranking.slice(0, 3).map((r) => ({
-                      label: findZodiac(r.animal)?.label ?? '',
-                      emoji: '',
-                      toneWord: r.relationGloss,
-                    })),
-                    last: {
-                      label: findZodiac(ranking[11].animal)?.label ?? '',
-                      emoji: '',
-                      toneWord: ranking[11].relationGloss,
-                    },
-                    me: zodiac
-                      ? (() => {
-                          const mine = ranking.find((r) => r.animal === zodiac.id);
-                          return mine
-                            ? { label: zodiac.label, emoji: '', rank: mine.rank, gloss: mine.relationGloss }
-                            : null;
-                        })()
-                      : null,
-                  }),
-                )
-              }
-            >
-              공유
-            </button>
-          ) : null}
-        </div>
-        {/* 열둘을 다 보여준다. 다섯만 보여주면 6위 아래인 사람은 제 자리를
-            영영 못 본다 - '서열' 이라고 이름을 붙여놓고 반도 안 보여주는 셈이고,
-            공유 글은 이미 1~3위와 꼴찌를 같이 적고 있었다. 이 카드는 아무것도
-            안 넣은 사람이 볼 수 있는 유일한 콘텐츠라, 제 띠를 찾는 재미가
-            그대로 다시 올 이유가 된다. */}
-        <div className="rank-card">
-          <ol className="rank-list">
+        {rankOpen ? (
+          <ol className="rank-list hm-rank-rest">
+            {/* 색은 점수가 아니라 글자(relation)를 따라간다. 같은 말이 두 색으로 보이지 않게.
+                '찰떡 사이' 만 적으면 누구와인지가 없어서 줄마다 오늘 날의 띠를 붙인다 */}
             {ranking.map((r) => {
               const z = findZodiac(r.animal);
               return (
@@ -285,23 +250,23 @@ export function HomeScreen({
                   <span className={`rank-row__no num${r.rank === 1 ? ' rank-row__no--first' : ''}`}>{r.rank}</span>
                   {z ? <ZodiacBadge zodiac={z} size={32} /> : null}
                   <span className="rank-row__name">{z?.label}</span>
-                  {/* 등급 말을 붙이면 1~3위가 전부 '아주 좋아요' 로 뭉쳐서
-                      서열이라는 말이 무색해진다. 순서는 왼쪽 숫자가 이미 말한다.
-                      여기는 왜 그 자리인지를 적는다 — 주간 표가 쓰는 같은 어휘다.
-                      색은 점수(tone)가 아니라 글자(relation)를 따라간다. 점수를
-                      따라가면 4위와 9위가 똑같이 '무난한 사이' 인데 하나는 파랑,
-                      하나는 회색이 된다 - 한 목록 안에서 같은 말이 두 색으로
-                      보이는 것만큼 읽는 사람을 헷갈리게 하는 게 없다. */}
                   <span className={`rank-row__tone rank-row__tone--${relTone(r.relation)}`}>
-                    {r.relationGloss}
+                    {pairGloss(r.relationGloss)}
                   </span>
                 </li>
               );
             })}
           </ol>
-        </div>
+        ) : null}
+        <button type="button" className="btn btn--weak rk__all" aria-expanded={rankOpen} onClick={() => setRankOpen((v) => !v)}>
+          {rankOpen ? '접기' : '열두 띠 전체 보기'}
+        </button>
+        {onShareRanking && ranking.length >= 12 ? (
+          <button type="button" className="btn btn--weak rk__all" onClick={shareRanking}>
+            순위 공유하기
+          </button>
+        ) : null}
       </section>
-      ) : null}
 
       {/* 홈 맨 아래 의견 보내기. 누르면 그 자리에서 칸이 열린다 */}
       <FeedbackCard kind="general" />

@@ -86,21 +86,21 @@ function elementRow(read: DeepRead, concernKey: ConcernKey): NonNullable<ScoreWh
   let meet: string;
   let help = true;
   if (today === need) {
-    head = `오늘은 내게 ${lack} 요소가 채워지는 날이에요.`;
+    head = `오늘은 내게 ${lack} 요소가 채워져요.`;
     meet = `오늘 날이 바로 ${need}에 속해서, 평소 아쉽던 쪽에 힘이 붙어요.`;
   } else if (GEN[today] === need) {
-    head = `오늘은 내게 ${lack} 요소를 오늘 날이 도와주는 날이에요.`;
+    head = `오늘 날이 내게 ${lack} 요소를 거들어 줘요.`;
     meet = `오늘 날은 ${today}에 속하고, ${withJosa(today, '은는')} ${withJosa(need, '을를')} 살려주는 요소예요.`;
   } else if (CTRL[today] === need) {
     help = false;
-    head = `오늘은 내게 ${lack} 요소가 눌리는 날이에요.`;
+    head = `오늘은 내게 ${lack} 요소가 눌려요.`;
     meet = `오늘 날은 ${today}에 속하고, ${withJosa(today, '은는')} ${withJosa(need, '을를')} 누르는 요소라 평소보다 쉽게 지칠 수 있어요.`;
   } else if (today === most.el) {
     help = false;
-    head = '오늘은 이미 많은 요소가 한 번 더 더해지는 날이에요.';
+    head = '오늘은 이미 많은 요소가 한 번 더 쌓여요.';
     meet = `오늘 날도 ${today}에 속해서, 원래 강한 쪽으로 한 번 더 기울기 쉬워요.`;
   } else {
-    head = '오늘은 내 사주와 크게 부딪히지 않는 날이에요.';
+    head = '오늘은 내 사주와 크게 부딪히는 게 없어요.';
     meet = `오늘 날은 ${today}에 속해요. ${withJosa(today, '은는')} 내 사주에서 넘치는 쪽도 모자란 쪽도 아니라서, 하루를 내 속도대로 보내기 편해요.`;
   }
   const t = ELEMENT_TODAY[concernKey][help ? 'help' : 'care'];

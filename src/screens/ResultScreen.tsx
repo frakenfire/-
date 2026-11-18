@@ -39,7 +39,7 @@ import type { Element } from '../lib/saju.ts';
 // 힘이 되는 요소를 누르는 요소(쇠는 나무를, 물은 불을, 나무는 흙을, 불은 쇠를, 흙은 물을 누른다)
 const PRESS_OF: Record<Element, Element> = { wood: 'metal', fire: 'water', earth: 'wood', metal: 'fire', water: 'earth' };
 import { BAND_LABEL, personaOf } from '../data/todayPersona.ts';
-import { Art, CONCERN_ART, type ArtName } from '../components/Art.tsx';
+import { Art, CONCERN_ART } from '../components/Art.tsx';
 import { dailyZodiacRanking } from '../lib/saju.ts';
 import type { DeepRead } from '../lib/deepRead.ts';
 import type { TimingRead } from '../lib/timing.ts';
@@ -110,7 +110,6 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
           { k: '색', v: luck.color.name, swatch: luck.color.hex, how: '이 색 옷이나 소품 하나를 걸치고 나가세요.' },
           { k: '음식', v: luck.food.name, how: '점심이나 저녁 메뉴로 고르세요.' },
           { k: '음악', v: boost.music[luck.number % boost.music.length], how: '출근길이나 일할 때 틀어 두세요.' },
-          { k: '친구', v: `${match.good.label} 친구`, art: match.good.id as ArtName, how: '오늘 먼저 연락하면 반갑게 받아요.' },
           { k: '시간', v: luckyWhen(luck.time, clock.at).label, how: `${TILE_WHEN[deep?.concernKey ?? 'none']} 이때 하세요.` },
           { k: '방향', v: luck.direction, how: `${TILE_WHERE[deep?.concernKey ?? 'none']} 이쪽으로 잡으세요.` },
         ],
@@ -123,7 +122,6 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
           { k: '색', v: press.colors[0], how: '오늘은 이 색 옷을 피하세요.' },
           { k: '음식', v: `${press.taste}이 강한 음식`, how: '오늘 메뉴에서는 빼세요.' },
           { k: '음악', v: press.music[0], how: '오늘은 조용한 음악이 나아요.' },
-          { k: '조심할 띠', v: match.caution.label, art: match.caution.id as ArtName, how: '이 띠인 사람과 돈 얘기, 따지는 얘기는 내일로 미루세요.' },
         ],
         why: '내 사주에 힘을 보태는 쪽을 약하게 만드는 것들이라 오늘은 멀리하면 좋아요.',
       }
@@ -134,7 +132,10 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
     : '오늘 날짜로 고른 띠예요. 생년월일을 넣으면 내 띠를 기준으로 골라 드려요.';
   // MBTI 는 오늘 힘이 되는 요소에서 고른다. 생년월일이 없어 요소를 모르면 안 그린다.
   const mbti = luck.boost && boost ? mbtiTodayOf(luck.boost, Math.floor(Date.parse(todayKey()) / 86400000)) : null;
-  const headScore = deep ? deep.read.score.total : luck.total;
+  // 맨 위 큰 점수는 오늘 점수다. 다섯 자리 합계(타고난 30%, 십 년, 올해, 이번 달 20%씩, 오늘 10%)를 띄웠더니
+  // 다음 날 와도 숫자가 거의 그대로였다(점검 2026-11-18). 합계는 점수 근거 안 계산표에 둔다.
+  const todayScore = deep ? deep.read.score.parts.find((p) => p.k === '오늘')?.score : undefined;
+  const headScore = todayScore ?? (deep ? deep.read.score.total : luck.total);
   const headGrade = deep ? BAND_LABEL[deep.read.todayAsk.band] : (GRADE_KO[luck.grade] ?? luck.grade);
   // '오늘의 나' 이름표. 고른 고민과 오늘 힘을 받는 무리로 고른다(리뉴얼 2026-10-19).
   const persona = deep ? personaOf(deep.concernKey, deep.read.todayGroup) : null;
@@ -207,10 +208,10 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
         {/* 점신 '오늘의 흐름' 처럼: 날짜, 며칠 흐름 곡선, 가운데 큰 점수, 한 줄. 내일 칸은 물음표로 남겨 둔다. */}
         <div className="rn-flow">
           <p className="rn-flow__date">{dateLabel(todayKey())}{flow ? <span>최근 사흘 점수</span> : null}</p>
-          {flow && deep ? <FlowChart past={flow} today={deep.read.score.parts.find((p) => p.k === '오늘')?.score ?? headScore} /> : null}
+          {flow && deep ? <FlowChart past={flow} today={headScore} /> : null}
           <p className="rn-flow__k">
             {userName ? `${userName}님의 ` : ''}
-            {concernLabel ?? (isMonth ? '이번 달' : '오늘')} 점수
+            {concernLabel ? `오늘 ${concernLabel}` : isMonth ? '이번 달' : '오늘'} 점수
           </p>
           {/* 점수와 판정을 한 줄에. 오늘의 답 카드가 첫 화면 안에 들어오게 한 줄을 아낀다. */}
           <div className="rn-flow__row">
@@ -230,7 +231,8 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
                 <span>{answer.ends[1]}</span>
               </div>
               <p className="rn-ans__line">{answer[todayBand].line}</p>
-              {todayBand !== 'hard' ? <p className="rn-ans__when">좋은 시간 <b>{luckyWhen(luck.time, clock.at).label}</b></p> : null}
+              {/* 오늘 좋은 시간이 이미 지났으면(라벨이 '내일 ~') 오늘의 답 밑에는 안 붙인다 */}
+              {todayBand !== 'hard' && !luckyWhen(luck.time, clock.at).label.startsWith('내일') ? <p className="rn-ans__when">좋은 시간 <b>{luckyWhen(luck.time, clock.at).label}</b></p> : null}
             </div>
           ) : (
             <p className="rn-flow__verdict">{verdict}</p>
@@ -340,7 +342,7 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
       {/* 띠와 MBTI 는 누구에게나 같은 말이다. 내가 아는 그 사람과의 궁합으로 바로 넘어가게 한다. */}
       {onOpenCompat ? (
         <button type="button" className="btn btn--primary rn-compat__btn" onClick={onOpenCompat}>
-          그 사람과 오늘 궁합 보기
+          궁합 보기
         </button>
       ) : null}
       </div>
@@ -371,11 +373,8 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
           <button type="button" className="btn btn--primary tmr__btn" onClick={onAskNoti}>
             매일 오전 10시, 새 쪽지 알림 받기
           </button>
-        ) : (
-          <button type="button" className="btn btn--weak tmr__btn" disabled={busy} onClick={onShare}>
-            친구한테 알려주고 내일 같이 뽑기
-          </button>
-        )}
+        ) : null}
+        {/* 알림을 이미 물었으면 버튼을 비운다. 예전엔 여기 공유 버튼을 또 달아서 맨 아래 '친구한테 보내기' 와 같은 버튼이 두 개였다(점검 2026-11-18) */}
       </div>
 
       {/* 광고는 여기 한 자리뿐이다. 결과를 끝까지 본 사람에게만, 더 볼 것을
@@ -531,12 +530,12 @@ function MySaju({ read }: { read: DeepRead }) {
             ))}
           </ul>
         ) : (
-          <p className="rn-me__line">비겁, 식상, 재성, 관성, 인성이 고르게 있어요. 한쪽으로 치우치지 않아 어느 일이든 무난하게 해내요.</p>
+          <p className="rn-me__line">한쪽으로 쏠린 글자 없이 고르게 있어요. 어느 일을 맡아도 무난하게 해내요.</p>
         )}
       </div>
       <div className="rn-me__row">
         <p className="rn-me__k">많은 요소와 모자란 요소</p>
-        <p className="rn-me__v">{most.el} {most.pct}% 많아요<span className="rn-me__vs">{least.el} {least.pct}% 모자라요</span></p>
+        <p className="rn-me__v">{most.el} {most.pct}% 많아요<span className="rn-me__vs">{least.pct ? `${least.el} ${least.pct}% 모자라요` : `${withJosa(least.el, '은는')} 없어요`}</span></p>
         <p className="rn-me__sub">나에게 필요한 요소(용신) <span className="rn-me__star">{c.usefulEl}</span></p>
         <Sentences className="rn-me__line" text={c.useful} />
       </div>
@@ -549,7 +548,8 @@ function MySaju({ read }: { read: DeepRead }) {
           <p className="rn-me__k">올해와 내년</p>
           <p className="rn-me__v">{read.years[0].score}점<span className="rn-me__vs">{yearName(read.years[0].label)}</span></p>
           <p className="rn-me__v">{read.years[1].score}점<span className="rn-me__vs">{yearName(read.years[1].label)}</span></p>
-          <Sentences className="rn-me__line" text={read.yearGap} />
+          {/* 점수는 바로 위에 있으니 '올해 N점, 내년 N점이에요' 첫 문장은 뺀다 */}
+          <Sentences className="rn-me__line" text={read.yearGap.replace(/^올해 \d+점, 내년 \d+점이에요\.\s*/, '')} />
         </div>
       ) : null}
     </section>

@@ -22,7 +22,7 @@ export function ConcernScreen({ userName, onSelect, onBack, inFlow = false }: Pr
         </span>
         <div className="ask-hero__text">
           <h2 className="h2">{userName ? `${userName}님, 어떤 고민이 있나요?` : '어떤 고민이 있나요?'}</h2>
-          <p className="lead">고민을 고르면 그 주제로 풀어 드려요.</p>
+          <p className="lead">하나만 고르면 그 고민으로 오늘의 답이 나와요.</p>
         </div>
       </div>
 
@@ -43,7 +43,7 @@ export function ConcernScreen({ userName, onSelect, onBack, inFlow = false }: Pr
         ))}
       </div>
 
-      <Sentences className="ask-foot" text="고른 고민에 맞는 시기를 사주로 계산해요." />
+      <Sentences className="ask-foot" text="오늘의 답, 오늘 할 일과 미룰 일, 좋은 시간을 내 사주로 계산해요." />
     </AppLayout>
   );
 }

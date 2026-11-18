@@ -26,10 +26,15 @@ export function StampCard({ stamps, streak, yesterdayDone = 0, id }: { stamps: s
       {/* 연속 일수를 크게. 잃기 아까운 숫자가 눈에 보여야 내일 또 연다(듀오링고 연속 기록). */}
       <p className="cat4__head">출석체크</p>
       <div className="rn-stamps__head">
-        <p className="rn-streak">
-          <b className="num rn-streak__n">{streak}</b>
-          <span className="rn-streak__u">일째</span>
-        </p>
+        {/* 처음 온 사람에게 큰 '0 일째' 는 아무 뜻이 없다. 첫날은 첫 출석 안내로 바꾼다 */}
+        {streak > 0 ? (
+          <p className="rn-streak">
+            <b className="num rn-streak__n">{streak}</b>
+            <span className="rn-streak__u">일째</span>
+          </p>
+        ) : (
+          <p className="stc-first">{stamps.length ? '오늘부터 다시 1일째' : '오늘부터 1일째'}</p>
+        )}
         <span className="rn-stamps__run">이번 주 <b className="num">{weekOn}</b>/7</span>
       </div>
       <p className="rn-streak__sub">
@@ -53,10 +58,10 @@ export function StampCard({ stamps, streak, yesterdayDone = 0, id }: { stamps: s
       <p className="rn-gift">
         <span className="rn-gift__icon" aria-hidden><Art name="gift" size={22} /></span>
         {!gift
-          ? '이번 주 광고 없이 열리는 날은 다 받았어요.'
+          ? '이번 주 쪽지를 광고 없이 여는 날은 다 받았어요.'
           : left === 1 && !drawnToday
             ? '오늘 쪽지는 광고 없이 열려요.'
-            : `광고 없이 열리는 날까지 ${left}번 남았어요.`}
+            : `쪽지를 광고 없이 여는 날까지 ${left}번 남았어요.`}
       </p>
       {yesterdayDone > 0 ? <p className="rn-stamps__hint">어제는 할 일 {yesterdayDone}개를 했어요.</p> : null}
     </section>

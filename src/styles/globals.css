@@ -1618,19 +1618,6 @@ strong {
   color: var(--gray-700);
   font-weight: 500;}
 /* 쪽지 앞 광고 예고 — 회색 줄로 두면 지나친다. 옅은 바탕 한 칸으로 따로 세운다 */
-.pick-ad {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: var(--space-3) 0 var(--space-2);
-  padding: 10px 12px;
-  border-radius: var(--radius-md);
-  background: var(--gray-50);
-  font-size: 13px;
-  line-height: 19.5px;
-  font-weight: 600;
-  color: var(--gray-700);
-}
 .pick-basis b {
   font-weight: 700;
 }
@@ -2545,44 +2532,6 @@ strong {
 
 /* 내 일주 — 예순 가지 중 하나. 별명이 제일 크고, 그 밑에 두 줄 설명,
    그 밑에 잘 되는 자리와 발목 잡히는 데를 한 줄씩 */
-.dayp__nick {
-  margin: 2px 0 0;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  color: var(--brand-strong);
-  word-break: keep-all;
-}
-.dayp__line {
-  margin: 8px 0 0;
-  font-size: 15px;
-  line-height: 22.5px;
-  font-weight: 500;
-  color: var(--gray-800);
-  word-break: keep-all;
-}
-.dayp { list-style: none; margin: 14px 0 0; padding: 0; }
-.dayp__row {
-  display: grid;
-  grid-template-columns: 96px minmax(0, 1fr);
-  gap: 10px;
-  padding: 11px 0;
-  border-top: 1px solid var(--gray-100);
-}
-.dayp__k {
-  font-size: 14px;
-  line-height: 21px;
-  font-weight: 700;
-  padding-top: 2px;
-  color: var(--gray-600);
-}
-.dayp__row:first-child .dayp__k { color: var(--brand-strong); }
-.dayp__v {
-  min-width: 0;
-  margin: 0;
-  font-size: 15px;
-  line-height: 22.5px;
-  word-break: keep-all;
-}
 
 /* 이번 주 — 좋은 날과 조심할 날을 목록 밑에 한 줄씩 못 박는다 */
 
@@ -3245,9 +3194,7 @@ strong {
 
 /* 할 일이 담긴 곁말은 13 회색이면 안 읽힌다 */
 .match__hint { font-size: 13px; line-height: 19.5px; }
-.dayp__nick { font-size: 17px; line-height: 25.5px; }
 /* 일주 카드의 짝 칸 값은 설명이지 결론이 아니다 */
-.dayp__v { font-weight: 500; color: var(--gray-800); }
 /* 오늘 해보면 좋은 것 / 미뤄두면 좋은 것: 한 가지를 한 문단으로. 첫 문장만 굵게 */
 .tdc__act-v { margin: 0; font-size: 16px; line-height: 24px; font-weight: 700; color: var(--gray-900); word-break: keep-all; }
 .tdc__act-why { margin: 6px 0 0; font-size: 15px; line-height: 22.5px; font-weight: 500; color: var(--gray-700); word-break: keep-all; }
@@ -3633,3 +3580,16 @@ strong {
 .rn-fb__send { width: 100%; margin-top: 12px; }
 .rn-fb__done { margin: 0; font-size: 15px; line-height: 22.5px; font-weight: 500; color: var(--gray-700); text-align: center; word-break: keep-all; }
 .app__body .rn-fb__link { display: block; width: 100%; margin-top: 24px; }
+/* 탭을 누르면 붙어 있는 탭 줄이 카드 제목을 가렸다(점검 2026-11-18) */
+.app__body [id^="rn-sec-"] { scroll-margin-top: 60px; }
+
+/* 11-18 홈 바로가기 둘, 순위 한 카드, 첫 출석, 궁합 첫 화면 안내, 지우기 버튼 */
+.hm-qm2 { grid-template-columns: repeat(2, 1fr); }
+.hm-rank-rest { margin-top: 14px; }
+.stc-first { margin: 0; font-size: 20px; line-height: 29px; font-weight: 700; color: var(--gray-900); }
+.cmp-lead { margin: 4px 0 12px; text-align: center; font-size: 15px; line-height: 22.5px; font-weight: 600; color: var(--gray-700); word-break: keep-all; }
+.compat-lock__title .num { font-size: 22px; color: var(--brand-strong); }
+.cmp-del { width: auto; min-width: 44px; padding: 0 12px; font-weight: 600; color: var(--gray-600); }
+/* 쪽지 고르기: 쪽지가 화면을 채우면 아래 묶음의 margin-top:auto 가 0 이 되어
+   '자주 묻는 질문' 제목이 쪽지에 붙었다. 바닥으로 미는 건 그대로 두고 최소 간격만 준다 */
+.note-stage + .sec.faq { padding-top: var(--space-6); }

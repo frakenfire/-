@@ -208,7 +208,8 @@ export function clearAllData(): boolean {
     const doomed: string[] = [];
     for (let i = 0; i < window.localStorage.length; i++) {
       const k = window.localStorage.key(i);
-      if (k && k.startsWith('tomorrowNote')) doomed.push(k);
+      // '오늘의 답' 기록만 접두사가 다르다(ANSWER_LOG_KEY)
+      if (k && (k.startsWith('tomorrowNote') || k === 'todayAnswerLog')) doomed.push(k);
     }
     for (const k of doomed) window.localStorage.removeItem(k);
     return true;
@@ -306,14 +307,6 @@ export function saveBirth(b: StoredBirth): boolean {
   return safeSet(BIRTH_KEY, JSON.stringify(b));
 }
 
-export function clearBirth(): boolean {
-  try {
-    window.localStorage.removeItem(BIRTH_KEY);
-    return true;
-  } catch {
-    return false;
-  }
-}
 
 
 // ── 오늘 광고로 연 고민 ─────────────────────────────────────────────────────
@@ -366,51 +359,78 @@ export type TodayDraw = {
   summary?: { score: number; grade: string; persona: string | null; concern: string | null; total: number };
 };
 
-export function saveTodayDraw(d: TodayDraw): boolean {
-  return safeSet(TODAY_DRAW_KEY, JSON.stringify(d));
-}
+// 고민마다 따로 남긴다. 하나만 두면 광고로 다른 고민을 열 때 처음 본 고민이 덮여서,
+// 처음 고민으로 돌아가려면 광고를 또 봐야 했고 체크도 0개로 돌아갔다.
+// 모양: { date, last, by: { [고민 키 또는 '']: TodayDraw } }
+type DayDraws = { date: string; last: string; by: Record<string, TodayDraw> };
+const ck = (k: string | null | undefined) => k ?? '';
 
-/** 오늘 뽑은 쪽지. 날짜가 다르거나 모양이 깨졌으면 없는 것으로 본다 */
-export function loadTodayDraw(date: string): TodayDraw | null {
-  const raw = safeGet(TODAY_DRAW_KEY);
-  if (!raw) return null;
+function loadDayDraws(date: string): DayDraws | null {
   try {
-    const d = JSON.parse(raw) as TodayDraw;
-    return d && d.date === date && typeof d.noteId === 'string' ? d : null;
+    const v = JSON.parse(safeGet(TODAY_DRAW_KEY) ?? 'null') as (DayDraws & Partial<TodayDraw>) | null;
+    if (!v || v.date !== date) return null;
+    // 예전 저장본은 TodayDraw 하나였다
+    if (typeof v.noteId === 'string') return { date, last: ck(v.concernKey), by: { [ck(v.concernKey)]: v as TodayDraw } };
+    return v.by && typeof v.by === 'object' ? { date, last: typeof v.last === 'string' ? v.last : '', by: v.by } : null;
   } catch {
     return null;
   }
 }
 
+export function saveTodayDraw(d: TodayDraw): boolean {
+  const day = loadDayDraws(d.date);
+  const k = ck(d.concernKey);
+  return safeSet(TODAY_DRAW_KEY, JSON.stringify({ date: d.date, last: k, by: { ...day?.by, [k]: d } }));
+}
+
+/** 오늘 뽑은 쪽지. 고민을 안 주면 마지막으로 뽑은 것. 날짜가 다르거나 모양이 깨졌으면 없는 것으로 본다 */
+export function loadTodayDraw(date: string, concernKey?: string | null): TodayDraw | null {
+  const day = loadDayDraws(date);
+  const d = day?.by[concernKey === undefined ? day.last : ck(concernKey)];
+  return d && typeof d.noteId === 'string' ? d : null;
+}
+
+/** 오늘 이미 뽑아 본 고민들. 다시 보는 데 광고를 또 붙이지 않는다 */
+export function drawnConcerns(date: string): string[] {
+  return Object.keys(loadDayDraws(date)?.by ?? {}).filter(Boolean);
+}
+
 // ── 오늘 할 일 체크 (리뉴얼 2026-10-19) ──
 // 결과 화면 '오늘 해보면 좋은 것' 을 눌러 체크한다. 처음 화면이 '5개 중 2개 했어요' 를 보여줘
 // 다시 들어올 이유가 된다. 그날 하루만 남긴다.
+// 체크도 고민마다 따로 둔다. 모양: { date, last, by: { [고민 키 또는 '']: number[] } }
 const CHECKS_KEY = 'tomorrowNoteChecks';
-export type TodayChecks = { date: string; done: number[]; total: number };
+export type TodayChecks = { date: string; done: number[]; total: number; concern?: string | null };
+type DayChecks = { date: string; last: string; by: Record<string, number[]> };
 
-export function loadTodayChecks(date: string): TodayChecks {
-  const raw = safeGet(CHECKS_KEY);
+function loadDayChecks(date: string): DayChecks | null {
   try {
-    const c = raw ? (JSON.parse(raw) as TodayChecks) : null;
-    if (c && c.date === date && Array.isArray(c.done)) return c;
+    const v = JSON.parse(safeGet(CHECKS_KEY) ?? 'null') as (DayChecks & { done?: unknown }) | null;
+    if (!v || v.date !== date) return null;
+    if (Array.isArray(v.done)) return { date, last: '', by: { '': v.done as number[] } }; // 예전 저장본
+    return v.by && typeof v.by === 'object' ? { date, last: typeof v.last === 'string' ? v.last : '', by: v.by } : null;
   } catch {
-    /* 깨진 값은 버린다 */
+    return null; // 깨진 값은 버린다
   }
-  return { date, done: [], total: 0 };
 }
 
-/** 마지막으로 남은 체크가 그 날짜 것이면 한 개수, 아니면 0 */
+/** 그 고민의 오늘 체크. 고민을 안 주면 마지막으로 체크를 남긴 고민 */
+export function loadTodayChecks(date: string, concernKey?: string | null): TodayChecks {
+  const day = loadDayChecks(date);
+  const k = concernKey === undefined ? (day?.last ?? '') : ck(concernKey);
+  const done = day?.by[k];
+  return { date, done: Array.isArray(done) ? done : [], total: 5, concern: k || null };
+}
+
+/** 그 날짜에 마지막으로 체크를 남긴 고민의 체크 개수, 없으면 0 */
 export function checksOn(date: string): number {
-  try {
-    const c = JSON.parse(safeGet(CHECKS_KEY) ?? 'null') as TodayChecks | null;
-    return c && c.date === date && Array.isArray(c.done) ? c.done.length : 0;
-  } catch {
-    return 0;
-  }
+  return loadTodayChecks(date).done.length;
 }
 
 export function saveTodayChecks(c: TodayChecks): boolean {
-  return safeSet(CHECKS_KEY, JSON.stringify(c));
+  const day = loadDayChecks(c.date);
+  const k = ck(c.concern);
+  return safeSet(CHECKS_KEY, JSON.stringify({ date: c.date, last: k, by: { ...day?.by, [k]: c.done } }));
 }
 
 // ── 7일 도장 ──

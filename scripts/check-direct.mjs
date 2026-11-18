@@ -19,6 +19,8 @@ const files = [
   'scoreWhyCopy.ts', 'concernReadings.ts', 'tenGodDay.ts', 'resultTemplates.ts', '../lib/sinsal.ts',
   // 내 사주 한눈에 카드의 일주 이름표·성격(10-28 다시 씀)
   'dayPillar.ts',
+  // 홈 한마디와 띠 한 줄, 궁합 문구(11-18 다시 씀)
+  '../lib/dayVibe.ts', '../lib/saju.ts', '../lib/compat.ts', 'copy.ts', 'concerns.ts',
 ].filter((f) => f.endsWith('.ts') && !f.endsWith('.test.ts'));
 
 const HEDGE = /수 있어요|기 쉬워요|기 쉬운|편이에요|편이 나아요|기미가|것 같아요|지도 몰라요|ㄹ지도|싶어지기/g;

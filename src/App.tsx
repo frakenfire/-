@@ -24,7 +24,7 @@ import {
   markVisit,
   updateStreak,
   peekStreak, loadSkipBirth } from './lib/storage.ts';
-import { clearAllData, saveTodayDraw, loadTodayDraw, type TodayDraw, loadTodayChecks, saveTodayChecks, checksOn, loadStamps, addStamp, weekCount, stampBonusUsed, spendStampBonus } from './lib/storage.ts';
+import { clearAllData, saveTodayDraw, loadTodayDraw, drawnConcerns, type TodayDraw, loadTodayChecks, saveTodayChecks, checksOn, loadStamps, addStamp, weekCount, stampBonusUsed, spendStampBonus } from './lib/storage.ts';
 import { personaOf, BAND_LABEL } from './data/todayPersona.ts';
 import { GRADE_KO } from './lib/luck.ts';
 import { getTrustedDateKey, subscribeSafeArea, subscribeBackEvent, closeAppView, logEvent, reportError, askReview, canAskNotification, askNotificationAgreement } from './lib/toss.ts';
@@ -32,7 +32,7 @@ import { findZodiac } from './data/zodiac.ts';
 import type { Zodiac, ZodiacId } from './data/zodiac.ts';
 import { findStarSign } from './data/starSign.ts';
 import type { StarSign, StarSignId } from './data/starSign.ts';
-import { loadMyZodiac, saveMyZodiac, loadMyStarSign, saveMyStarSign, hasAskedReview, markReviewAsked, loadBirth, saveBirth, clearBirth, loadUnlockedConcerns, addUnlockedConcern, hasAskedNoti, markNotiAsked,
+import { loadMyZodiac, saveMyZodiac, loadMyStarSign, saveMyStarSign, hasAskedReview, markReviewAsked, loadBirth, saveBirth, loadUnlockedConcerns, addUnlockedConcern, hasAskedNoti, markNotiAsked,
   type StoredBirth } from './lib/storage.ts';
 
 import { HomeScreen } from './screens/HomeScreen.tsx';
@@ -166,7 +166,8 @@ export default function App() {
   const noteAdNext = shouldShowNoteAd(1, paidAtEntry.current || stampBonusDue());
   function toggleCheck(i: number) {
     const done = checks.done.includes(i) ? checks.done.filter((x) => x !== i) : [...checks.done, i];
-    const next = { ...checks, date: dateKey, done };
+    // 체크는 지금 보고 있는 고민 몫으로 남긴다
+    const next = { ...checks, date: dateKey, done, concern: concernKey };
     saveTodayChecks(next);
     setChecks(next);
     // 세 번째로 체크한 순간이 이 앱이 쓸모 있었던 순간이다. 리뷰는 그때 한 번만 묻는다.
@@ -417,13 +418,13 @@ export default function App() {
         const d: TodayDraw = {
           date: dateKey, noteId: picked.id, fortuneType, mood, concernKey, option: concernOption,
           summary: deep && concernKey
-            ? { score: deep.read.score.total, grade: BAND_LABEL[deep.read.todayAsk.band], persona: personaOf(concernKey, deep.read.todayGroup), concern: findConcern(concernKey).label, total: 5 }
+            ? { score: deep.read.score.parts.find((p) => p.k === '오늘')?.score ?? deep.read.score.total, grade: BAND_LABEL[deep.read.todayAsk.band], persona: personaOf(concernKey, deep.read.todayGroup), concern: findConcern(concernKey).label, total: 5 }
             : { score: generated.luck.total, grade: GRADE_KO[generated.luck.grade] ?? generated.luck.grade, persona: null, concern: null, total: 5 },
         };
         saveTodayDraw(d);
         setTodayDraw(d);
         setStamps(addStamp(dateKey));
-        const fresh = { date: dateKey, done: [], total: 5 };
+        const fresh = { date: dateKey, done: [], total: 5, concern: concernKey };
         saveTodayChecks(fresh);
         setChecks(fresh);
       }
@@ -462,7 +463,7 @@ export default function App() {
     const r = await shareBriefing({
       title: result.title,
       topic: deep && concernKey ? findConcern(concernKey).label : undefined,
-      score: deep ? deep.read.score.total : result.luck.total,
+      score: deep ? (deep.read.score.parts.find((p) => p.k === '오늘')?.score ?? deep.read.score.total) : result.luck.total, // 결과 맨 위 큰 숫자(오늘 점수)와 같게
       // 고민을 골랐으면 '오늘의 답' 을 보낸다. 받은 사람이 같은 물음의 자기 답을 보러 들어오게.
       headline: deep && concernKey
         ? (({ q, ...p }) => `${q} ${p[deep.read.todayAsk.band].label}`)(todayAnswerOf(concernKey, deep.read.optionKey))
@@ -487,7 +488,7 @@ export default function App() {
   async function handleShareWeek(text: string) {
     const r = await shareMessage(text);
     logEvent('share_week', { outcome: r });
-    if (r === 'shared') flash('이번 주 운세를 공유했어요');
+    if (r === 'shared') flash('띠별 순위를 보냈어요');
     else if (r === 'copied') flash('공유 문구를 복사했어요!');
     else if (r === 'failed') flash('공유하지 못했어요. 다시 눌러 주세요');
   }
@@ -530,7 +531,7 @@ export default function App() {
     const 성별 = birth.gender === 'male' ? '남자' : birth.gender === 'female' ? '여자' : null;
     return [birth.name, `${Number(y)}년 ${Number(m)}월 ${Number(d)}일`, 성별]
       .filter(Boolean)
-      .join(' · ');
+      .join(', ');
   }, [birth?.date, birth?.name, birth?.gender]);
 
   const deep = useMemo(() => {
@@ -564,8 +565,8 @@ export default function App() {
   // 뽑기 시작 — 이름·성별을 받고, 고민과 보고 싶은 부분을 물은 뒤에 쪽지를 고른다.
   // 기분은 묻지 않는다. 보통 기분이 기본이다.
   // 오늘 이미 연 쪽지를 광고 없이 다시 연다. 결과는 같은 입력이면 같게 계산된다.
-  function reopenToday() {
-    const d = loadTodayDraw(dateKey);
+  function reopenToday(concern?: string | null) {
+    const d = loadTodayDraw(dateKey, concern);
     const n = d ? NOTES.find((x) => x.id === d.noteId) : undefined;
     if (!d || !n) return;
     const ft = d.fortuneType as FortuneType;
@@ -575,6 +576,7 @@ export default function App() {
     setNote(n);
     setConcernKey(d.concernKey as ConcernKey | null);
     setConcernOption(d.option);
+    setChecks(loadTodayChecks(dateKey, d.concernKey));
     setResult(generateFortune({ fortuneType: ft, note: n, mood: md, dateKey, zodiac: zodiac?.id ?? null, star: starSign?.id ?? null, birth: birthInput }));
     logEvent('result_reopened', { fortuneType: ft });
     setScreen('result');
@@ -596,14 +598,24 @@ export default function App() {
   }
 
   function handleSaveBirth(b: StoredBirth) {
+    if (newPerson) {
+      // 다른 사람으로 바꿨다. 앞 사람의 별자리·결과를 들고 있지 않는다(띠는 사주에서 다시 세운다)
+      setStarSign(null);
+      setResult(null);
+      setNewPerson(false);
+    }
     setBirth(b);
     // 저장이 막혀도 아무 말 안 한다. 쓰는 사람이 할 수 있는 게 없는 안내라
     // 화면만 시끄러워진다. 이번 뽑기는 그대로 되고, birth 는 화면 상태로
     // 들고 있으므로 앱을 켜둔 동안에는 다시 안 묻는다.
     saveBirth(b);
     logEvent('birth_saved', { hasTime: b.time !== null, viaFlow: birthFromFlow });
+    // 고치러만 들어왔으면 고민 고르기로 끌고 가지 않는다. 저장하고 처음 화면으로.
     if (birthNext === 'concern' || birthFromFlow) startDraw();
-    else startDraw();
+    else {
+      flash('정보를 바꿨어요');
+      goHome();
+    }
     setBirthFromFlow(false);
     setBirthNext('saju');
   }
@@ -623,26 +635,29 @@ export default function App() {
   // '또 볼 게 있나' 로 읽히고, 이 앱의 결과 화면은 이미 그 사람의 사주다.
   function handleDeleteBirth() {
     const ok = clearAllData();
-    clearBirth();
     setBirth(null);
     setZodiac(null);
     setStarSign(null);
     setResult(null);
     setStreak(0);
+    // 지운 것들이 화면에 남아 있지 않게 오늘 상태도 비운다
+    setStamps([]);
+    setTodayDraw(null);
+    setChecks(loadTodayChecks(dateKey));
+    setUnlockedConcerns([]);
+    setNotiAsked(false);
     setSkipBirth(false);
     logEvent('birth_deleted', {});
     flash(ok ? '내 정보를 모두 지웠어요' : '정보를 지우지 못했어요. 다시 눌러 주세요');
     setScreen('home');
   }
 
-  // 다른 사람 것을 볼 때. 넣어둔 이름·생년월일만 비우고 바로 넣는 화면으로 간다.
-  // '지우기' 는 고치기 화면 맨 밑에 있어 못 찾았고, 연속 기록까지 다 지웠다(실기기 지적).
+  // 다른 사람 것을 볼 때. 빈 칸으로 넣는 화면을 연다. 넣어둔 정보는 지우지 않는다.
+  // 예전엔 먼저 지우고 열어서, 뒤로 나가면 내 정보가 사라져 있었다.
+  // 새 사람을 실제로 저장할 때만 덮어쓴다(handleSaveBirth).
+  const [newPerson, setNewPerson] = useState(false);
   function handleNewPerson() {
-    clearBirth();
-    setBirth(null);
-    setZodiac(null);
-    setStarSign(null);
-    setResult(null);
+    setNewPerson(true);
     logEvent('birth_new_person', {});
     setBirthNext('concern');
     setScreen('birth');
@@ -665,6 +680,11 @@ export default function App() {
   }
 
   function openConcern(key: ConcernKey) {
+    // 오늘 이미 뽑아 본 고민이면 그 결과를 그대로 다시 연다. 체크도 그대로다.
+    if (loadTodayDraw(dateKey, key)) {
+      reopenToday(key);
+      return;
+    }
     setConcernKey(key);
     setConcernOption(null);
     setScreen('concernAsk');
@@ -673,12 +693,14 @@ export default function App() {
   // 알림 동의. 콘솔 템플릿이 없으면 애초에 줄이 안 나오므로 여기까지 안 온다.
   // 한 번 물으면 다시 묻지 않는다 - 거절한 사람에게 또 묻는 건 그 자체로 이탈이다.
   async function handleAskNoti() {
-    markNotiAsked();
     setNotiAsked(true);
     const r = await askNotificationAgreement();
     logEvent('noti_asked', { result: r });
-    if (r === 'newAgreement' || r === 'alreadyAgreed') flash('내일 오전 10시에 알려드릴게요');
+    // 여기서 못 쓰는 거면 물어본 걸로 치지 않는다. 다음에 되는 곳에서 다시 물을 수 있게.
+    if (r !== 'unsupported') markNotiAsked();
+    if (r === 'newAgreement' || r === 'alreadyAgreed') flash('매일 오전 10시에 새 쪽지가 열리면 알림을 보내요');
     else if (r === 'agreementRejected') flash('알림은 언제든 다시 켤 수 있어요');
+    else flash('여기서는 알림을 켤 수 없어요');
   }
 
   async function handleCompatAdUnlock(): Promise<boolean> {
@@ -692,8 +714,8 @@ export default function App() {
         <HomeScreen
           onShareRanking={handleShareWeek}
           todayNoteName={todayDraw ? NOTES.find((x) => x.id === todayDraw.noteId)?.name ?? null : null}
-          onReopen={reopenToday}
-          today={todayDraw?.summary ? { ...todayDraw.summary, done: checks.done.length } : null}
+          onReopen={() => reopenToday()}
+          today={todayDraw?.summary ? { ...todayDraw.summary, done: loadTodayChecks(dateKey, todayDraw.concernKey).done.length } : null}
           stamps={stamps}
           yesterdayDone={checksOn(yesterdayKey)}
           onCompat={() => setScreen('compat')}
@@ -716,11 +738,13 @@ export default function App() {
               setAskWho(true);
               return;
             }
+            setNewPerson(false);
             setBirthNext('concern');
             setScreen('birth');
           }}
           savedBirth={birthReady ? birthSummary : null}
           onEditBirth={() => {
+            setNewPerson(false);
             setBirthNext('saju');
             setScreen('birth');
           }}
@@ -730,7 +754,7 @@ export default function App() {
       {screen === 'home' && askWho && birth ? (
         <WhoSheet
           name={birth.name ?? '저장된'}
-          detail={(birthSummary ?? '').replace(`${birth.name} · `, '')}
+          detail={(birthSummary ?? '').replace(`${birth.name}, `, '')}
           onUseSaved={() => {
             setAskWho(false);
             startDraw();
@@ -772,7 +796,7 @@ export default function App() {
           deep={concernKey && deep ? { concernKey, read: deep.read, timing: deep.timing } : null}
           zodiac={zodiac}
           chartScores={chartScores}
-          unlockedConcerns={unlockedConcerns}
+          unlockedConcerns={[...new Set([...unlockedConcerns, ...drawnConcerns(dateKey)])]}
           onUnlockConcern={handleUnlockConcern}
           onOpenConcern={openConcern}
           onAskNoti={canAskNotification() && !notiAsked ? handleAskNoti : undefined}
@@ -789,13 +813,16 @@ export default function App() {
 
       {screen === 'birth' && (
         <BirthScreen
-          initial={birth}
+          initial={newPerson ? null : birth}
           spin={spin}
           inFlow={birthFromFlow || birthNext === 'concern'}
-          ctaLabel={birthNext === 'concern' || birthFromFlow ? '다음' : undefined}
+          ctaLabel={birthNext === 'concern' || birthFromFlow ? '다음' : '저장'}
           onSave={handleSaveBirth}
-          onClear={birth ? handleDeleteBirth : undefined}
-          onBack={() => goBack()}
+          onClear={birth && !newPerson ? handleDeleteBirth : undefined}
+          onBack={() => {
+            setNewPerson(false);
+            goBack();
+          }}
         />
       )}
 

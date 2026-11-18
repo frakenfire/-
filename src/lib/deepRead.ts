@@ -284,25 +284,26 @@ const ILGAN_GLOSS = ['큰 나무', '풀과 꽃', '태양', '촛불', '큰 산', 
 // 십신 무리 이름과, 없을 때('무인성')와 많을 때 오늘 바로 쓰는 한 줄
 const GROUP_NAME: Record<GodGroup, string> = { self: '비겁', output: '식상', wealth: '재성', authority: '관성', support: '인성' };
 const GROUP_READ: Record<GodGroup, { none: string; many: string }> = {
+  // 첫 문장이 이름의 뜻을 푼다(무인성만 보고는 무슨 말인지 모른다, 점검 2026-11-18).
   self: {
-    none: '남에게 맞추느라 내 것을 잘 못 챙겨요. 원하는 건 먼저 말해야 들어와요.',
-    many: '내가 하던 대로 하려는 고집이 세요. 같이 하는 일은 누가 뭘 맡을지부터 나누면 안 부딪혀요.',
+    none: '나와 같은 편이 돼 주는 글자(비겁)가 없어요. 남에게 맞추느라 내 것을 잘 못 챙기니, 원하는 건 먼저 말하세요.',
+    many: '나와 같은 편이 돼 주는 글자(비겁)가 많아요. 하던 대로 하려는 고집이 세니, 같이 하는 일은 누가 뭘 맡을지부터 나누세요.',
   },
   output: {
-    none: '생각은 많은데 말과 행동으로 잘 안 꺼내요. 떠오른 건 그날 바로 적거나 말하세요.',
-    many: '말과 아이디어가 넘쳐요. 한 번 뱉은 말은 남으니 중요한 말은 하루 두고 하세요.',
+    none: '말과 표현을 맡는 글자(식상)가 없어요. 생각은 많은데 잘 안 꺼내니, 떠오른 건 그날 바로 적거나 말하세요.',
+    many: '말과 표현을 맡는 글자(식상)가 많아요. 말과 아이디어가 넘치니, 중요한 말은 하루 두고 하세요.',
   },
   wealth: {
-    none: '돈 계산보다 사람과 마음을 먼저 봐요. 통장은 자동이체로 정해 두면 새지 않아요.',
-    many: '돈과 실속에 밝아요. 일을 여러 개 벌이면 몸이 먼저 지치니 하나씩 끝내세요.',
+    none: '돈과 실속을 맡는 글자(재성)가 없어요. 돈 계산보다 사람을 먼저 보니, 통장은 자동이체로 정해 두세요.',
+    many: '돈과 실속을 맡는 글자(재성)가 많아요. 일을 여러 개 벌이면 몸이 먼저 지치니 하나씩 끝내세요.',
   },
   authority: {
-    none: '누가 정해 준 틀을 답답해해요. 마감과 약속은 내가 먼저 정해 둬야 지켜져요.',
-    many: '책임감이 강해서 남의 기대에 맞추다 지쳐요. 거절할 일은 그날 거절하세요.',
+    none: '책임과 규칙을 맡는 글자(관성)가 없어요. 남이 정한 틀을 답답해하니, 마감과 약속은 내가 먼저 정하세요.',
+    many: '책임과 규칙을 맡는 글자(관성)가 많아요. 남의 기대에 맞추다 지치니, 거절할 일은 그날 거절하세요.',
   },
   support: {
-    none: '기대기보다 혼자 해결하는 게 익숙해요. 막히면 혼자 버티지 말고 바로 물어보세요.',
-    many: '생각과 걱정이 많아 시작이 늦어요. 다 알아보기 전에 작게 먼저 해 보세요.',
+    none: '나를 받쳐 주는 도움과 배움의 글자(인성)가 없어요. 도움을 청하는 게 서툴러서, 막히면 물어볼 사람 한 명을 정해 두세요.',
+    many: '나를 받쳐 주는 도움과 배움의 글자(인성)가 많아요. 생각과 걱정이 많아 시작이 늦으니, 다 알아보기 전에 작게 먼저 해 보세요.',
   },
 };
 // 일주 하나로 정해지는 살. 백호는 갑진 을미 병술 정축 무진 임술 계축, 괴강은 경진 경술 임진 임술 무술(조견표).
@@ -596,7 +597,7 @@ export function buildDeepRead(
       : '태어난 계절이 나를 직접 돕지는 않아요. 그래서 무엇을 하느냐만큼 이사나 계약 날짜를 언제로 잡느냐도 중요하게 봐요.',
     todayEl: ELEMENT_KO[STEMS[todayPillar.stem].el],
     usefulEl: ELEMENT_KO[prof.usefulElement],
-    useful: `내 사주를 고르게 맞춰 주는 요소는 ${ELEMENT_KO[prof.usefulElement]}예요. ${withJosa(ELEMENT_KO[prof.usefulElement], '이가')} 들어오는 해와 달에는 막혔던 일이 풀려요.`,
+    useful: `내 사주를 고르게 맞춰 주는 요소는 ${ELEMENT_KO[prof.usefulElement]}${withJosa(ELEMENT_KO[prof.usefulElement], '이가').endsWith('이') ? '이에요' : '예요'}. ${withJosa(ELEMENT_KO[prof.usefulElement], '이가')} 들어오는 해와 달에는 막혔던 일이 풀려요.`,
     focus,
     sinsal: stars,
     ilgan: { name: STEMS[pillars.dayStem].kor + ELEMENT_SHORT[myEl], gloss: ILGAN_GLOSS[pillars.dayStem] },
@@ -689,11 +690,11 @@ export function buildDeepRead(
   );
   const nextDay =
     tomorrowGod === todayGod && tomorrowRels.length === meetRows.length
-      ? '내일도 오늘과 비슷한 하루예요. 내일 쪽지에서 오늘과 무엇이 달라지는지 알려드릴게요.'
+      ? '내일도 오늘과 비슷하게 흘러가요.'
       : tomorrowGod === todayGod
-        ? `내일은 오늘과 비슷하지만 다른 일도 생기는 날이에요. 내일 쪽지에서 무엇이 달라지는지 알려드릴게요.`
+        ? '내일은 오늘과 비슷하지만 다른 일이 하나 끼어들어요.'
         : GOD_GROUP_OF[tomorrowGod] === GOD_GROUP_OF[todayGod]
-          ? `${CONCERN_TODAY[concernKey][GOD_GROUP_OF[tomorrowGod]].head.replace(/^오늘은/, '내일도')} 내일 쪽지에서 오늘과 무엇이 달라지는지 알려드릴게요.`
+          ? CONCERN_TODAY[concernKey][GOD_GROUP_OF[tomorrowGod]].head.replace(/^오늘은/, '내일도')
           : `${CONCERN_TODAY[concernKey][GOD_GROUP_OF[tomorrowGod]].head.replace(/^오늘은/, '내일은')}`;
 
   const todayStep = unseongOf(pillars.dayStem, todayPillar.branch);

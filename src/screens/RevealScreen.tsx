@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { AppLayout } from '../components/AppLayout.tsx';
 import { Art } from '../components/Art.tsx';
+import { AdBadge } from '../components/AdNotice.tsx';
 import type { FortuneType } from '../types/fortune.ts';
 
 // 몽글몽글 로딩 연출 — 쪽지 요정이 결과를 "준비하는" 과정을 보여준다.
@@ -32,11 +33,12 @@ type Props = {
 };
 
 export function RevealScreen({ fortuneType, special, adNext = false }: Props) {
-  // 광고가 이어지면 마지막 멘트가 그 예고다. App 은 이 멘트가 보일 만큼 기다렸다 광고를 띄운다.
+  // 광고 예고는 아래 한 줄이 처음부터 맡는다. 단계 멘트와 쪽지 고르기 화면에도
+  // 같은 말을 넣었더니 한 흐름에서 세 번 읽혔다(11-18). 예고는 여기 한 곳이다.
   const steps = [
     ...COMMON_STEPS,
     TYPE_STEP[fortuneType],
-    adNext ? '광고 뒤에 결과가 열려요' : special ? SPECIAL_STEP : LAST_STEP,
+    special ? SPECIAL_STEP : LAST_STEP,
   ];
   const [idx, setIdx] = useState(0);
 
@@ -68,7 +70,11 @@ export function RevealScreen({ fortuneType, special, adNext = false }: Props) {
             />
           ))}
         </div>
-        {adNext ? <p className="note-fan__hint">결과 전에 짧은 광고가 하나 나와요</p> : null}
+        {adNext ? (
+          <p className="note-fan__hint">
+            <AdBadge label="광고" /> 결과 전에 짧은 광고가 하나 나와요
+          </p>
+        ) : null}
       </div>
     </AppLayout>
   );

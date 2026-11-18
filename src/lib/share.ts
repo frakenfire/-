@@ -61,7 +61,7 @@ async function appendTossLink(text: string, path: string): Promise<string> {
     if (getTossShareLink && (getTossShareLink as { isSupported?: () => boolean }).isSupported?.() !== false) {
       const deepPath = `intoss://${INTOSS_APP_SLUG}${path === '/' ? '' : path}`;
       const link = await getTossShareLink(deepPath);
-      if (link) return `${text}\n\n ${link}`;
+      if (link) return `${text}\n\n${link}`;
     }
   } catch {
     /* 딥링크 실패 시 링크 없이 공유 */
@@ -151,27 +151,29 @@ export async function shareBriefing(b: ShareBriefing, path = '/'): Promise<Share
 //  띠 서열 공유 문구 
 // 단톡방에 던져지는 앱의 얼굴. 순위마다 기운 한 단어를 붙여 '내용'이 있게 하고,
 // 받은 사람이 자기 순위를 확인하러 들어오게 훅으로 닫는다. (링크는 shareMessage 가 붙임)
-export type RankingShareRow = { label: string; emoji: string; toneWord: string };
+// emoji 는 이모지를 걷어낸 뒤로 글에 쓰지 않는다. 예전 호출부가 넘겨도 되게 칸만 남긴다.
+export type RankingShareRow = { label: string; emoji?: string; toneWord: string };
 
 export function buildRankingShareText(args: {
   dateLabel: string;
   top3: RankingShareRow[];
   last: RankingShareRow;
-  me?: { label: string; emoji: string; rank: number; gloss: string } | null;
+  me?: { label: string; emoji?: string; rank: number; gloss: string } | null;
 }): string {
-  // 메달 이모지 대신 숫자 — 토스는 이모지를 나란히 붙이지 않고, 순위는 숫자가 더 정확하다.
+  // 메달 이모지 대신 숫자. 순위는 숫자가 더 정확하다.
+  // 단톡방에 그대로 붙는 글이라 해요체로 쓰고, 가운뎃점 대신 쉼표로 나눈다.
   const lines = [
-    `오늘의 띠 서열 · ${args.dateLabel}`,
+    `${args.dateLabel} 띠 서열`,
     ``,
-    ...args.top3.map((r, i) => `${i + 1}위 ${r.emoji}${r.label} · ${r.toneWord}`),
-    `12위 ${args.last.emoji}${args.last.label} · ${args.last.toneWord}`,
+    ...args.top3.map((r, i) => `${i + 1}위 ${r.label}, ${r.toneWord}`),
+    `12위 ${args.last.label}, ${args.last.toneWord}`,
     ``,
   ];
   if (args.me) {
-    lines.push(`나(${args.me.emoji}${args.me.label})는 오늘 ${args.me.rank}위, ${args.me.gloss}`);
-    lines.push(`네 띠는 몇 위게? 3초면 나와`);
+    lines.push(`나(${args.me.label})는 오늘 ${args.me.rank}위, ${args.me.gloss}`);
+    lines.push(`여러분 띠는 몇 위게요? 열면 바로 보여요`);
   } else {
-    lines.push(`네 띠는 몇 위인지 3초면 나와`);
+    lines.push(`여러분 띠는 몇 위인지 열면 바로 보여요`);
   }
   return lines.join('\n');
 }

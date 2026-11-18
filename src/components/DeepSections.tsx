@@ -80,7 +80,7 @@ export function DeepSections({ concernKey, read, userName, compact = false }: Pr
         </ul>
         <Sentences
           className="mflow__foot"
-          text={`다섯 자리 점수에 오른쪽 비율을 곱해 더하면 ${read.score.total}점이에요. 정해진 계산이라 같은 날에는 몇 번을 봐도 같은 숫자가 나와요.`}
+          text={`다섯 자리 점수에 오른쪽 비율을 곱해 더하면 ${read.score.total}점이에요.`}
         />
       </div>
 
@@ -95,30 +95,9 @@ export function DeepSections({ concernKey, read, userName, compact = false }: Pr
             </li>
           ))}
         </ul>
-        <Sentences className="mflow__foot" text="이 다섯 줄은 타고난 사주에서만 나와요. 해가 바뀌어도 내용은 그대로예요." />
       </div>
 
-      {read.chart.dayPillar ? (
-        <div className="sec-card">
-          <p className="cat4__head">{read.chart.dayPillar.name}</p>
-          <p className="dayp__nick">{read.chart.dayPillar.nick}</p>
-          <Sentences className="dayp__line" text={read.chart.dayPillar.line} />
-          <ul className="dayp">
-            <li className="dayp__row">
-              <span className="dayp__k">잘 풀리는 부분</span>
-              <Sentences className="dayp__v" text={read.chart.dayPillar.strong} />
-            </li>
-            <li className="dayp__row">
-              <span className="dayp__k">어려움을 겪기 쉬운 부분</span>
-              <Sentences className="dayp__v" text={read.chart.dayPillar.watch} />
-            </li>
-          </ul>
-          <Sentences
-            className="mflow__foot"
-            text="일주는 태어난 날의 두 글자예요. 예순 가지 중 하나라, 해가 바뀌어도 안 바뀌어요."
-          />
-        </div>
-      ) : null}
+      {/* 일주 카드는 결과 화면 '내 사주 한눈에' 로 옮겼다(같은 말이 두 번 나왔다, 점검 2026-11-18) */}
 
       {/* 명식을 그대로 펼친다. 근거를 안 보여주면 '아무 말이나 하는 앱' 이 된다. */}
       <div className="sec-card">
@@ -158,10 +137,6 @@ export function DeepSections({ concernKey, read, userName, compact = false }: Pr
             <span className="read6__k">태어난 계절</span>
             <Sentences className="read6__v" text={read.chart.season} />
           </li>
-          <li className="read6__row">
-            <span className="read6__k">보완하면 좋은 부분</span>
-            <Sentences className="read6__v" text={read.chart.useful} />
-          </li>
         </ul>
 
         <p className="cat4__head cat4__head--sub">다섯 요소가 차지하는 비율</p>
@@ -176,22 +151,6 @@ export function DeepSections({ concernKey, read, userName, compact = false }: Pr
         </ul>
         <Sentences className="mflow__foot" text="별표가 붙은 줄이 나를 나타내는 요소예요. 태어난 글자 안에 숨어 있는 글자까지 함께 셌어요." />
 
-        {read.chart.sinsal.length > 0 ? (
-          <>
-            <p className="cat4__head cat4__head--sub">타고난 특징</p>
-            <ul className="read6 read6--tight">
-              {read.chart.sinsal.map((x) => (
-                <li key={x.k} className="read6__row">
-                  <span className="read6__k">
-                    {x.k}
-                    <i className="read6__at">{x.at}</i>
-                  </span>
-                  <Sentences className="read6__v" text={x.v} />
-                </li>
-              ))}
-            </ul>
-          </>
-        ) : null}
         <Sentences className="mflow__foot" text={read.chart.gongmang} />
 
         {read.name ? (
@@ -233,7 +192,6 @@ export function DeepSections({ concernKey, read, userName, compact = false }: Pr
           ))}
         </ul>
         {read.todayMeet.quiet ? <Sentences className="qa qa--sub" text={read.todayMeet.quiet} /> : null}
-        <Sentences className="mflow__foot" text={read.refresh} />
       </div>
       </Chapter>
     </>

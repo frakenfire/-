@@ -7,6 +7,7 @@ import { solarToLunar, lunarToSolar, leapMonthOf, lunarMonthLength } from '../li
 import { BIRTH_PLACES, DEFAULT_PLACE_ID, findPlace } from '../data/birthPlace.ts';
 import type { StoredBirth } from '../lib/storage.ts';
 import { Sentences } from '../components/Sentences.tsx';
+import { todayKey } from '../lib/dateSeed.ts';
 
 type Props = {
   initial: StoredBirth | null;
@@ -33,6 +34,7 @@ function daysIn(year: number, month: number): number {
   return new Date(Date.UTC(year, month, 0)).getUTCDate();
 }
 const pad = (n: number) => String(n).padStart(2, '0');
+const KOREAN_NAME = /^[가-힣]{1,10}$/;
 
 // 생년월일시를 받는다.
 //
@@ -62,8 +64,20 @@ export function BirthScreen({ initial, onSave, onClear, onBack, inFlow = false, 
   const [confirmClear, setConfirmClear] = useState(false);
   const [nameWarn, setNameWarn] = useState(false);
   const [genderWarn, setGenderWarn] = useState(false);
+  // 처음 보이는 1995년 1월 1일, 오후 12시는 고른 값이 아니다. 손대지 않았으면 저장하지 않는다.
+  const [dateTouched, setDateTouched] = useState(!!initial);
+  const [timeTouched, setTimeTouched] = useState(!!initial);
+  const [dateWarn, setDateWarn] = useState(false);
+  const [timeWarn, setTimeWarn] = useState(false);
   const nameRef = useRef<HTMLInputElement>(null);
   const genderRef = useRef<HTMLDivElement>(null);
+  const dateRef = useRef<HTMLDivElement>(null);
+  const timeRef = useRef<HTMLDivElement>(null);
+  const pickDate = (set: (v: number) => void) => (v: number) => {
+    set(v);
+    setDateTouched(true);
+    setDateWarn(false);
+  };
 
   // 안 채운 칸을 알려주는 방식.
   //
@@ -127,6 +141,8 @@ export function BirthScreen({ initial, onSave, onClear, onBack, inFlow = false, 
   function setFrom12(pm: number, h12: number) {
     const h = (h12 % 12) + pm * 12;
     setHour24(h);
+    setTimeTouched(true);
+    setTimeWarn(false);
   }
 
   const dateStr = solar
@@ -158,6 +174,38 @@ export function BirthScreen({ initial, onSave, onClear, onBack, inFlow = false, 
   );
 
   const notice = useMemo(() => (input ? boundaryNotice(input) : null), [input]);
+  // 오늘 뒤의 날짜는 태어난 날이 될 수 없다
+  const future = dateStr > todayKey();
+
+  // 아래 버튼과 이름 칸 Enter 가 같이 쓴다.
+  // 버튼을 잠그지는 않는다. 안 눌리면 '왜 안 되지' 로 멈춘다. 눌러서 알려준다.
+  // 빠진 칸은 한 번에 다 표시하고, 데려가는 자리는 위에서 처음 빠진 칸 하나다.
+  function submit() {
+    const missName = !KOREAN_NAME.test(name.trim());
+    const missGender = !gender;
+    const missDate = !dateTouched || future || !input;
+    const missTime = !unknownTime && !timeTouched;
+    if (missName || missGender || missDate || missTime) {
+      setNameWarn(missName);
+      setGenderWarn(missGender);
+      setDateWarn(missDate);
+      setTimeWarn(missTime);
+      if (missName) nudge(nameRef.current, nameRef.current);
+      else if (missGender) nudge(genderRef.current);
+      else if (missDate) nudge(dateRef.current);
+      else nudge(timeRef.current);
+      return;
+    }
+    onSave({
+      date: dateStr,
+      time: timeStr,
+      name: name.trim(),
+      gender: gender!,
+      calendar: cal,
+      place: placeId,
+      ...(leapOn ? { leap: true } : {}),
+    });
+  }
 
   return (
     <AppLayout
@@ -171,35 +219,9 @@ export function BirthScreen({ initial, onSave, onClear, onBack, inFlow = false, 
         <button
           type="button"
           className="btn btn--primary"
-          onClick={() => {
-            if (!input) return;
-            // 이름도 성별도 계산에 들어간다. 빈 채로 넘기면 그 칸이 통째로 빠지므로 막는다.
-            // 버튼을 잠그지는 않는다. 안 눌리면 '왜 안 되지' 로 멈춘다. 눌러서 알려준다.
-            //
-            // 빠진 칸은 한 번에 다 표시한다. 전에는 이름부터 막고 돌아섰다가
-            // 이름을 채우면 그제서야 성별을 막아서, 한 번 채울 것을 두 번 왕복하게
-            // 했다. 데려가는 자리는 위에서 처음 빠진 칸 하나다.
-            const missName = name.trim().length < 2;
-            const missGender = !gender;
-            if (missName || missGender) {
-              setNameWarn(missName);
-              setGenderWarn(missGender);
-              if (missName) nudge(nameRef.current, nameRef.current);
-              else nudge(genderRef.current);
-              return;
-            }
-            onSave({
-              date: dateStr,
-              time: timeStr,
-              name: name.trim(),
-              gender,
-              calendar: cal,
-              place: placeId,
-              ...(leapOn ? { leap: true } : {}),
-            });
-          }}
+          onClick={submit}
         >
-          {ctaLabel ?? (inFlow ? '쪽지 열기' : '내 사주 보기')}
+          {ctaLabel ?? (inFlow ? '쪽지 열기' : '저장')}
         </button>
       )}
     >
@@ -223,11 +245,18 @@ export function BirthScreen({ initial, onSave, onClear, onBack, inFlow = false, 
             setName(e.target.value);
             if (nameWarn) setNameWarn(false);
           }}
+          onKeyDown={(e) => {
+            // 한글 조합 중의 Enter 는 글자를 확정하는 키다. 넘기지 않는다.
+            if (e.key !== 'Enter' || e.nativeEvent.isComposing) return;
+            e.preventDefault();
+            e.currentTarget.blur();
+            submit();
+          }}
         />
         {nameWarn ? (
           <span className="field__warn" id="birth-name-hint" role="alert">
             <span className="field__warn__mark" aria-hidden>!</span>
-            이름을 두 글자 이상 넣어주세요. 이름 소리도 계산에 들어가요.
+            {name.trim() ? '이름은 한글로 적어 주세요.' : '이름을 적어 주세요.'}
           </span>
         ) : (
           <span className="field__hint" id="birth-name-hint">
@@ -275,7 +304,7 @@ export function BirthScreen({ initial, onSave, onClear, onBack, inFlow = false, 
         )}
       </div>
 
-      <div className="wheel-group">
+      <div className="wheel-group" ref={dateRef}>
           <span className="wheel-group__k">생년월일</span>
           {/* 음력 생일만 아는 분이 많다. 음력을 양력인 줄 알고 넣으면
               여덟 글자가 통째로 남의 것이 되므로, 무엇으로 넣는지 먼저 고르게 한다. */}
@@ -292,10 +321,15 @@ export function BirthScreen({ initial, onSave, onClear, onBack, inFlow = false, 
               </button>
             ))}
           </div>
+          {/* 고르기 전에는 휠이 가리키는 기본값을 고른 값처럼 적지 않는다 */}
           <span className="wheel-group__v">
-            {cal === 'lunar' ? '음력 ' : ''}
-            {year}년 {leapOn ? '윤' : ''}
-            {month}월 {safeDay}일
+            {dateTouched ? (
+              <>
+                {cal === 'lunar' ? '음력 ' : ''}
+                {year}년 {leapOn ? '윤' : ''}
+                {month}월 {safeDay}일
+              </>
+            ) : '날짜를 골라 주세요'}
           </span>
           {cal === 'lunar' ? (
             <span className="wheel-group__sub">
@@ -305,10 +339,16 @@ export function BirthScreen({ initial, onSave, onClear, onBack, inFlow = false, 
             </span>
           ) : null}
           <div className="wheel-row">
-            <WheelPicker items={YEARS} value={year} onChange={setYear} label="태어난 해" />
-            <WheelPicker items={MONTHS} value={month} onChange={setMonth} label="태어난 달" />
-            <WheelPicker items={DAYS} value={safeDay} onChange={setDay} label="태어난 날" />
+            <WheelPicker items={YEARS} value={year} onChange={pickDate(setYear)} label="태어난 해" />
+            <WheelPicker items={MONTHS} value={month} onChange={pickDate(setMonth)} label="태어난 달" />
+            <WheelPicker items={DAYS} value={safeDay} onChange={pickDate(setDay)} label="태어난 날" />
           </div>
+          {future || dateWarn ? (
+            <span className="field__warn" role="alert">
+              <span className="field__warn__mark" aria-hidden>!</span>
+              {future ? '오늘 뒤의 날짜는 고를 수 없어요.' : '태어난 날을 골라 주세요. 맞는 날짜를 한 번 눌러도 돼요.'}
+            </span>
+          ) : null}
           {/* 윤달은 그 해 그 달에만 있다. 없는 해에도 칸을 띄워두면 뭘 고르라는 건지 모른다. */}
           {leapAvail ? (
             <button
@@ -330,12 +370,15 @@ export function BirthScreen({ initial, onSave, onClear, onBack, inFlow = false, 
             시각 하나를 계속 가리켰다. 안 쓸 값이면 안 보이는 게 맞다.
             다만 접는 순간 아래 있던 체크가 손가락 밑에서 위로 튀어 올라 두 번
             눌리기 쉬우므로, 켜고 끌 때 달라지는 것들보다 위로 올린다. */}
-        <div className="wheel-group">
+        <div className="wheel-group" ref={timeRef}>
           <span className="wheel-group__k">태어난 시각</span>
           <button
             type="button"
             className={unknownTime ? 'birth-unknown birth-unknown--on' : 'birth-unknown'}
-            onClick={() => setUnknownTime((v) => !v)}
+            onClick={() => {
+              setUnknownTime((v) => !v);
+              setTimeWarn(false);
+            }}
             aria-pressed={unknownTime}
           >
             <span className="birth-unknown__box" aria-hidden />
@@ -346,7 +389,7 @@ export function BirthScreen({ initial, onSave, onClear, onBack, inFlow = false, 
               그대로 두면 한 가지 사실을 세 줄이 돌아가며 말하게 된다. */}
           {unknownTime ? null : (
             <span className="wheel-group__v">
-              {`${isPm ? '오후' : '오전'} ${hour12}시 ${pad(minute)}분`}
+              {timeTouched ? `${isPm ? '오후' : '오전'} ${hour12}시 ${pad(minute)}분` : '시각을 골라 주세요'}
             </span>
           )}
           {/* '30분만 달라도…' 같은 설득 문장은 넣지 않는다. 몰라요를 켰을 때만,
@@ -370,11 +413,21 @@ export function BirthScreen({ initial, onSave, onClear, onBack, inFlow = false, 
               <WheelPicker
                 items={MINUTES}
                 value={minute}
-                onChange={setMinute}
+                onChange={(v) => {
+                  setMinute(v);
+                  setTimeTouched(true);
+                  setTimeWarn(false);
+                }}
                 label="분"
               />
             </div>
           )}
+          {timeWarn ? (
+            <span className="field__warn" role="alert">
+              <span className="field__warn__mark" aria-hidden>!</span>
+              태어난 시각을 고르거나 몰라요를 눌러 주세요.
+            </span>
+          ) : null}
         </div>
 
         {/* 태어난 곳 — 한국 표준시는 동경 135°를 쓰는데 국토는 126~130°에 있다.
@@ -428,7 +481,10 @@ export function BirthScreen({ initial, onSave, onClear, onBack, inFlow = false, 
       {initial && onClear ? (
         confirmClear ? (
           <div className="clear-ask">
-            <p className="clear-ask__q">이름, 생년월일, 성별을 전부 지울까요?</p>
+            <Sentences
+              className="clear-ask__q"
+              text="넣어둔 정보를 모두 지울까요? 이름, 생년월일과 함께 출석 기록, 체크한 할 일, 저장한 궁합 상대도 지워져요."
+            />
             <div className="clear-ask__btns">
               <button type="button" className="btn btn--ghost" onClick={() => setConfirmClear(false)}>
                 아니요

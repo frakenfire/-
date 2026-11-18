@@ -36,9 +36,28 @@ type Props = {
   onToast: (msg: string) => void;
 };
 
-const BAND_EMOJI = { best: '', good: '', ok: '' } as const;
+// 궁합 — 로그인 없이 되는 바이럴 훅. 띠/별자리 두 방식 지원(광고/공유로 잠금 해제).
 
-// 친구 궁합 — 로그인 없이 되는 바이럴 훅. 띠/별자리 두 방식 지원(광고/공유로 잠금 해제).
+// 오늘 연 궁합. 저장한 사람을 다시 눌렀는데 또 광고를 보라고 하면 '다음에는 바로
+// 확인할 수 있어요' 가 거짓말이 된다. 날짜와 함께 두어 다음 날에는 저절로 다시 잠긴다.
+const UNLOCK_KEY = 'tomorrowNoteCompatUnlocked';
+
+function loadUnlocked(dateKey: string): string[] {
+  try {
+    const v = JSON.parse(window.localStorage.getItem(UNLOCK_KEY) ?? 'null');
+    return v?.date === dateKey && Array.isArray(v.ids) ? v.ids : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveUnlocked(dateKey: string, ids: string[]) {
+  try {
+    window.localStorage.setItem(UNLOCK_KEY, JSON.stringify({ date: dateKey, ids }));
+  } catch {
+    /* 저장이 안 되면 이번 화면에서만 열린다 */
+  }
+}
 
 // 띠는 글자 배지로, 별자리는 별 아이콘으로 그린다.
 //
@@ -84,7 +103,7 @@ export function CompatScreen({
 
   // 아직 내 띠(기본 모드)가 없으면 바로 선택 화면부터 열어 탭 한 번을 줄인다.
   const [picking, setPicking] = useState<'my' | 'friend' | null>(initialMyZodiac ? null : 'my');
-  const [unlocked, setUnlocked] = useState(false);
+  const [unlockedIds, setUnlockedIds] = useState<string[]>(() => loadUnlocked(dateKey));
   const [busy, setBusy] = useState(false);
   const [savedPeople, setSavedPeople] = useState<SavedPerson[]>(() => loadSavedPeople());
 
@@ -101,6 +120,15 @@ export function CompatScreen({
 
   const options = mode === 'zodiac' ? ZODIACS : STAR_SIGNS;
   const modeLabel = mode === 'zodiac' ? '띠' : '별자리';
+
+  const pairId = ready ? `${mode}:${my}:${friend}` : '';
+  const unlocked = ready && unlockedIds.includes(pairId);
+  function markUnlocked() {
+    if (!pairId || unlockedIds.includes(pairId)) return;
+    const next = [...unlockedIds, pairId];
+    setUnlockedIds(next);
+    saveUnlocked(dateKey, next);
+  }
 
 
   // 내 사람들 랭킹 — 오늘 나랑 저장된 사람들 중 누가 가장 잘 맞는지 한눈에.
@@ -122,7 +150,6 @@ export function CompatScreen({
     setMode(p.mode);
     if (p.mode === 'zodiac') setFriendZodiac(p.value as ZodiacId);
     else setFriendStar(p.value as StarSignId);
-    setUnlocked(false);
     setPicking(null);
   }
 
@@ -131,7 +158,7 @@ export function CompatScreen({
     const { list, saved, duplicate } = addSavedPerson({ mode, value: friend, relation });
     setSavedPeople(list);
     if (duplicate) onToast('이미 저장돼 있어요');
-    else if (saved) onToast('내 사람으로 저장했어요. 다음에는 바로 확인할 수 있어요');
+    else if (saved) onToast('내 사람으로 저장했어요. 다음엔 위쪽 순위에 바로 보여요');
     else onToast('앗, 저장 공간이 부족해 저장을 못 했어요');
   }
 
@@ -141,7 +168,6 @@ export function CompatScreen({
 
   function switchMode(next: Mode) {
     setMode(next);
-    setUnlocked(false);
     setPicking(null);
   }
 
@@ -160,7 +186,6 @@ export function CompatScreen({
       else setFriendStar(id as StarSignId);
       setPicking(null);
     }
-    setUnlocked(false);
   }
 
   async function unlockByAd() {
@@ -168,7 +193,7 @@ export function CompatScreen({
     setBusy(true);
     try {
       const ok = await onAdUnlock();
-      if (ok) setUnlocked(true);
+      if (ok) markUnlocked();
       else onToast('광고가 뜨지 않았어요. 한 번 더 눌러주세요');
     } catch {
       onToast('앗, 광고를 불러오지 못했어요');
@@ -181,10 +206,10 @@ export function CompatScreen({
     if (busy || !myLabel || !friendLabel) return;
     setBusy(true);
     try {
-      const invite = `[오늘의 마음 한장] 친구 궁합\n${myLabel.label} × ${friendLabel.label}, 오늘 우리 ${modeLabel} 궁합은 몇 점일까?\n나도 보러가기`;
+      const invite = `[오늘의 마음 한장] 궁합\n${myLabel.label} × ${friendLabel.label}, 오늘 우리 ${modeLabel} 궁합은 몇 점일까요?\n나도 보러가기`;
       const ok = await onShare(invite);
       if (ok) {
-        setUnlocked(true);
+        markUnlocked();
         onToast('공유했어요! 결과를 열었어요');
       }
       // 취소/실패 시엔 잠금 유지 (보상 위장 금지) — 별도 안내 없이 조용히.
@@ -200,7 +225,7 @@ export function CompatScreen({
     const ohaeng = result.elements
       ? `\n${result.elements.aKo} × ${result.elements.bKo}, ${result.elements.flowKo}`
       : '';
-    return `[오늘의 마음 한장] 친구 궁합\n${myLabel.label} × ${friendLabel.label} ${result.score}점, ${result.archetype}${ohaeng}\n"${result.headline}"\n\n나도 궁합 보러가기`;
+    return `[오늘의 마음 한장] 궁합\n${myLabel.label} × ${friendLabel.label} ${result.score}점, ${result.archetype}${ohaeng}\n"${result.headline}"\n\n나도 궁합 보러가기`;
   }
 
   async function brag() {
@@ -229,7 +254,7 @@ export function CompatScreen({
     return (
       <AppLayout
         onBack={picking === 'friend' && !friend ? () => setPicking(null) : onBack}
-        title="친구 궁합"
+        title="궁합"
       >
         {/* 처음 고르는 단계에서도 띠/별자리를 바꿀 수 있어야 한다.
             (홈 배너가 '띠 또는 별자리만 고르면' 이라고 약속한다) */}
@@ -240,21 +265,26 @@ export function CompatScreen({
               className={mode === 'zodiac' ? 'seg-tab seg-tab--on' : 'seg-tab'}
               onClick={() => setMode('zodiac')}
             >
-               띠 궁합
+              띠 궁합
             </button>
             <button
               type="button"
               className={mode === 'star' ? 'seg-tab seg-tab--on' : 'seg-tab'}
               onClick={() => setMode('star')}
             >
-               별자리 궁합
+              별자리 궁합
             </button>
           </div>
         ) : null}
         <h2 className="h2">
           {picking === 'my' ? `내 ${modeLabel}는 뭐예요?` : `상대는 무슨 ${modeLabel}예요?`}
         </h2>
-        <Sentences className="lead" text={`${modeLabel}만 고르면 돼요. 생년월일은 필요 없어요.`} />
+        <Sentences
+          className="lead"
+          text={picking === 'my'
+            ? `내 ${modeLabel}를 먼저 고르고, 다음에 궁합을 볼 상대의 ${modeLabel}를 골라요. 생년월일은 필요 없어요.`
+            : `궁합을 볼 상대의 ${modeLabel}를 골라요. 생년월일은 필요 없어요.`}
+        />
         {/* 이름만 열둘 늘어놓으면 '나 92년생인데 무슨 띠지' 에서 막힌다.
             생년과 생일은 다들 알지만 자기 띠·별자리 이름은 모르는 사람이 많다.
             띠에는 최근 생년 셋, 별자리에는 날짜 범위를 같이 둔다.
@@ -268,7 +298,7 @@ export function CompatScreen({
               <PickMark item={z} size={52} />
               <span className="zodiac-chip__label">{z.label}</span>
               <span className="zodiac-chip__sub num">
-                {'dateRange' in z ? z.dateRange : zodiacYears(z.id as ZodiacId, thisYear).join(' · ')}
+                {'dateRange' in z ? z.dateRange : `${zodiacYears(z.id as ZodiacId, thisYear).join(', ')}년생`}
               </span>
             </button>
           ))}
@@ -287,26 +317,32 @@ export function CompatScreen({
   }
 
   return (
-    <AppLayout onBack={onBack} title="친구 궁합">
+    <AppLayout onBack={onBack} title="궁합">
       <div className="seg-tabs">
         <button
           type="button"
           className={mode === 'zodiac' ? 'seg-tab seg-tab--on' : 'seg-tab'}
           onClick={() => switchMode('zodiac')}
         >
-           띠 궁합
+          띠 궁합
         </button>
         <button
           type="button"
           className={mode === 'star' ? 'seg-tab seg-tab--on' : 'seg-tab'}
           onClick={() => switchMode('star')}
         >
-           별자리 궁합
+          별자리 궁합
         </button>
       </div>
 
       {/* 아직 아무것도 안 고른 상태면 선택 영역을 남은 공간 중앙에 채워
           제목·버튼이 상단에 쏠려 아래가 비는 걸 막는다. */}
+      {/* 결과 화면에서 넘어오면 내 띠는 이미 있다. 이 화면에서 할 일은 상대 띠 고르기 하나다 */}
+      {!ready ? (
+        <p className="compat-hint cmp-lead">
+          {myLabel ? `궁합을 볼 상대의 ${modeLabel}를 고르세요` : `내 ${modeLabel}와 상대 ${modeLabel}를 고르면 오늘 궁합이 나와요`}
+        </p>
+      ) : null}
       <div className={!ready && savedRanked.length === 0 ? 'fill-rest' : undefined}>
       <div className="compat-pair">
         <button type="button" className={myLabel ? 'compat-pick' : 'compat-pick compat-pick--empty'} onClick={() => setPicking('my')}>
@@ -314,7 +350,7 @@ export function CompatScreen({
           <span className="compat-pick__emoji">
             {myLabel ? <PickMark item={myLabel} size={72} /> : <span className="compat-q">?</span>}
           </span>
-          <span className="compat-pick__label">{myLabel ? myLabel.label : `${modeLabel} 고르기`}</span>
+          <span className="compat-pick__label">{myLabel ? myLabel.label : `내 ${modeLabel} 고르기`}</span>
         </button>
         <Art name="hearts" size={40} className="compat-pair__art" />
         <button type="button" className={friendLabel ? 'compat-pick' : 'compat-pick compat-pick--empty'} onClick={() => setPicking('friend')}>
@@ -322,7 +358,7 @@ export function CompatScreen({
           <span className="compat-pick__emoji">
             {friendLabel ? <PickMark item={friendLabel} size={72} /> : <span className="compat-q">?</span>}
           </span>
-          <span className="compat-pick__label">{friendLabel ? friendLabel.label : `${modeLabel} 고르기`}</span>
+          <span className="compat-pick__label">{friendLabel ? friendLabel.label : `상대 ${modeLabel} 고르기`}</span>
         </button>
       </div>
 
@@ -346,11 +382,11 @@ export function CompatScreen({
                 </button>
                 <button
                   type="button"
-                  className="saved-row__del"
+                  className="saved-row__del cmp-del"
                   aria-label="내 사람 목록에서 지우기"
                   onClick={() => forgetPerson(person.id)}
                 >
-                  
+                  지우기
                 </button>
               </div>
             );
@@ -369,7 +405,7 @@ export function CompatScreen({
               .slice(0, 3)
               .map(({ z, score }, i) => (
                 <li key={z.id}>
-                  <button type="button" className="cbest__row" onClick={() => { setFriendZodiac(z.id as ZodiacId); setUnlocked(false); }}>
+                  <button type="button" className="cbest__row" onClick={() => { setFriendZodiac(z.id as ZodiacId); }}>
                     <span className="cbest__no num">{i + 1}</span>
                     <ZodiacBadge zodiac={z} size={48} />
                     <span className="cbest__name">{z.label}</span>
@@ -379,22 +415,22 @@ export function CompatScreen({
               ))}
           </ol>
         </div>
-      ) : !ready ? (
-        <p className="compat-hint">두 {modeLabel}를 고르면 오늘의 궁합이 나와요</p>
-      ) : !unlocked ? (
+      ) : !ready ? null : !unlocked ? (
         <div className="compat-lock">
           <Art name="crystal" size={88} className="compat-lock__art" />
-          <p className="compat-lock__title">오늘 우리 궁합, 몇 점일까요?</p>
+          {/* 순위 목록에 이미 점수가 보인다. 점수를 가려 놓고 몇 점이냐고 묻지 않는다.
+              점수는 열어 두고, 잠그는 것은 둘이 할 일과 조심할 점이다. */}
+          <p className="compat-lock__title">오늘 궁합 <span className="num">{result?.score}</span>점</p>
           <p className="compat-lock__teaser">
-            잘 맞는 정도, 대화, 안 싸우기 점수와 오늘 둘이 해볼 일까지 보여드려요
+            둘이 오늘 할 일과 조심할 점은 공유하거나 광고를 보면 열려요
           </p>
           <div className="btn-stack">
             <button type="button" className="btn btn--primary" disabled={busy} onClick={unlockByShare}>
-              공유하고 결과 열기 
+              공유하고 할 일 보기
             </button>
             <button type="button" className="btn btn--unlock" disabled={busy} onClick={unlockByAd}>
               <span className="btn-unlock__top">
-                <span className="btn-unlock__main">광고 보고 결과 열기</span>
+                <span className="btn-unlock__main">광고 보고 할 일 보기</span>
                 <AdBadge label="광고" />
               </span>
             </button>
@@ -403,7 +439,7 @@ export function CompatScreen({
       ) : result ? (
         <>
           <div className={`compat-result compat-result--${result.vibe}`}>
-            <span className="compat-result__badge">{BAND_EMOJI[result.band]} 오늘의 {modeLabel} 궁합</span>
+            <span className="compat-result__badge">오늘의 {modeLabel} 궁합</span>
             <div className="compat-result__scorerow">
               <div className="compat-result__score num">{result.score}<small>점</small></div>
               <span className="compat-result__mascot" aria-hidden><Art name="hearts" size={56} /></span>
@@ -482,7 +518,6 @@ export function CompatScreen({
                 onClick={() => {
                   if (mode === 'zodiac') setFriendZodiac(null);
                   else setFriendStar(null);
-                  setUnlocked(false);
                   setPicking('friend');
                 }}
               >
@@ -494,7 +529,7 @@ export function CompatScreen({
 
           <div className="save-person">
             <p className="save-person__title">이 사람, 내 사람으로 저장할까요?</p>
-            <Sentences className="save-person__desc" text="관계만 골라두면 다음에 들어왔을 때 그날 궁합이 바로 보여요. 로그인 없이 이 기기에만 저장돼요." />
+            <Sentences className="save-person__desc" text="관계만 골라두면 다음에 들어왔을 때 그날 점수가 순위로 바로 보여요. 로그인 없이 이 기기에만 저장돼요." />
             <div className="save-person__chips">
               {RELATIONS.map((r) => (
                 <button
