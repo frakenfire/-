@@ -1,6 +1,7 @@
 import { AppLayout } from '../components/AppLayout.tsx';
 import { ZodiacBadge } from '../components/ZodiacBadge.tsx';
 import { StampCard } from '../components/StampCard.tsx';
+import { FeedbackCard } from '../components/FeedbackCard.tsx';
 import { Art, CONCERN_ART } from '../components/Art.tsx';
 import { todayVibe } from '../lib/dayVibe.ts';
 import { todayKey } from '../lib/dateSeed.ts';
@@ -302,6 +303,8 @@ export function HomeScreen({
       </section>
       ) : null}
 
+      {/* 홈 맨 아래 의견 보내기. 누르면 그 자리에서 칸이 열린다 */}
+      <FeedbackCard kind="general" />
 
     </AppLayout>
   );

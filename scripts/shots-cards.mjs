@@ -18,7 +18,7 @@ await page.getByRole('button', { name: /썸을 타는/ }).first().click(); await
 await page.locator('.note-grid > *').first().click({ force: true }); await sleep(8000);
 // 위에 붙는 탭이 카드를 가리지 않게 sticky 를 풀고 찍는다
 await page.addStyleTag({ content: '.rn-tabs{position:static!important}' });
-for (const [sel, name] of [['.rn-hero', 'hero'], ['.rn-note', 'note'], ['#rn-sec-today', 'today'], ['#rn-sec-do', 'do'], ['#rn-sec-me', 'me'], ['#rn-sec-luck', 'compat'], ['#rn-sec-tmr', 'tmr']]) {
+for (const [sel, name] of [['.rn-hero', 'hero'], ['.rn-note', 'note'], ['#rn-sec-today', 'today'], ['#rn-sec-do', 'do'], ['#rn-sec-me', 'me'], ['#rn-sec-luck', 'compat'], ['#rn-sec-tmr', 'tmr'], ['.rn-fb', 'feedback']]) {
   const el = page.locator(sel).first();
   if (!(await el.count())) continue;
   await el.scrollIntoViewIfNeeded(); await sleep(300);

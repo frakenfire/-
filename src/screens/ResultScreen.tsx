@@ -19,6 +19,7 @@ import { useDayPart } from '../lib/useDayPart.ts';
 import { noteTodayOf, NOTE_KIND } from '../data/noteToday/index.ts';
 import { todayAnswerOf } from '../data/todayAnswer.ts';
 import { StampCard } from '../components/StampCard.tsx';
+import { FeedbackCard } from '../components/FeedbackCard.tsx';
 import { Icon } from '../components/Icon.tsx';
 import { saveAnswer, loadAnswer } from '../lib/storage.ts';
 
@@ -455,6 +456,17 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
       )}
 
 
+      {/* 사용자 의견. 결과를 다 본 자리에서 한 번 누르는 평가, 원하면 한 줄 더(사장님 2026-11-18) */}
+      <FeedbackCard
+        kind="result"
+        doneKey={`fb:${todayKey()}:${deep ? deep.concernKey : 'none'}`}
+        context={{
+          concern: deep ? findConcern(deep.concernKey).label : '고민 없이',
+          option: deep ? findConcern(deep.concernKey).options.find((o) => o.key === deep.read.optionKey)?.label ?? null : null,
+          band: deep ? headGrade : null,
+          note: note.name,
+        }}
+      />
 
       <Disclaimer />
 
