@@ -121,3 +121,13 @@ test('콘솔 광고 그룹이 없으면 운영에서는 광고를 안 부르고 
   // 이 상태에서 기능이 잠기지 않는다
   assert.ok(/isUnsupportedFreePass/.test(APP), 'App 이 무료 통과를 안 보고 있어요');
 });
+
+// 11-18 검토 반려: "유저가 예상하기 어려운 시점에 광고가 노출돼요".
+// 로딩 화면에만 예고를 두고 쪽지 고르기 화면 안내를 지웠던 게 원인이다.
+// 쪽지를 누르기 전 화면에 [광고] 배지와 안내가 있어야 한다.
+test('쪽지를 누르기 전 화면에 광고 안내가 있다', () => {
+  const src = readFileSync('src/screens/NotePickScreen.tsx', 'utf-8');
+  assert.match(src, /adNext \? \(\s*<p className="pick-ad">\s*<AdBadge/);
+  assert.match(src, /광고 뒤에 열려요/);
+  assert.match(readFileSync('src/styles/globals.css', 'utf-8'), /\.pick-ad \{/);
+});

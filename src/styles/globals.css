@@ -3593,3 +3593,18 @@ strong {
 /* 쪽지 고르기: 쪽지가 화면을 채우면 아래 묶음의 margin-top:auto 가 0 이 되어
    '자주 묻는 질문' 제목이 쪽지에 붙었다. 바닥으로 미는 건 그대로 두고 최소 간격만 준다 */
 .note-stage + .sec.faq { padding-top: var(--space-6); }
+
+/* 쪽지 고르기 화면 광고 예고. 누르기 전에 보이게 제목 밑에 둔다(11-18 반려) */
+.pick-ad {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: var(--space-3) 0 var(--space-2);
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  background: var(--gray-50);
+  font-size: 13px;
+  line-height: 19.5px;
+  font-weight: 600;
+  color: var(--gray-700);
+}

@@ -4,6 +4,7 @@ import { NoteCard } from '../components/NoteCard.tsx';
 import { NOTE_PICK_TITLE, NOTE_PICK_LEAD, FAQ_POOL } from '../data/copy.ts';
 import type { Note } from '../types/fortune.ts';
 import { Sentences } from '../components/Sentences.tsx';
+import { AdBadge } from '../components/AdNotice.tsx';
 
 type Props = {
   notes: Note[];
@@ -16,7 +17,7 @@ type Props = {
   spin?: number;
   /** 사주가 후보 선정에 반영됐는지 — 근거를 화면에서 밝힌다 */
   personal?: boolean;
-  /** 고르면 결과 전에 광고가 나오는지. 예고는 다음 로딩 화면(RevealScreen)이 한 번만 한다 */
+  /** 고르면 결과 전에 광고가 나오는지. 누르기 전에 알린다(11-18 검토 반려: 예상 못 한 시점 광고) */
   adNext?: boolean;
 };
 
@@ -30,6 +31,7 @@ export function NotePickScreen({
   onBack,
   personal = false,
   spin = 0,
+  adNext = false,
 }: Props) {
   // 한 장만 고른다. 누르면 바로 열린다.
   const [picked, setPicked] = useState<string | null>(null);
@@ -48,7 +50,12 @@ export function NotePickScreen({
     <AppLayout onBack={busy ? undefined : onBack} step={4} totalSteps={4}>
       <h2 className="h2" data-screen="pick">{NOTE_PICK_TITLE}</h2>
       {personal ? <p className="pick-basis">{NOTE_PICK_LEAD}</p> : null}
-      {/* 광고 예고는 다음 로딩 화면 한 곳에서만 한다. 여기와 로딩 멘트에도 넣었더니 세 번 읽혔다 */}
+      {/* 누르기 전에 알려야 한다. 로딩 화면에만 두었더니 검토에서 '예상 못 한 시점 광고'로 반려(11-18) */}
+      {adNext ? (
+        <p className="pick-ad">
+          <AdBadge label="광고" /> 고른 쪽지는 짧은 광고 뒤에 열려요
+        </p>
+      ) : null}
       <div className="note-stage">
       <div className="note-grid">
         {notes.map((note, i) => (
