@@ -35,7 +35,7 @@ export function NoteCard({ note, faceDown, state = 'idle', teaser, onClick }: Pr
           <Icon name={note.icon} size={26} />
         </span>
       )}
-      {faceDown || opening ? <img className="note__img" src={noteImg} width={64} height={64} alt="" aria-hidden /> : null}
+      {faceDown || opening ? <img className="note__img" src={noteImg} width={84} height={84} alt="" aria-hidden /> : null}
       <span className="note__hint">{opening ? '여는 중' : faceDown ? (teaser ?? '쪽지') : note.name}</span>
     </button>
   );
