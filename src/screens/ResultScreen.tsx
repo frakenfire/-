@@ -152,6 +152,9 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
   const yesterdayAnswer = answer && yesterdayKey ? loadAnswer(yesterdayKey, answerKey) : null;
 
 
+  // 쪽지 한마디. 첫 문장을 크게, 나머지는 밑에 작게.
+  const [msgHead, ...msgTail] = (noteMsg ?? verdict).split(/(?<=[.!?])\s+/);
+  const msgRest = msgTail.join(' ');
   // 어제 점수(flow 의 마지막 칸)와 비교한 변화. 어제 기록이 없으면 안 그린다.
   const yesterday = flow && flow.length ? flow[flow.length - 1] : null;
   const delta = yesterday === null ? null : headScore - yesterday;
@@ -174,55 +177,53 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
         </button>
       }
     >
-      {/* 1. 뽑은 쪽지부터 크게 편다. 뽑기 앱(타로, 포춘쿠키)은 뽑은 것을 맨 위에 펼치고 풀이를 그 밑에 둔다(11-23) */}
-      <section className="kk-letter" aria-label="오늘의 쪽지">
-        <div className="kk-letter__top">
-          <Mascot src={kkachiFor(headScore, todayBand, deep?.concernKey ?? null)} size={56} />
-          <div className="kk-letter__who">
-            <p className="kk-letter__from">까치가 물고 온 쪽지</p>
-            <p className="kk-letter__name">{note.name}</p>
-          </div>
+      {/* 첫 화면은 눈 갈 곳 하나. 코스타처럼 큰 한 줄, 해볼 것과 참을 것은 상자 없이 두 칸.
+          뽑기 앱(타로)처럼 뽑은 쪽지가 먼저 나온다(11-23 개편, 앱스토어 화면 참고) */}
+      <section className="kk-top" aria-label="오늘의 쪽지">
+        <p className="kk-top__date">{dateLabel(todayKey())}</p>
+        <Mascot src={kkachiFor(headScore, todayBand, deep?.concernKey ?? null)} size={148} />
+        <p className="kk-top__from">
           <span className={`rn-note__kind rn-note__kind--${NOTE_KIND_CLASS[NOTE_KIND[note.id] ?? '응원']}`}>{NOTE_KIND[note.id] ?? '응원'}</span>
+          {note.name} 쪽지
+        </p>
+        <h2 className="kk-top__line">{msgHead}</h2>
+        {msgRest ? <p className="kk-top__rest">{msgRest}</p> : null}
+        <div className="kk-dd">
+          <div className="kk-dd__col">
+            <p className="kk-dd__k">해볼 것</p>
+            <p className="kk-dd__v">{decision.do.action}</p>
+          </div>
+          <div className="kk-dd__col">
+            <p className="kk-dd__k">참을 것</p>
+            <p className="kk-dd__v">{decision.dont.action}</p>
+          </div>
         </div>
-        <Sentences className="kk-letter__msg" text={noteMsg ?? verdict} />
       </section>
 
-      {/* 2. 점수 하나와 오늘의 답. 질문과 답이 같이 보여야 답이 무슨 말인지 안다 */}
-      <section className="kk-score" aria-label="오늘 점수">
-        {streak > 0 ? <p className="kk-chip"><b className="num">{streak}</b>일째 도장을 찍었어요</p> : null}
-        <p className="kk-hero__k">
-          {userName ? `${userName}님의 ` : ''}
-          {concernLabel ? `오늘 ${concernLabel}` : isMonth ? '이번 달' : '오늘'} 점수
+      {/* 점수와 오늘의 답은 카드 한 장(헬로우봇 결과 카드처럼 이름표, 동그라미 점수, 한 줄) */}
+      <section className="kk-card" aria-label="오늘 점수">
+        <p className="kk-card__pill">
+          {userName ? `${userName}님의 ` : ''}{concernLabel ? `오늘 ${concernLabel}` : isMonth ? '이번 달' : '오늘'} 점수
         </p>
-        <p className="kk-hero__score">
+        <span className="hx__ring kk-card__ring" style={{ ['--p' as string]: `${headScore}%` }} aria-hidden>
           <b className="num">{shownTotal}</b>
-          <span className="kk-hero__u">점</span>
-          {delta !== null && delta !== 0 ? (
-            <span className={delta > 0 ? 'kk-delta kk-delta--up' : 'kk-delta'}>어제보다 {delta > 0 ? '+' : ''}{delta}</span>
-          ) : null}
+          <i>점</i>
+        </span>
+        <p className="kk-card__sub">
+          {streak > 0 ? <span><b className="num">{streak}</b>일째 도장</span> : null}
+          {delta !== null && delta !== 0 ? <span className={delta > 0 ? 'kk-delta--up' : undefined}>어제보다 {delta > 0 ? '+' : ''}{delta}</span> : null}
         </p>
         {answer ? (
-          <div className="kk-ans">
-            <p className="kk-ans__q">{answer.q}</p>
-            <p className="kk-ans__a">{answer[todayBand].label}</p>
-            <Sentences className="kk-ans__line" text={answer[todayBand].line} />
+          <>
+            <p className="kk-card__q">{answer.q}</p>
+            <p className="kk-card__a">{answer[todayBand].label}</p>
+            <Sentences className="kk-card__line" text={answer[todayBand].line} />
             {yesterdayAnswer && yesterdayAnswer !== answerLabel ? <p className="rn-ans__prev">어제는 <s>{yesterdayAnswer.replace(/^오늘은 /, '')}</s></p> : null}
-          </div>
+          </>
         ) : (
-          <p className="kk-hero__line">{verdict}</p>
+          <p className="kk-card__a">{verdict}</p>
         )}
       </section>
-
-      <div className="kk-two">
-        <div className="kk-two__cell">
-          <span className="kk-two__k">해볼 것</span>
-          <span className="kk-two__v">{decision.do.action}</span>
-        </div>
-        <div className="kk-two__cell">
-          <span className="kk-two__k kk-two__k--dont">참을 것</span>
-          <span className="kk-two__v">{decision.dont.action}</span>
-        </div>
-      </div>
 
       <section className="sec-card kk-three" aria-label="연애, 일, 돈">
         {three.map((r) => (
