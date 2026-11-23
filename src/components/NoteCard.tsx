@@ -1,4 +1,5 @@
 import { Icon } from './Icon.tsx';
+import noteImg from '../assets/kkachi/note.webp';
 import type { Note } from '../types/fortune.ts';
 import { NOTE_COLOR_CLASS } from '../data/notes.ts';
 
@@ -29,16 +30,13 @@ export function NoteCard({ note, faceDown, state = 'idle', teaser, onClick }: Pr
       onClick={onClick}
       aria-label={faceDown ? '쪽지 뽑기' : `${note.name} 쪽지`}
     >
-      <span className="note__seal" aria-hidden>
-        {faceDown || opening ? (
-          <span className="note__wax" />
-        ) : (
+      {faceDown || opening ? null : (
+        <span className="note__seal" aria-hidden>
           <Icon name={note.icon} size={26} />
-        )}
-      </span>
-      <span className="note__hint">
-        {opening ? '여는 중' : faceDown ? (teaser ?? '쪽지') : note.name}
-      </span>
+        </span>
+      )}
+      {faceDown || opening ? <img className="note__img" src={noteImg} width={64} height={64} alt="" aria-hidden /> : null}
+      <span className="note__hint">{opening ? '여는 중' : faceDown ? (teaser ?? '쪽지') : note.name}</span>
     </button>
   );
 }

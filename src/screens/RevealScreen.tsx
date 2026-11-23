@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react';
 import { AppLayout } from '../components/AppLayout.tsx';
-import { Mascot } from '../components/Mascot.tsx';
+import { Mascot, KKACHI } from '../components/Mascot.tsx';
+
+// 문구가 넘어갈 때마다 까치 표정도 바뀐다
+const REVEAL_FACES = [KKACHI.calm, KKACHI.careful, KKACHI.base, KKACHI.happy];
 import { AdBadge } from '../components/AdNotice.tsx';
 import type { FortuneType } from '../types/fortune.ts';
 
@@ -57,7 +60,7 @@ export function RevealScreen({ fortuneType, special, adNext = false }: Props) {
     <AppLayout>
       <div className="center-hero">
         <div className="reveal-mascot">
-          <Mascot size={132} className="reveal-orb" />
+          <Mascot src={REVEAL_FACES[idx % REVEAL_FACES.length]} size={132} className="reveal-orb" />
         </div>
         <p className="reveal-msg" key={idx}>
           {steps[idx]}

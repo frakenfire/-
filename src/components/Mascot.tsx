@@ -21,6 +21,9 @@ export function moodFromScore(score: number): MascotMood {
   return 'calm';
 }
 
+/** 표정 여섯 장. 화면마다 골라 쓴다(같은 얼굴만 나오면 심심하다, 사장님 11-23) */
+export const KKACHI = { base, happy, calm, careful, love, sleep } as const;
+
 const ART: Record<MascotMood, string> = { grin: happy, happy: base, calm, tired: sleep, anxious: careful, lonely: careful };
 
 /** 결과 화면 까치. 오늘 구간이 나쁘면 조심 표정, 연애 고민에서 좋으면 하트 표정 */

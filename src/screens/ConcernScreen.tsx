@@ -18,7 +18,7 @@ export function ConcernScreen({ userName, onSelect, onBack, inFlow = false }: Pr
     <AppLayout onBack={onBack} step={inFlow ? 2 : 1} totalSteps={inFlow ? 4 : 3}>
       <div className="ask-hero">
         <span className="ask-hero__art" aria-hidden>
-          <Mascot size={72} />
+          <Mascot mood="grin" size={72} />
         </span>
         <div className="ask-hero__text">
           <h2 className="h2">{userName ? `${userName}님, 어떤 고민이 있나요?` : '어떤 고민이 있나요?'}</h2>

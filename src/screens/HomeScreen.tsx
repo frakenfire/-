@@ -126,7 +126,7 @@ export function HomeScreen({
           '오늘은 손에 / 익은 방식대로' 처럼 낱말 중간이 갈라졌다(사장님 2026-10-22). */}
       {today ? (
         <section className="hx hx--done">
-          <Mascot mood="grin" size={64} className="hx__orb hx__orb--done" />
+          <Mascot score={today.score} size={64} className="hx__orb hx__orb--done" />
           <div className="hx__top">
             <span className="hx__kw">{today.concern ? `${today.concern} 운세` : '오늘 본 운세'}</span>
             <span className="hx__grade">{today.grade}</span>
