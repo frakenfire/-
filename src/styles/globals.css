@@ -800,37 +800,6 @@ strong {
   display: grid;
   grid-template-columns: 1fr 1fr;
 }
-.match__cell {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  gap: 4px;
-  padding: var(--space-3) var(--space-3);
-}
-.match__cell + .match__cell {
-  border-left: 1px solid var(--gray-100);
-}
-.match__badge {
-  font-size: 13px;
-  line-height: 19.5px;
-  font-weight: 500;
-  color: var(--brand-strong);
-}
-.match__badge--bad {
-  color: var(--gray-700);
-}
-.match__label {
-  font-size: 15px;
-  line-height: 22.5px;
-  font-weight: 700;
-  color: var(--gray-900);
-}
-.match__hint {
-  font-weight: 500;
-  color: var(--gray-700);
-  word-break: keep-all;
-}
 /* 오늘의 부적 — 캡처하고 싶은 다크 카드 */
 .charm {
   text-align: center;
@@ -1457,12 +1426,10 @@ strong {
    색으로 고르는 게 바로 '끌리는 쪽지'다. 흰 카드 3장은 고를 이유를 주지 않는다.
    내용이 새는 것도 아니다 — 19장이 4색을 나눠 쓰고, 결과 화면이 어차피 같은 색을 보여준다.
    여기서 색이 시작돼야 '내가 뽑은 그 종이'가 결과까지 이어진다. */
-.note--facedown {
-  border-color: var(--gray-200);
-}
 /* 접은 자국도 종이색에 묻히지 않게 한 톤 진하게 */
 .note--facedown::before {
-  background: rgba(0, 0, 0, 0.08);
+  /* 회색 카드(11-23)에서는 가로 접은 자국 대신 귀퉁이를 접는다 */
+  display: none;
 }
 .note--facedown .note__hint {
   word-break: keep-all;
@@ -1855,14 +1822,9 @@ strong {
    mascot-blink 와 mascot-bob 은 아래에서 한 번 더 정의한다. 같은 이름의
    @keyframes 는 뒤에 쓴 것이 앞의 것을 통째로 갈아치우므로, 여기 있던
    첫 정의는 한 프레임도 쓰인 적이 없었다. 지웠다. */
-.mascot__eyes {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: mascot-blink 4.6s ease-in-out infinite;
-}
+
 @media (prefers-reduced-motion: reduce) {
   .note--idle { animation: none; }
-  .mascot__eyes { animation: none; }
 }
 
 /* 움직임을 눈에 보이게: 4px 는 안 보였다. 숨 쉬듯 8px + 살짝 기울기, 깜빡임은 3초마다 */
@@ -2081,7 +2043,6 @@ strong {
   gap: 12px;
   padding: 9px 0;
 }
-.cat4__k { font-size: 15px; line-height: 22.5px; font-weight: 600; color: var(--gray-800); }
 .cat4__bar { height: 10px; border-radius: 999px; background: var(--gray-100); overflow: hidden; }
 .cat4__bar i { display: block; height: 100%; border-radius: 999px; background: var(--brand); transition: width 0.6s ease; }
 .cat4__v { font-size: 17px; line-height: 25.5px; font-weight: 700; color: var(--brand-strong); text-align: right; }
@@ -2154,17 +2115,8 @@ strong {
   padding: 10px 0;
   border-bottom: 1px solid var(--gray-100);
 }
-.cat4__row--rich .cat4__k { grid-area: k; }
 .cat4__row--rich .cat4__bar { grid-area: bar; }
 .cat4__row--rich .cat4__v { grid-area: v; }
-.cat4__why {
-  grid-area: why;
-  font-size: 14px;
-  line-height: 21px;
-  font-weight: 500;
-  color: var(--gray-700);
-  word-break: keep-all;
-}
 .read6 { margin: 0; padding: 0; list-style: none; }
 .read6__row {
   display: grid;
@@ -3193,7 +3145,7 @@ strong {
 /* 점수 까닭: 첫 덩이만 굵게, 나머지는 설명 무게 */
 
 /* 할 일이 담긴 곁말은 13 회색이면 안 읽힌다 */
-.match__hint { font-size: 13px; line-height: 19.5px; }
+
 /* 일주 카드의 짝 칸 값은 설명이지 결론이 아니다 */
 /* 오늘 해보면 좋은 것 / 미뤄두면 좋은 것: 한 가지를 한 문단으로. 첫 문장만 굵게 */
 .tdc__act-v { margin: 0; font-size: 16px; line-height: 24px; font-weight: 700; color: var(--gray-900); word-break: keep-all; }
@@ -3295,17 +3247,10 @@ strong {
 .tdc__chip--on { background: var(--brand-soft); }
 .tdc__row .tdc__body { margin-top: 10px; }
 /* 재미 칸: MBTI 네 글자와 고른 까닭 */
-.match__type { font-size: 30px; line-height: 40px; font-weight: 700; color: var(--brand-strong); letter-spacing: 0.5px; }
-.match__type--care { color: var(--gray-700); }
-.match__why { margin: 12px 0 0; padding-top: 12px; border-top: 1px solid var(--gray-100); font-size: 15px; line-height: 22.5px; font-weight: 500; color: var(--gray-800); word-break: keep-all; }
+
 /* 재미로 하나 더: 카드 하나에 띠, MBTI 두 소제목 */
-.fun__k { margin-top: 12px; }
-.fun__k--next { margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--gray-100); }
 
 /* ── 리뉴얼 2026-10-19: 오늘 할 일 한 장. 흰 카드, 얇은 선, 파랑은 점과 글자에만 ── */
-.rn-persona { margin: 0 0 14px; display: flex; flex-direction: column; gap: 2px; }
-.rn-persona__k { font-size: 13px; line-height: 19.5px; font-weight: 600; color: var(--brand-strong); }
-.rn-persona__v { font-size: 22px; line-height: 31px; font-weight: 700; letter-spacing: -0.02em; color: var(--gray-900); word-break: keep-all; }
 
 .rn-fold { margin-top: 16px; border-top: 1px solid var(--gray-100); padding-top: 4px; }
 .rn-fold > summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; min-height: 44px; }
@@ -3327,7 +3272,7 @@ strong {
 @keyframes rn-pop { 0% { transform: scale(0.8); } 60% { transform: scale(1.12); } 100% { transform: scale(1); } }
 
 /* 홈: 오늘 받은 한 장 */
-.rn-chip { margin-left: 6px; padding: 1px 8px; border-radius: 999px; background: var(--brand-soft); color: var(--brand-strong); font-style: normal; font-size: 13px; line-height: 19.5px; font-weight: 600; }
+
 .rn-progress { margin-top: 16px; padding: 12px 14px; border-radius: 12px; background: var(--gray-50); }
 .rn-progress__k { margin: 0; font-size: 14px; line-height: 21px; font-weight: 500; color: var(--gray-700); }
 .rn-progress__k b { color: var(--brand-strong); }
@@ -3362,39 +3307,18 @@ strong {
 .rn-gift { margin: 14px 0 0; display: flex; align-items: center; gap: 6px; padding: 10px 12px; border-radius: 12px; background: var(--brand-soft); font-size: 14px; line-height: 21px; font-weight: 600; color: var(--brand-strong); }
 .rn-gift__icon { display: flex; }
 .rn-stamps__hint + .rn-gift, .rn-gift + .rn-stamps__hint { margin-top: 10px; }
-.rn-chips { margin: 0 0 10px; display: flex; flex-wrap: wrap; gap: 6px; }
-.rn-chips .rn-chip { margin-left: 0; }
-.rn-chip--grey { color: var(--gray-700); }
-.rn-persona { animation: rn-stampin 0.55s var(--ease-spring) 0.35s both; }
 .rn-left { margin: 0 0 10px; font-size: 15px; line-height: 22.5px; font-weight: 600; color: var(--gray-700); }
 .rn-left b { font-size: 20px; line-height: 29px; color: var(--brand-strong); }
 @media (prefers-reduced-motion: reduce) {
-  .rn-stamp--today .rn-stamp__dot, .rn-stamp--new .rn-stamp__dot, .rn-persona { animation: none; }
+  .rn-stamp--today .rn-stamp__dot, .rn-stamp--new .rn-stamp__dot { animation: none; }
 }
 
 /* 리뉴얼 3: 점신식 흐름 곡선, 구역 탭, 행운 목록 */
 .score-hero.rn-hero { background: var(--white); border: 1px solid var(--gray-200); box-shadow: none; }
-.rn-flow { margin-top: 4px; text-align: center; }
-.rn-flow__date { margin: 0; font-size: 14px; line-height: 21px; font-weight: 600; color: var(--gray-700); text-align: left; }
-.rn-chart { margin: 4px -4px 0; }
-.rn-chart__svg { display: block; width: 100%; height: auto; overflow: visible; }
-.rn-chart__line { fill: none; stroke: var(--brand); stroke-width: 2.5; stroke-linecap: round; stroke-dasharray: 600; stroke-dashoffset: 600; animation: rn-draw 1s ease-out 0.2s forwards; }
-.rn-chart__next { fill: none; stroke: var(--gray-300); stroke-width: 2; stroke-dasharray: 4 5; }
-.rn-chart__q { fill: var(--white); stroke: var(--gray-300); stroke-width: 1.5; }
-.rn-chart__qt { font-size: 13px; font-weight: 700; fill: var(--gray-500); }
-.rn-chart__dot { fill: var(--brand); stroke: var(--white); stroke-width: 3; animation: rn-stampin 0.5s var(--ease-spring) 1s both; transform-box: fill-box; transform-origin: center; }
 @keyframes rn-draw { to { stroke-dashoffset: 0; } }
-.rn-chart__days { list-style: none; margin: 6px 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); }
-.rn-chart__day { font-size: 13px; line-height: 19.5px; font-weight: 500; color: var(--gray-500); }
-.rn-chart__day--on { justify-self: center; padding: 0 10px; border: 1.5px solid var(--brand); border-radius: 999px; color: var(--brand-strong); font-weight: 700; }
-.rn-flow__k { margin: 18px 0 0; font-size: 14px; line-height: 21px; font-weight: 500; color: var(--gray-700); }
-.rn-flow__v { margin: 0; font-size: 22px; line-height: 31px; font-weight: 700; color: var(--gray-900); }
-.rn-flow__v b { font-size: 56px; line-height: 70px; letter-spacing: -0.03em; }
-.rn-flow__grade { margin: 0; font-size: 17px; line-height: 25.5px; font-weight: 600; color: var(--brand-strong); }
 
 .rn-tabs { position: sticky; top: 0; z-index: 5; display: flex; margin: 16px -20px 0; padding: 0 20px; background: var(--white); border-bottom: 1px solid var(--gray-200); }
 .rn-tab { flex: 1; min-height: 46px; padding: 0; border: 0; background: none; font-size: 15px; line-height: 22.5px; font-weight: 600; color: var(--gray-500); box-shadow: inset 0 -2px 0 transparent; }
-.rn-tab--on { color: var(--gray-900); box-shadow: inset 0 -2px 0 var(--gray-900); }
 #rn-sec-today, #rn-sec-do, #rn-sec-luck, #rn-sec-tmr { scroll-margin-top: 56px; }
 
 .rn-luck { list-style: none; margin: 0; padding: 0; }
@@ -3404,11 +3328,6 @@ strong {
 .rn-luck__k { font-size: 13px; line-height: 19.5px; font-weight: 500; color: var(--gray-600); }
 .rn-luck__v { font-size: 17px; line-height: 25.5px; font-weight: 700; color: var(--gray-900); word-break: keep-all; }
 .rn-luck__thumb { flex: none; display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; border-radius: 50%; background: var(--brand-soft); color: var(--brand-strong); border: 1px solid var(--gray-200); }
-@media (prefers-reduced-motion: reduce) { .rn-chart__line { animation: none; stroke-dashoffset: 0; } .rn-chart__dot { animation: none; } }
-.rn-flow__date { display: flex; justify-content: space-between; }
-.rn-flow__date span { font-size: 13px; line-height: 19.5px; font-weight: 500; color: var(--gray-500); }
-.rn-chips .rn-chip { background: var(--gray-100); }
-.rn-chips .rn-chip:first-child { background: var(--brand-soft); }
 
 /* 리뉴얼 4: 점신식 짝궁합 카드, 한 줄 순위 */
 .rn-tiles { grid-template-columns: 1fr; }
@@ -3471,7 +3390,6 @@ strong {
 .hx--done .hx__top { padding-right: 76px; }
 .hx__orb--done { top: 16px; right: 16px; }
 .score-hero.rn-hero { position: relative; }
-.rn-hero__art { position: absolute; top: 16px; right: 16px; filter: drop-shadow(0 8px 12px rgba(0, 29, 58, 0.14)); }
 .reveal-orb { animation: hx-float 2.4s ease-in-out infinite; filter: drop-shadow(0 14px 18px rgba(0, 29, 58, 0.14)); }
 .compat-q { display: flex; align-items: center; justify-content: center; width: 72px; height: 72px; border-radius: 50%; border: 2px dashed var(--gray-300); font-size: 22px; line-height: 31px; font-weight: 700; color: var(--gray-400); }
 .compat-pair__art { animation: hx-float 2.6s ease-in-out infinite; }
@@ -3485,13 +3403,8 @@ strong {
 .compat-lock__art { margin: 0 auto 8px; animation: hx-float 2.6s ease-in-out infinite; filter: drop-shadow(0 12px 18px rgba(25, 74, 166, 0.25)); }
 
 /* 리뉴얼 7: 점수 밑 판정 한 줄, 쪽지 카드 (2026-10-26) */
-.rn-flow__verdict { margin: 12px auto 0; max-width: 300px; font-size: 20px; line-height: 29px; font-weight: 700; color: var(--gray-900); word-break: keep-all; text-wrap: balance; }
-.rn-band--ok { color: var(--gray-700); }
-.rn-band--hard { color: #f57800; }
+
 .rn-note { border: 1px solid var(--gray-200); box-shadow: none; }
-.rn-note__top { display: flex; align-items: center; gap: 12px; }
-.rn-note__name { display: flex; flex-direction: column; gap: 2px; }
-.rn-note__name strong { font-size: 17px; line-height: 25.5px; font-weight: 700; color: var(--gray-900); }
 .rn-note__kind { align-self: flex-start; padding: 1px 8px; border-radius: 999px; font-size: 13px; line-height: 19.5px; font-weight: 600; }
 .rn-note__kind--cheer { background: #e8f3ff; color: #1b64da; }
 .rn-note__kind--care { background: #fff3e0; color: #e45600; }
@@ -3501,7 +3414,6 @@ strong {
 
 /* 오늘의 답: 고른 고민에 오늘 어느 쪽인지. 점수 바로 밑 */
 .rn-ans { margin: 16px 0 0; padding: 16px 16px 18px; border-radius: 16px; background: var(--gray-50); text-align: center; }
-.rn-ans__k { margin: 0; font-size: 13px; line-height: 19.5px; font-weight: 600; color: var(--brand-strong); }
 .rn-ans__q { margin: 2px 0 0; font-size: 15px; line-height: 22.5px; font-weight: 500; color: var(--gray-700); word-break: keep-all; }
 .rn-ans__a { margin: 6px 0 0; font-size: 24px; line-height: 33px; font-weight: 700; color: var(--gray-900); word-break: keep-all; }
 .rn-ans__a--good { color: var(--brand-strong); }
@@ -3529,35 +3441,22 @@ strong {
 .app__body .rn-note__msg,
 .app__body .rn-ans__line,
 .app__body .tmr__v,
-.app__body .match__why,
 .app__body .tdc__tiles-why { font-size: 16px; line-height: 24px; font-weight: 500; color: var(--gray-800); }
 .app__body .tdc__act-v,
 .app__body .rn-luck__v,
-.app__body .match__label,
 .app__body .tdc__tiles-k { font-size: 17px; line-height: 25.5px; font-weight: 700; color: var(--gray-900); }
 .app__body .tdc__act-why,
 .app__body .rn-luck__k,
-.app__body .match__hint,
 .app__body .tdc__feeling { font-size: 14px; line-height: 21px; font-weight: 500; color: var(--gray-600); }
-.app__body .rn-persona__v { font-size: 20px; line-height: 29px; }
 .app__body .sec-card + .sec-card,
 .app__body .tdc .sec-card,
 .app__body .rn-tabs + .tdc .sec-card:first-child { margin-top: 16px; }
-.app__body .rn-flow__k { margin-top: 10px; }
-.app__body .rn-chart__days { margin-top: 4px; }
 
 /* 오늘의 답 아래 어제의 답, 내일 카드의 잠긴 내일의 답 */
 .rn-ans__prev { margin: 6px 0 0; font-size: 13px; line-height: 19.5px; font-weight: 500; color: var(--gray-500); word-break: keep-all; }
 .rn-ans__prev s { font-weight: 600; color: var(--gray-600); text-decoration-color: var(--gray-400); }
-.rn-next { margin: 0 0 14px; padding: 14px 16px; border-radius: 16px; background: var(--gray-50); text-align: center; }
-.rn-next__lock { display: inline-flex; align-items: center; gap: 6px; margin: 8px 0 0; padding: 6px 14px; border-radius: 999px; background: var(--gray-200); font-size: 15px; line-height: 22.5px; font-weight: 700; color: var(--gray-700); }
 .app__body .tdc + .sec-card { margin-top: 16px; }
-.rn-flow__row { display: flex; align-items: center; justify-content: center; gap: 10px; }
-.rn-flow__row .rn-flow__grade { padding: 2px 10px; border-radius: 999px; background: var(--brand-soft); }
-.rn-flow__row .rn-band--ok { background: var(--gray-100); }
-.rn-flow__row .rn-band--hard { background: #fff3e0; }
 .app__body .rn-luck__how { margin-top: 2px; font-size: 14px; line-height: 21px; font-weight: 500; color: var(--gray-600); word-break: keep-all; }
-.app__body .rn-compat__btn { width: 100%; margin-top: 16px; }
 
 /* 내 사주 한눈에: 일주, 살, 많은 기운과 모자란 기운, 대운, 올해 */
 .rn-me__row { padding: 14px 0; }
@@ -3607,4 +3506,194 @@ strong {
   line-height: 19.5px;
   font-weight: 600;
   color: var(--gray-700);
+}
+
+/* ── 11-23 개편: 까치, 결과 첫 화면, 접힌 섹션, 회색 쪽지 ── */
+.note-grid .note--facedown {
+  background: var(--gray-100);
+  border-color: var(--gray-100);
+  box-shadow: none;
+}
+.note--facedown::after {
+  /* 접힌 귀퉁이 */
+  content: '';
+  position: absolute;
+  top: -1.5px;
+  right: -1.5px;
+  width: 26px;
+  height: 26px;
+  background: linear-gradient(225deg, var(--white) 50%, var(--gray-300) 50%);
+  border-top-right-radius: var(--radius-xl);
+  border-bottom-left-radius: 6px;
+}
+.note__wax {
+  display: block;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--brand);
+  box-shadow: inset 0 0 0 5px var(--brand-strong);
+}
+.kk-bird {
+  display: block;
+  object-fit: contain;
+}
+.kk-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: var(--space-2) 0 var(--space-5);
+}
+.kk-chip {
+  margin: 0 0 var(--space-2);
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--brand-soft);
+  color: var(--brand-strong);
+  font-size: 13px;
+  line-height: 19.5px;
+  font-weight: 600;
+}
+.kk-hero__k {
+  margin: var(--space-2) 0 0;
+  font-size: 15px;
+  line-height: 22.5px;
+  font-weight: 600;
+  color: var(--gray-700);
+}
+.kk-hero__score {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  margin: 0;
+  color: var(--gray-900);
+}
+.kk-hero__score b {
+  font-size: 56px;
+  line-height: 64px;
+  font-weight: 700;
+}
+.kk-hero__u {
+  font-size: 20px;
+  line-height: 29px;
+  font-weight: 700;
+}
+.kk-delta {
+  margin-left: 6px;
+  font-size: 13px;
+  line-height: 19.5px;
+  font-weight: 600;
+  color: var(--gray-600);
+}
+.kk-delta--up {
+  color: var(--brand-strong);
+}
+.kk-hero__line {
+  margin: var(--space-2) 0 var(--space-4);
+  font-size: 20px;
+  line-height: 29px;
+  font-weight: 700;
+  color: var(--gray-900);
+  word-break: keep-all;
+}
+.kk-two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+  width: 100%;
+  text-align: left;
+}
+.kk-two__cell {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--gray-50);
+}
+.kk-two__k {
+  font-size: 13px;
+  line-height: 19.5px;
+  font-weight: 600;
+  color: var(--brand-strong);
+}
+.kk-two__k--dont {
+  color: var(--gray-600);
+}
+.kk-two__v {
+  font-size: 15px;
+  line-height: 22.5px;
+  font-weight: 600;
+  color: var(--gray-900);
+  word-break: keep-all;
+}
+.kk-three {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.kk-three__row {
+  display: grid;
+  grid-template-columns: 40px 36px 1fr;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+.kk-three__k {
+  font-size: 15px;
+  line-height: 22.5px;
+  font-weight: 600;
+  color: var(--gray-700);
+}
+.kk-three__v {
+  font-size: 17px;
+  line-height: 25.5px;
+  font-weight: 700;
+  color: var(--gray-900);
+}
+.kk-three__line {
+  font-size: 15px;
+  line-height: 22.5px;
+  color: var(--gray-700);
+  word-break: keep-all;
+}
+.kk-more {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--gray-100);
+  margin: var(--space-4) 0;
+}
+.kk-fold {
+  border-bottom: 1px solid var(--gray-100);
+}
+.kk-fold > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 56px;
+  list-style: none;
+  cursor: pointer;
+  font-size: 17px;
+  line-height: 25.5px;
+  font-weight: 600;
+  color: var(--gray-900);
+}
+.kk-fold > summary::-webkit-details-marker {
+  display: none;
+}
+.kk-fold > summary::after {
+  content: '';
+  width: 8px;
+  height: 8px;
+  margin-right: 4px;
+  border-right: 2px solid var(--gray-400);
+  border-bottom: 2px solid var(--gray-400);
+  transform: rotate(45deg);
+  transition: transform 0.15s ease;
+}
+.kk-fold[open] > summary::after {
+  transform: rotate(-135deg);
+}
+.kk-fold[open] {
+  padding-bottom: var(--space-4);
 }

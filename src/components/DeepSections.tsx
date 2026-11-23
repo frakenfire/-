@@ -47,7 +47,7 @@ export function DeepSections({ concernKey, read, userName, compact = false }: Pr
             <span className="deep-hero__badge">{VERDICT_WORD[read.verdict]}</span>
           </div>
           <span className="deep-hero__art" aria-hidden>
-            <Mascot size={72} mood={read.verdict === 'wait' ? 'calm' : 'grin'} bare />
+            <Mascot size={72} mood={read.verdict === 'wait' ? 'calm' : 'grin'} />
           </span>
         </div>
       )}

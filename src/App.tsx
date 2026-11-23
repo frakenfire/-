@@ -718,7 +718,6 @@ export default function App() {
           today={todayDraw?.summary ? { ...todayDraw.summary, done: loadTodayChecks(dateKey, todayDraw.concernKey).done.length } : null}
           stamps={stamps}
           yesterdayDone={checksOn(yesterdayKey)}
-          onCompat={() => setScreen('compat')}
           streak={streak}
           zodiac={zodiac}
           spin={spin}
@@ -794,7 +793,6 @@ export default function App() {
           spin={spin}
           userName={birth?.name ?? null}
           deep={concernKey && deep ? { concernKey, read: deep.read, timing: deep.timing } : null}
-          zodiac={zodiac}
           chartScores={chartScores}
           unlockedConcerns={[...new Set([...unlockedConcerns, ...drawnConcerns(dateKey)])]}
           onUnlockConcern={handleUnlockConcern}
@@ -802,10 +800,8 @@ export default function App() {
           onAskNoti={canAskNotification() && !notiAsked ? handleAskNoti : undefined}
           checked={checks.done}
           onToggleCheck={toggleCheck}
-          stamps={stamps}
           streak={streak}
           yesterdayKey={yesterdayKey}
-          onOpenCompat={() => setScreen('compat')}
           flow={flow}
           onBack={() => goBack()}
         />

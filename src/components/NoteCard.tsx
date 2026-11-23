@@ -1,5 +1,4 @@
 import { Icon } from './Icon.tsx';
-import { Art } from './Art.tsx';
 import type { Note } from '../types/fortune.ts';
 import { NOTE_COLOR_CLASS } from '../data/notes.ts';
 
@@ -32,7 +31,7 @@ export function NoteCard({ note, faceDown, state = 'idle', teaser, onClick }: Pr
     >
       <span className="note__seal" aria-hidden>
         {faceDown || opening ? (
-          <Art name="envelope" size={48} />
+          <span className="note__wax" />
         ) : (
           <Icon name={note.icon} size={26} />
         )}
