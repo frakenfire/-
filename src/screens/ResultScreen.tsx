@@ -146,7 +146,6 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
   const todayBand = deep ? deep.read.todayAsk.band : 'ok';
   // 오늘의 답. 고른 고민이 묻는 '둘 중 어느 쪽' 에 오늘 밴드로 답한다(사장님 2026-10-26: 결과에 차별점이 없다).
   const answer = deep ? todayAnswerOf(deep.concernKey, deep.read.optionKey) : null;
-  const answerPos = { hard: 0, ok: 1, good: 2 }[todayBand];
   const answerKey = deep ? `${deep.concernKey}/${deep.read.optionKey ?? ''}` : '';
   const answerLabel = answer ? answer[todayBand].label : null;
   useEffect(() => { if (answerLabel) saveAnswer(todayKey(), answerKey, answerLabel); }, [answerKey, answerLabel]);
@@ -159,7 +158,8 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
   // 연애, 일, 돈 세 줄. 명식 점수가 있으면 그걸, 없으면 오늘 점수로.
   const three = (['love', 'work', 'money'] as const).map((k) => {
     const c0 = luck.categories.find((c) => c.key === k);
-    const score = chartScores?.[k] ?? c0?.score ?? headScore;
+    // 고른 고민 칸은 맨 위 점수와 같은 숫자여야 한다. 82점 밑에 연애 75 가 뜨면 어느 게 맞는지 모른다.
+    const score = deep?.concernKey === k ? headScore : chartScores?.[k] ?? c0?.score ?? headScore;
     const line = (CATEGORY_INTERP[k]?.[band(score)] ?? '').split(/(?<=[.!?])\s+/)[0];
     return { k, label: c0?.label ?? k, score, line };
   });
@@ -174,10 +174,22 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
         </button>
       }
     >
-      {/* 첫 화면. 점수, 한 줄 결론, 해볼 것과 참을 것까지 스크롤 없이(11-23 개편) */}
-      <section className="kk-hero" aria-label="오늘 점수">
+      {/* 1. 뽑은 쪽지부터 크게 편다. 뽑기 앱(타로, 포춘쿠키)은 뽑은 것을 맨 위에 펼치고 풀이를 그 밑에 둔다(11-23) */}
+      <section className="kk-letter" aria-label="오늘의 쪽지">
+        <div className="kk-letter__top">
+          <Mascot src={kkachiFor(headScore, todayBand, deep?.concernKey ?? null)} size={56} />
+          <div className="kk-letter__who">
+            <p className="kk-letter__from">까치가 물고 온 쪽지</p>
+            <p className="kk-letter__name">{note.name}</p>
+          </div>
+          <span className={`rn-note__kind rn-note__kind--${NOTE_KIND_CLASS[NOTE_KIND[note.id] ?? '응원']}`}>{NOTE_KIND[note.id] ?? '응원'}</span>
+        </div>
+        <Sentences className="kk-letter__msg" text={noteMsg ?? verdict} />
+      </section>
+
+      {/* 2. 점수 하나와 오늘의 답. 질문과 답이 같이 보여야 답이 무슨 말인지 안다 */}
+      <section className="kk-score" aria-label="오늘 점수">
         {streak > 0 ? <p className="kk-chip"><b className="num">{streak}</b>일째 도장을 찍었어요</p> : null}
-        <Mascot src={kkachiFor(headScore, todayBand, deep?.concernKey ?? null)} size={120} className="kk-hero__bird" />
         <p className="kk-hero__k">
           {userName ? `${userName}님의 ` : ''}
           {concernLabel ? `오늘 ${concernLabel}` : isMonth ? '이번 달' : '오늘'} 점수
@@ -189,18 +201,28 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
             <span className={delta > 0 ? 'kk-delta kk-delta--up' : 'kk-delta'}>어제보다 {delta > 0 ? '+' : ''}{delta}</span>
           ) : null}
         </p>
-        <p className="kk-hero__line">{answer ? answer[todayBand].label : verdict}</p>
-        <div className="kk-two">
-          <div className="kk-two__cell">
-            <span className="kk-two__k">해볼 것</span>
-            <span className="kk-two__v">{decision.do.action}</span>
+        {answer ? (
+          <div className="kk-ans">
+            <p className="kk-ans__q">{answer.q}</p>
+            <p className="kk-ans__a">{answer[todayBand].label}</p>
+            <Sentences className="kk-ans__line" text={answer[todayBand].line} />
+            {yesterdayAnswer && yesterdayAnswer !== answerLabel ? <p className="rn-ans__prev">어제는 <s>{yesterdayAnswer.replace(/^오늘은 /, '')}</s></p> : null}
           </div>
-          <div className="kk-two__cell">
-            <span className="kk-two__k kk-two__k--dont">참을 것</span>
-            <span className="kk-two__v">{decision.dont.action}</span>
-          </div>
-        </div>
+        ) : (
+          <p className="kk-hero__line">{verdict}</p>
+        )}
       </section>
+
+      <div className="kk-two">
+        <div className="kk-two__cell">
+          <span className="kk-two__k">해볼 것</span>
+          <span className="kk-two__v">{decision.do.action}</span>
+        </div>
+        <div className="kk-two__cell">
+          <span className="kk-two__k kk-two__k--dont">참을 것</span>
+          <span className="kk-two__v">{decision.dont.action}</span>
+        </div>
+      </div>
 
       <section className="sec-card kk-three" aria-label="연애, 일, 돈">
         {three.map((r) => (
@@ -214,24 +236,6 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
 
       {/* 나머지는 접어 둔다. 지우지 않고, 궁금한 사람만 연다 */}
       <div className="kk-more">
-        {answer ? (
-          <details className="kk-fold">
-            <summary>오늘의 답</summary>
-            <div className="rn-ans">
-              <p className="rn-ans__q">{answer.q}</p>
-              {yesterdayAnswer ? <p className="rn-ans__prev">{yesterdayAnswer === answerLabel ? '어제와 같은 답이에요' : <>어제는 <s>{yesterdayAnswer.replace(/^오늘은 /, '')}</s></>}</p> : null}
-              <p className={`rn-ans__a rn-ans__a--${todayBand}`}>{answer[todayBand].label}</p>
-              <div className="rn-ans__meter" role="img" aria-label={`${answer.ends[0]}에서 ${answer.ends[1]} 사이, 오늘은 ${answer[todayBand].label}`}>
-                <span>{answer.ends[0]}</span>
-                <span className="rn-ans__track">{[0, 1, 2].map((i) => <i key={i} className={i === answerPos ? 'rn-ans__dot--on' : undefined} />)}</span>
-                <span>{answer.ends[1]}</span>
-              </div>
-              <p className="rn-ans__line">{answer[todayBand].line}</p>
-              {todayBand !== 'hard' && !luckyWhen(luck.time, clock.at).label.startsWith('내일') ? <p className="rn-ans__when">좋은 시간 <b>{luckyWhen(luck.time, clock.at).label}</b></p> : null}
-            </div>
-          </details>
-        ) : null}
-
         <details className="kk-fold">
           <summary>오늘 할 일과 미룰 일</summary>
           <TodayDecisionCard
@@ -247,15 +251,6 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
           />
         </details>
 
-        {noteMsg ? (
-          <details className="kk-fold">
-            <summary>{note.name} 쪽지 한마디</summary>
-            <section className="rn-note" aria-label="오늘의 쪽지">
-              <span className={`rn-note__kind rn-note__kind--${NOTE_KIND_CLASS[NOTE_KIND[note.id] ?? '응원']}`}>{NOTE_KIND[note.id] ?? '응원'} 쪽지</span>
-              <Sentences className="rn-note__msg" text={noteMsg} />
-            </section>
-          </details>
-        ) : null}
 
         {deep ? (
           <details className="kk-fold">
