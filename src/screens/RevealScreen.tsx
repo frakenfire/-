@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { AppLayout } from '../components/AppLayout.tsx';
-import { Art } from '../components/Art.tsx';
+import { Mascot } from '../components/Mascot.tsx';
 import { AdBadge } from '../components/AdNotice.tsx';
 import type { FortuneType } from '../types/fortune.ts';
 
@@ -57,7 +57,7 @@ export function RevealScreen({ fortuneType, special, adNext = false }: Props) {
     <AppLayout>
       <div className="center-hero">
         <div className="reveal-mascot">
-          <Art name="crystal" size={132} className="reveal-orb" />
+          <Mascot size={132} className="reveal-orb" />
         </div>
         <p className="reveal-msg" key={idx}>
           {steps[idx]}

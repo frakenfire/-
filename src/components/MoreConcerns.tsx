@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { AdBadge } from './AdNotice.tsx';
-import { Art, CONCERN_ART } from './Art.tsx';
 import { CONCERNS, type ConcernKey } from '../data/concerns.ts';
 import { Sentences } from './Sentences.tsx';
 
@@ -69,9 +68,6 @@ export function MoreConcerns({ current, unlocked, onUnlock, onOpen }: Props) {
                 disabled={busy !== null}
                 onClick={() => tap(c.key)}
               >
-                <span className="more__icon" aria-hidden>
-                  <Art name={CONCERN_ART[c.key]} size={30} />
-                </span>
                 <span className="more__body">
                   <span className="more__label">{c.label}</span>
                   <span className="more__hook">{c.hook}</span>

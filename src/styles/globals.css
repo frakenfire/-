@@ -2214,17 +2214,7 @@ strong {
 }
 /* 둥근 모서리 사각형에 아이콘을 넣으면 앱 아이콘처럼 보여서 설계 점검이 막는다.
    홈의 '더 해보기' 줄과 같은 원형 틴트로 맞춘다. */
-.concern-row__icon {
-  flex: none;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
-  background: var(--gray-50);
-  color: var(--brand-strong);
-}
+
 .concern-row__body { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
 .concern-row__label { font-size: 17px; line-height: 25.5px; font-weight: 700; color: var(--gray-900); }
 .concern-row__hook { font-size: 14px; line-height: 21px; font-weight: 500; color: var(--gray-700); word-break: keep-all; }
@@ -2975,7 +2965,7 @@ strong {
 .more { list-style: none; margin: 0; padding: 0; }
 .more__row {
   display: grid;
-  grid-template-columns: 40px minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 12px;
   width: 100%;
@@ -2992,17 +2982,7 @@ strong {
 /* 고민 고르기 화면의 아이콘(.concern-row__icon)과 같은 원형을 쓴다.
    둥근 사각형에 아이콘을 담는 모양은 이 앱이 안 쓰는 모양이고,
    디자인 검사가 'AI 가 만든 화면'의 표시로 잡는다. */
-.more__icon {
-  flex: none;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
-  background: var(--gray-50);
-  color: var(--brand-strong);
-}
+
 .more__body { min-width: 0; }
 .more__label {
   display: block;
@@ -3293,7 +3273,6 @@ strong {
 .rn-stamps__hint { margin: 14px 0 0; font-size: 13px; line-height: 19.5px; font-weight: 500; color: var(--gray-600); word-break: keep-all; }
 
 /* 홈: 궁합, 띠 서열 두 칸 */
-.rn-tiles { display: grid; gap: 10px; margin-top: 12px; margin-bottom: var(--space-6); }
 
 /* 리뉴얼 2: 매일 오고 싶게. 숫자는 크게, 도장은 찍히게, 남은 것은 세어 준다 */
 .rn-streak { margin: 0; display: flex; align-items: baseline; gap: 2px; }
@@ -3305,7 +3284,6 @@ strong {
 @keyframes rn-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.1); border-color: var(--brand); } }
 @keyframes rn-stampin { 0% { transform: scale(1.8); opacity: 0; } 60% { transform: scale(0.9); opacity: 1; } 100% { transform: scale(1); } }
 .rn-gift { margin: 14px 0 0; display: flex; align-items: center; gap: 6px; padding: 10px 12px; border-radius: 12px; background: var(--brand-soft); font-size: 14px; line-height: 21px; font-weight: 600; color: var(--brand-strong); }
-.rn-gift__icon { display: flex; }
 .rn-stamps__hint + .rn-gift, .rn-gift + .rn-stamps__hint { margin-top: 10px; }
 .rn-left { margin: 0 0 10px; font-size: 15px; line-height: 22.5px; font-weight: 600; color: var(--gray-700); }
 .rn-left b { font-size: 20px; line-height: 29px; color: var(--brand-strong); }
@@ -3330,12 +3308,6 @@ strong {
 .rn-luck__thumb { flex: none; display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; border-radius: 50%; background: var(--brand-soft); color: var(--brand-strong); border: 1px solid var(--gray-200); }
 
 /* 리뉴얼 4: 점신식 짝궁합 카드, 한 줄 순위 */
-.rn-tiles { grid-template-columns: 1fr; }
-.rn-promo { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 20px; border-radius: 16px; border: 1px solid var(--gray-200); background: var(--white); text-align: left; }
-.rn-promo__txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.rn-promo__k { font-size: 13px; line-height: 19.5px; font-weight: 600; color: var(--brand-strong); }
-.rn-promo__v { font-size: 17px; line-height: 25.5px; font-weight: 700; color: var(--gray-900); word-break: keep-all; }
-.rn-promo__art { flex: none; display: flex; align-items: center; justify-content: center; width: 64px; height: 64px; border-radius: 20px; background: linear-gradient(135deg, var(--brand-soft), var(--white)); color: var(--brand); box-shadow: 0 6px 16px rgba(49, 130, 246, 0.18); }
 
 /* 리뉴얼 5: 메인. 점신처럼 위는 둥근 입체 그림과 큰 글, 아래는 고민 칩과 바로가기 */
 .hx { position: relative; display: flex; flex-direction: column; align-items: flex-start; margin-bottom: 20px; padding: 24px 20px 20px; border-radius: 24px; border: 1px solid var(--gray-200); background: linear-gradient(180deg, #e8f3ff 0, #ffffff 180px); }
@@ -3363,10 +3335,6 @@ strong {
 .hx__pre { font-size: 13px; line-height: 19.5px; font-weight: 500; color: var(--gray-600); }
 .hx__persona { font-size: 20px; line-height: 29px; font-weight: 700; color: var(--gray-900); word-break: keep-all; text-wrap: balance; }
 .hx .rn-progress { width: 100%; }
-
-.qm { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-bottom: 20px; }
-.qm__item { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 6px 0; border: 0; background: none; font-size: 13px; line-height: 19.5px; font-weight: 600; color: var(--gray-800); }
-.qm__orb { display: flex; align-items: center; justify-content: center; width: 58px; height: 58px; border-radius: 20px; background: var(--gray-50); border: 1px solid var(--gray-100); }
 
 .rk { border: 1px solid var(--gray-200); box-shadow: none; }
 .rk__head { display: flex; align-items: baseline; justify-content: space-between; }
@@ -3483,7 +3451,7 @@ strong {
 .app__body [id^="rn-sec-"] { scroll-margin-top: 60px; }
 
 /* 11-18 홈 바로가기 둘, 순위 한 카드, 첫 출석, 궁합 첫 화면 안내, 지우기 버튼 */
-.hm-qm2 { grid-template-columns: repeat(2, 1fr); }
+
 .hm-rank-rest { margin-top: 14px; }
 .stc-first { margin: 0; font-size: 20px; line-height: 29px; font-weight: 700; color: var(--gray-900); }
 .cmp-lead { margin: 4px 0 12px; text-align: center; font-size: 15px; line-height: 22.5px; font-weight: 600; color: var(--gray-700); word-break: keep-all; }

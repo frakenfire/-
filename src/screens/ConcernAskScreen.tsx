@@ -1,6 +1,6 @@
 import { AppLayout } from '../components/AppLayout.tsx';
 import { Icon } from '../components/Icon.tsx';
-import { Art, CONCERN_ART } from '../components/Art.tsx';
+import { Mascot } from '../components/Mascot.tsx';
 import { findConcern, type ConcernKey } from '../data/concerns.ts';
 import { Sentences } from '../components/Sentences.tsx';
 
@@ -19,7 +19,7 @@ export function ConcernAskScreen({ concernKey, onSelect, onBack, inFlow = false 
     <AppLayout onBack={onBack} step={inFlow ? 3 : 2} totalSteps={inFlow ? 4 : 3}>
       <div className="ask-hero">
         <span className="ask-hero__art" aria-hidden>
-          <Art name={CONCERN_ART[concern.key]} size={72} />
+          <Mascot mood="calm" size={72} />
         </span>
         <div className="ask-hero__text">
           <span className="ask-hero__tag">

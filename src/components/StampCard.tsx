@@ -1,5 +1,4 @@
 import { Icon } from './Icon.tsx';
-import { Art } from './Art.tsx';
 import { todayKey } from '../lib/dateSeed.ts';
 
 // 오늘까지 7일. 도장 줄에 쓴다.
@@ -56,8 +55,7 @@ export function StampCard({ stamps, streak, yesterdayDone = 0, id }: { stamps: s
         })}
       </ol>
       <p className="rn-gift">
-        <span className="rn-gift__icon" aria-hidden><Art name="gift" size={22} /></span>
-        {!gift
+                {!gift
           ? '이번 주 쪽지를 광고 없이 여는 날은 다 받았어요.'
           : left === 1 && !drawnToday
             ? '오늘 쪽지는 광고 없이 열려요.'

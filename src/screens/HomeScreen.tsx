@@ -1,8 +1,7 @@
 import { AppLayout } from '../components/AppLayout.tsx';
-import { ZodiacBadge } from '../components/ZodiacBadge.tsx';
 import { StampCard } from '../components/StampCard.tsx';
 import { FeedbackCard } from '../components/FeedbackCard.tsx';
-import { Art, CONCERN_ART } from '../components/Art.tsx';
+import { Mascot } from '../components/Mascot.tsx';
 import { todayVibe } from '../lib/dayVibe.ts';
 import { todayKey } from '../lib/dateSeed.ts';
 import { sajuToday, dailyZodiacRanking } from '../lib/saju.ts';
@@ -58,7 +57,6 @@ type Props = {
   stamps?: string[];
   /** 어제 해본 것 개수 */
   yesterdayDone?: number;
-  onCompat?: () => void;
 };
 
 // 홈 — '클릭해서 시작'하는 호기심 히어로(물음표)를 중심으로 정리.
@@ -74,7 +72,6 @@ export function HomeScreen({
   today = null,
   stamps = [],
   yesterdayDone = 0,
-  onCompat,
 }: Props) {
   // 오늘 이미 뽑았으면 그 결과를 히어로 카드에도 반영한다(잠긴 ?  실제 값).
   // 주간 캘린더는 띠가 있어야 계산된다. 잠금 상태에서도 미리 계산해두면
@@ -129,7 +126,7 @@ export function HomeScreen({
           '오늘은 손에 / 익은 방식대로' 처럼 낱말 중간이 갈라졌다(사장님 2026-10-22). */}
       {today ? (
         <section className="hx hx--done">
-          <Art name={today.concern ? CONCERN_ART[(CONCERNS.find((c) => c.label === today.concern)?.key ?? 'love')] : 'crystal'} size={64} className="hx__orb hx__orb--done" />
+          <Mascot mood="grin" size={64} className="hx__orb hx__orb--done" />
           <div className="hx__top">
             <span className="hx__kw">{today.concern ? `${today.concern} 운세` : '오늘 본 운세'}</span>
             <span className="hx__grade">{today.grade}</span>
@@ -163,7 +160,7 @@ export function HomeScreen({
         </section>
       ) : (
         <section className="hx">
-          <Art name="crystal" size={84} className="hx__orb" />
+          <Mascot size={84} className="hx__orb" />
           <span className="hx__kw">{zodiac && saju ? `오늘 ${zodiac.label}` : '오늘의 한마디'}</span>
           <p className="hx__line">{glue(zodiac && saju ? saju.title : vibe.head)}</p>
           <p className="hx__hint">{glue(zodiac && saju ? saju.headline.split(/(?<=\.)\s+/)[0] : vibe.line)}</p>
@@ -171,7 +168,6 @@ export function HomeScreen({
           <div className="hx__chips">
             {CONCERNS.map((c) => (
               <button key={c.key} type="button" className="hx__chip" onClick={() => onStart(c.key)}>
-                <Art name={CONCERN_ART[c.key]} size={26} />
                 {c.label}
               </button>
             ))}
@@ -187,31 +183,9 @@ export function HomeScreen({
         </section>
       )}
 
-      {/* 바로가기. 점신 첫 화면의 아이콘 줄처럼 자주 가는 곳.
-          출석체크는 바로 아래 카드로 스크롤만 해서 뺐고, 궁합은 아래 배너와
-          같은 그림으로 두 번 나와서 배너 하나만 남겼다(11-18). */}
-      <nav className="qm hm-qm2" aria-label="바로가기">
-        <button type="button" className="qm__item" onClick={() => document.getElementById('home-rank')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>
-          <span className="qm__orb" aria-hidden><Art name="trophy" size={38} /></span>띠별 순위
-        </button>
-        <button type="button" className="qm__item" onClick={onEditBirth ?? (() => onStart())}>
-          <span className="qm__orb" aria-hidden><Art name="id" size={38} /></span>내 정보
-        </button>
-      </nav>
 
       <StampCard stamps={stamps} streak={streak} yesterdayDone={yesterdayDone} id="home-stamp" />
 
-      {onCompat ? (
-        <div className="rn-tiles">
-          <button type="button" className="rn-promo" onClick={onCompat}>
-            <span className="rn-promo__txt">
-              <span className="rn-promo__k">궁합</span>
-              <strong className="rn-promo__v">상대 띠만 고르면 돼요</strong>
-            </span>
-            <span className="rn-promo__art" aria-hidden><Art name="hearts" size={52} /></span>
-          </button>
-        </div>
-      ) : null}
 
       {/* 오늘의 띠 서열. 아무것도 안 넣은 사람도 볼 수 있는 콘텐츠라 '내 띠' 를
           아는 척하지 않는다. 펼치면 같은 카드 안에서 1~3위 단상이 열두 줄 목록으로
@@ -228,7 +202,6 @@ export function HomeScreen({
             return (
               <li key={r.animal} className={`rk__pod rk__pod--${r.rank}`}>
                 <span className="rk__no num">{r.rank}위</span>
-                {z ? <ZodiacBadge zodiac={z} size={44} tone={r.rank === 1 ? 'brand' : undefined} /> : null}
                 <strong className="rk__name">{z?.label}</strong>
                 <span className="rk__gloss">{pairGloss(r.relationGloss)}</span>
               </li>
@@ -248,7 +221,6 @@ export function HomeScreen({
               return (
                 <li key={r.animal} className="rank-row">
                   <span className={`rank-row__no num${r.rank === 1 ? ' rank-row__no--first' : ''}`}>{r.rank}</span>
-                  {z ? <ZodiacBadge zodiac={z} size={32} /> : null}
                   <span className="rank-row__name">{z?.label}</span>
                   <span className={`rank-row__tone rank-row__tone--${relTone(r.relation)}`}>
                     {pairGloss(r.relationGloss)}

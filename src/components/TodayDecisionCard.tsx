@@ -2,10 +2,9 @@ import type { TodayDecision } from '../types/fortune.ts';
 import { Sentences } from './Sentences.tsx';
 import type { ScoreWhy } from '../lib/scoreWhy.ts';
 import { Icon } from './Icon.tsx';
-import { Art, type ArtName } from './Art.tsx';
 
 /** how: 이 아이템을 오늘 어떻게 쓰는지 한 줄. '연회색' 만 있으면 그래서 뭘 하라는 건지 모른다(사장님 2026-10-28) */
-export type Tile = { k: string; v: string; swatch?: string; art?: ArtName; how?: string };
+export type Tile = { k: string; v: string; swatch?: string; how?: string };
 
 type Props = {
   decision: TodayDecision;
@@ -153,8 +152,6 @@ export function TodayDecisionCard({ decision, scoreWhy, date, intro, goods, avoi
   );
 }
 
-const TILE_ART: Record<string, ArtName> = { 색: 'palette', 음식: 'food', 음악: 'music', 시간: 'clock', 방향: 'compass' };
-
 // '그래서 아래 일들은 ~', '그래서 오늘은 ~ 일들이 잘 맞아요' 처럼 목록 제목을 되풀이하는 끝 문장을 뗀다
 const dropSo = (t: string) => t.replace(/\s*그래서[^.]*\.$/, '');
 
@@ -171,9 +168,7 @@ function Tiles({ title, tiles, why }: { title: string; tiles: Tile[]; why: strin
               <strong className="rn-luck__v">{t.v}</strong>
               {t.how ? <span className="rn-luck__how">{t.how}</span> : null}
             </span>
-            <span className="rn-luck__thumb" style={t.swatch ? { background: t.swatch } : undefined} aria-hidden>
-              {t.swatch ? null : <Art name={t.art ?? TILE_ART[t.k] ?? 'sparkles'} size={34} />}
-            </span>
+            {t.swatch ? <span className="rn-luck__thumb" style={{ background: t.swatch }} aria-hidden /> : null}
           </li>
         ))}
       </ul>

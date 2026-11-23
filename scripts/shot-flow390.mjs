@@ -1,0 +1,36 @@
+// 390x844 흐름 한 바퀴: 홈, 고민, 쪽지, 로딩, 결과(첫 화면, 아래), 다시 홈
+//   node scripts/shot-flow390.mjs <폴더>
+import { chromium } from 'playwright-core';
+import { mkdirSync } from 'node:fs';
+const out = process.argv[2] || 'shots';
+mkdirSync(out, { recursive: true });
+const b = await chromium.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe' });
+const page = await b.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+const sleep = (ms) => page.waitForTimeout(ms);
+const shot = (n) => page.screenshot({ path: `${out}/${n}.png` });
+await page.goto('http://localhost:5173/');
+await page.evaluate(() => localStorage.clear());
+await page.reload(); await sleep(1200);
+await shot('1-home');
+await page.getByRole('button', { name: /운세 보기/ }).first().click(); await sleep(600);
+await page.getByPlaceholder('한글 이름').fill('김토스'); await page.locator('[role=listbox][aria-label="태어난 해"] [role=option][aria-selected=true]').click(); await page.getByRole('button', { name: /태어난 시각을 몰라요/ }).click();
+await page.getByRole('button', { name: '여자' }).first().click();
+await page.locator('button.btn--primary').click(); await sleep(800);
+await shot('2-concern');
+await page.getByRole('button', { name: /연애/ }).first().click(); await sleep(600);
+await shot('3-ask');
+await page.getByRole('button', { name: /썸을 타는/ }).first().click(); await sleep(1500);
+await page.locator('.note-grid > *').first().click({ force: true }); await sleep(1600);
+await shot('4-reveal');
+await sleep(6500);
+await shot('5-result');
+await page.evaluate(() => window.scrollTo(0, 900)); await sleep(400);
+await shot('6-result-mid');
+await page.evaluate(() => window.scrollTo(0, 99999)); await sleep(400);
+await shot('7-result-end');
+await page.goto('http://localhost:5173/'); await sleep(1500);
+await shot('8-home-after');
+await page.evaluate(() => window.scrollTo(0, 99999)); await sleep(400);
+await shot('9-home-end');
+await b.close();
+console.log('done');
