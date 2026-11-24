@@ -173,6 +173,13 @@ export function KkachiChat(p: Props) {
     ok: '이런 날은 크게 움직이기보다 지금 하던 걸 차분히 이어 가는 게 안전해요.',
     hard: '이런 날은 새로 시작하기보다 한 걸음 물러서서 지켜보는 게 좋아요.',
   } as const;
+  // 쪽지 세 덩이(사장님 11-24 선택: 오늘 생길 일 → 왜 → 오늘 할 일)
+  const scene = CONCERN_TODAY[p.concernKey][p.read.todayGroup];
+  const pillar0 = p.read.chart.dayPillar;
+  const doList = [dec.do.action, ...(dec.more?.dos ?? []).map((x) => x.action)].slice(0, 3);
+  const dontList = [dec.dont.action, ...(dec.more?.donts ?? []).map((x) => x.action)].slice(0, 3);
+  const why = `${pillar0 ? `${pillar0.name}인 ${p.name ? `${p.name}님` : '나'}에게 ` : ''}오늘은 ${GROUP_DAY[p.read.todayGroup]} 날이에요. ${WHY_TAIL[p.band](luckName)}`;
+
   // 쪽지 아래 '이어서 물어보기 좋은 질문'. 사주핑처럼 답 내용에 붙은 구체적인 질문을 띄우고,
   // 사용자가 '이제 됐어' 를 누르거나 다 물으면 다음으로 넘어간다(사장님 11-24: '왜 그래/다른 건' 이 뭐냐).
   const turns: { k: string; btn: string; say: ReactNode }[] = [
@@ -183,17 +190,13 @@ export function KkachiChat(p: Props) {
       k: 'delta', btn: `${p.score}점이면 괜찮은 거야?`,
       say: <><span className="kc-s">오늘 {luckName}은 {p.score}점으로 {bandWord}.</span><span className="kc-s">{BAND_WHY[p.band]}</span></>,
     }]),
-    { k: 'do', btn: '할 만한 게 더 있어?', say: <><span className="kc-s"><span className="kc-k">하면 좋은 것</span> {dec.do.action}</span>{dec.do.why ? <Lines text={dec.do.why} /> : null}</> },
-    { k: 'dont', btn: '오늘 하면 안 되는 건?', say: <><span className="kc-s"><span className="kc-k">주의할 것</span> {dec.dont.action}</span>{dec.dont.why ? <Lines text={dec.dont.why} /> : null}</> },
+    // 쪽지에 적은 할 일·하지 말 일의 이유를 묻는다
+    { k: 'do', btn: '그걸 왜 해야 해?', say: <><span className="kc-s"><span className="kc-k">{dec.do.action}</span></span>{dec.do.why ? <Lines text={dec.do.why} /> : null}<Lines text={scene.act} /></> },
+    { k: 'dont', btn: '그건 왜 하면 안 돼?', say: <><span className="kc-s"><span className="kc-k">{dec.dont.action}</span></span>{dec.dont.why ? <Lines text={dec.dont.why} /> : null}</> },
     ...(p.days.good.length === 2 ? [{ k: 'when', btn: WHEN_Q[p.concernKey], say: <><span className="kc-s">이번 달에는 {dayLabel(p.days.good[0])}과 {dayLabel(p.days.good[1])}이 {DAY_TITLE[p.concernKey]}이에요.</span>{p.days.bad ? <span className="kc-s">{dayLabel(p.days.bad)}은 피하는 게 좋아요.</span> : null}</> }] : []),
     ...(month ? [{ k: 'month', btn: `이번 달 ${luckName}은?`, say: <Lines text={month.v} /> }] : []),
   ];
   const DONE = '이제 됐어';
-
-  // 쪽지 세 덩이(사장님 11-24 선택: 오늘 생길 일 → 왜 → 오늘 할 일)
-  const scene = CONCERN_TODAY[p.concernKey][p.read.todayGroup];
-  const pillar0 = p.read.chart.dayPillar;
-  const why = `${pillar0 ? `${pillar0.name}인 ${p.name ? `${p.name}님` : '나'}에게 ` : ''}오늘은 ${GROUP_DAY[p.read.todayGroup]} 날이에요. ${WHY_TAIL[p.band](luckName)}`;
 
   // 1) 쪽지부터: 질문, 답, 점수, 하면 좋은 것과 주의할 것, 행운의 아이템
   note(<>
@@ -208,9 +211,14 @@ export function KkachiChat(p: Props) {
       <p className="kc-note__k">왜 그런가요</p>
       <p className="kc-note__v"><Lines text={why} /></p>
     </div>
+    {/* 사장님 11-24: 오늘 할 일과 하지 말아야 할 일을 쪽지에서 말해 주고, 대화는 그다음 */}
     <div className="kc-note__sec">
       <p className="kc-note__k">오늘 할 일</p>
-      <p className="kc-note__v"><Lines text={scene.act} /></p>
+      <ul className="kc-note__list">{doList.map((t) => <li key={t}>{t}</li>)}</ul>
+    </div>
+    <div className="kc-note__sec">
+      <p className="kc-note__k">오늘 하지 말아야 할 일</p>
+      <ul className="kc-note__list kc-note__list--no">{dontList.map((t) => <li key={t}>{t}</li>)}</ul>
     </div>
     <p className="kc-note__score">{luckName} <b className="num">{p.score}점</b>{p.delta ? <span>어제보다 {Math.abs(p.delta)}점 {p.delta > 0 ? '상승' : '하락'}</span> : null}</p>
     {p.goods ? <p className="kc-note__lucky">행운의 아이템 <b>{p.goods.color} 소품, {p.goods.direction === '가운데' ? '가운데 자리' : `${p.goods.direction} 방향의 자리`}</b></p> : null}

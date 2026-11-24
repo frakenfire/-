@@ -3856,6 +3856,35 @@ strong {
   color: var(--gray-800);
   word-break: keep-all;
 }
+.kc-note__list {
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.kc-note__list li {
+  position: relative;
+  padding-left: 18px;
+  font-size: 16px;
+  line-height: 24px;
+  color: var(--gray-800);
+  word-break: keep-all;
+}
+.kc-note__list li + li {
+  margin-top: 6px;
+}
+.kc-note__list li::before {
+  content: '';
+  position: absolute;
+  left: 2px;
+  top: 9px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--brand);
+}
+.kc-note__list--no li::before {
+  background: var(--gray-400);
+}
 .kc-note__lucky {
   margin-top: 8px;
   font-size: 13px;
