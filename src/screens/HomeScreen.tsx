@@ -8,7 +8,7 @@ import { sajuToday, dailyZodiacRanking } from '../lib/saju.ts';
 import type { BranchRelation } from '../lib/saju.ts';
 import { buildRankingShareText } from '../lib/share.ts';
 import { findZodiac, type Zodiac } from '../data/zodiac.ts';
-import { CONCERNS, type ConcernKey } from '../data/concerns.ts';
+import { type ConcernKey } from '../data/concerns.ts';
 import { useState } from 'react';
 
 // 글자를 세 갈래로 묶는다. 같은 글자는 언제나 같은 색이 되도록, 점수가 아니라
@@ -156,19 +156,11 @@ export function HomeScreen({
       ) : (
         <section className="hx">
           <Mascot size={84} className="hx__orb" />
-          <span className="hx__kw">{zodiac && saju ? `오늘 ${zodiac.label}` : '오늘의 한마디'}</span>
+          <span className="hx__kw">{zodiac && saju ? `오늘 ${zodiac.label}` : '까치가 물고 온 오늘의 한마디'}</span>
           <p className="hx__line">{glue(zodiac && saju ? saju.title : vibe.head)}</p>
           <p className="hx__hint">{glue(zodiac && saju ? saju.headline.split(/(?<=\.)\s+/)[0] : vibe.line)}</p>
-          <p className="hx__ask">어떤 고민이 있나요?</p>
-          <div className="hx__chips">
-            {CONCERNS.map((c) => (
-              <button key={c.key} type="button" className="hx__chip" onClick={() => onStart(c.key)}>
-                {c.label}
-              </button>
-            ))}
-          </div>
           <button type="button" className="btn btn--primary hx__cta" onClick={() => onStart()}>
-            {todayNoteName ? '새 쪽지 뽑기' : '오늘의 운세 보기'}
+            {todayNoteName ? '새 쪽지 뽑기' : '오늘 쪽지 열기'}
           </button>
           {todayNoteName && onReopen ? (
             <button type="button" className="btn btn--weak hx__cta hx__cta--sub" onClick={onReopen}>
