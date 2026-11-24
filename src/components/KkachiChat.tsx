@@ -69,6 +69,12 @@ function Bot({ children, face }: { children: ReactNode; face?: string }) {
 function Lines({ text }: { text: string }) {
   return <>{splitSentences(text).map((l) => <span key={l} className="kc-s">{l}</span>)}</>;
 }
+// 쪽지 한 장. 쪽지를 열면 이것부터 보이고, 대화는 그 아래에서 한다
+// (사장님 11-24: 쪽지를 열어 보면 쪽지를 알려 주고 그다음에 대화를 해야지)
+function Note({ children }: { children: ReactNode }) {
+  return <div className="kc-note">{children}</div>;
+}
+
 function Me({ text }: { text: string }) {
   return (
     <div className="kc-row kc-row--me">
@@ -118,6 +124,7 @@ export function KkachiChat(p: Props) {
   const items: ReactNode[] = [];
   let stopped = false;
   const bot = (node: ReactNode, face?: string) => { if (!stopped) items.push(<Bot face={face}>{node}</Bot>); };
+  const note = (node: ReactNode) => { if (!stopped) items.push(<Note>{node}</Note>); };
   const me = (t: string) => { if (!stopped) items.push(<Me text={t} />); };
   const ask = (options: string[], onPick: (v: string) => void) => {
     if (stopped) return;
@@ -133,7 +140,6 @@ export function KkachiChat(p: Props) {
 
   // 채팅으로 쪽지를 안내한다(사장님 11-24: 채팅으로 먼저 쪽지를 안내하고, 물어보면서 얘기하고,
   // 어느 선에서 끊고 나머지는 내일 보자). 사용자는 버튼으로 묻고 까치는 한두 줄로 답한다.
-  const [head, ...rest] = splitSentences(pick.line);
   const dec = p.read.todayDecision;
   const bandWord = p.band === 'good' ? '좋은 편이에요' : p.band === 'ok' ? '무난한 편이에요' : '조금 약한 편이에요';
   // '왜?' 는 결론과 같은 쪽을 가리켜야 한다. 답은 점수 구간으로 정해지니 이유도 점수로 댄다
@@ -146,11 +152,7 @@ export function KkachiChat(p: Props) {
   const tip = todayIntroOf(p.concernKey, p.read.todayGroup).do;
   const turns: { k: string; btn: string; say: ReactNode }[][] = [
     [
-      { k: 'why', btn: '왜?', say: <><span className="kc-s">오늘 {luckName}은 <b>{p.score}점</b>으로 {bandWord}.{p.delta ? ` 어제보다 ${Math.abs(p.delta)}점 ${p.delta > 0 ? '올랐어요' : '내려갔어요'}.` : ''}</span><span className="kc-s">{BAND_WHY[p.band]}</span></> },
-      { k: 'what', btn: '그럼 뭐 하면 돼?', say: <>{rest.length ? <Lines text={rest.join(' ')} /> : null}<span className="kc-s"><span className="kc-k">하면 좋은 것</span> {dec.do.action}</span></> },
-    ],
-    [
-      { k: 'care', btn: '조심할 건 없어?', say: <><span className="kc-s"><span className="kc-k">주의할 것</span> {dec.dont.action}</span>{p.goods ? <span className="kc-s"><span className="kc-k">행운의 아이템</span> {p.goods.color} 소품, {p.goods.direction === '가운데' ? '가운데 자리' : `${p.goods.direction} 방향의 자리`}</span> : null}</> },
+      { k: 'why', btn: '왜 그래?', say: <><span className="kc-s">오늘 {luckName}이 {p.score}점으로 {bandWord}.</span><span className="kc-s">{BAND_WHY[p.band]}</span></> },
       { k: 'tip', btn: '다른 건?', say: <Lines text={tip} /> },
     ],
     [
@@ -158,10 +160,21 @@ export function KkachiChat(p: Props) {
     ],
   ];
 
-  // 쪽지 질문은 사용자가 고른 고민이라 사용자 말풍선으로 묻고, 까치가 답한다
-  bot(<>{p.name ? `${p.name}님, ` : ''}오늘 쪽지 열어 볼게요.</>, p.bird);
-  me(p.answer.q.replace(/까요/g, '까'));
-  bot(<Lines text={head} />, KKACHI.base);
+  // 1) 쪽지부터: 질문, 답, 점수, 하면 좋은 것과 주의할 것, 행운의 아이템
+  note(<>
+    <p className="kc-note__top"><span>오늘의 쪽지</span><span>{dayLabel(p.dateKey)}</span></p>
+    <p className="kc-note__q">{p.answer.q.replace(/까\?$/, '까요?')}</p>
+    <p className="kc-note__a"><Lines text={pick.line} /></p>
+    <p className="kc-note__score">{luckName} <b className="num">{p.score}점</b>{p.delta ? <span>어제보다 {Math.abs(p.delta)}점 {p.delta > 0 ? '상승' : '하락'}</span> : null}</p>
+    <dl className="kc-note__rows">
+      <div><dt>하면 좋은 것</dt><dd>{dec.do.action}</dd></div>
+      <div><dt>주의할 것</dt><dd>{dec.dont.action}</dd></div>
+      {p.goods ? <div><dt>행운의 아이템</dt><dd>{p.goods.color} 소품, {p.goods.direction === '가운데' ? '가운데 자리' : `${p.goods.direction} 방향의 자리`}</dd></div> : null}
+    </dl>
+  </>);
+
+  // 2) 그다음 대화
+  bot(<>{p.name ? `${p.name}님, ` : ''}쪽지에서 더 궁금한 게 있으면 물어보세요.</>, p.bird);
   for (const g of turns) {
     for (const t of g.filter((x) => steps.includes(x.k)).sort((a, b) => steps.indexOf(a.k) - steps.indexOf(b.k))) { me(t.btn); bot(t.say); }
     const left = g.filter((x) => !steps.includes(x.k));
