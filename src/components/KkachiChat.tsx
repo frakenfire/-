@@ -93,7 +93,6 @@ function Pick({ options, onPick }: { options: string[]; onPick: (v: string) => v
 }
 
 export function KkachiChat(p: Props) {
-  const who = p.name ? `${p.name}님` : '오늘';
   const [past, setPast] = useState(() => loadTalk('pastHit'));
   const [plan, setPlan] = useState(() => loadTalk(`plan:${p.dateKey}`));
   const yPlan = loadTalk(`plan:${p.yesterdayKey}`);
@@ -143,81 +142,7 @@ export function KkachiChat(p: Props) {
   const didOf = (v: string) => v.split('|')[1] ?? `${v} 쪽으로`;
   const btnOf = (v: string) => v.split('|')[0];
 
-  if (yPlan) {
-    bot(<>어제 {didOf(yPlan)} 했죠. 해 보니 어땠어요?</>, KKACHI.base);
-    if (yHow) {
-      me(yHow);
-      bot(yHow === '잘 됐어' ? '잘하셨어요. 오늘 쪽지에서 그다음 걸음을 알려 드릴게요.' : '하루로 끝나는 일이 아니에요. 오늘 운세를 보고 다시 정해도 늦지 않아요.');
-    } else ask(['잘 됐어', '별로였어'], (v) => { saveTalk(`how:${p.yesterdayKey}`, v); writeLog(readLog().map((r) => (r.d === p.yesterdayKey ? { ...r, how: v } : r))); setYHow(v); });
-  }
-
-  bot(<>{who}, 오늘의 쪽지를 물고 왔어요.</>, p.bird);
-
-  // 쌓인 내 이야기. 사주핑 리뷰에서 가장 많이 칭찬받은 게 '내가 말한 걸 기억한다' 였다
-  if (!firstDay) {
-    bot(<>
-      <H>까치가 기억하는 것</H>
-      {pillar ? <span className="kc-mem"><span className="kc-k">나</span> {pillar.name}, {pillar.nick}</span> : null}
-      {past && p.clash ? <span className="kc-mem"><span className="kc-k">삶의 자리가 바뀐 해</span> {p.clash.past.join('년, ')}년({past === '맞아' ? '맞혔어요' : '아니었어요'}), 다음은 {p.clash.next}년</span> : null}
-      {shownKnown.map((a) => <span key={a.id} className="kc-mem"><span className="kc-k">{a.k}</span> {answers[a.id]!.split('|')[0]}</span>)}
-      {known.length > shownKnown.length ? <span className="kc-mem"><span className="kc-k">그 밖에</span> {known.length - shownKnown.length}가지를 더 기억하고 있어요</span> : null}
-      {log.length ? <span className="kc-mem"><span className="kc-k">까치와 정한 날</span> {log.length}번, 그중 잘 됐다고 한 날 {goodDays}번</span> : null}
-    </>);
-  }
-
-  if (firstDay && p.clash && p.clash.past.length) {
-    bot(<>쪽지를 열기 전에 하나 맞혀 볼게요.<br />{p.clash.past.join('년이나 ')}년에 이사나 이직, 이별처럼 삶의 자리가 크게 바뀐 일이 있었죠?</>);
-    if (past) {
-      me(past);
-      bot(past === '맞아'
-        ? `역시 그렇군요. 그 두 해에는 내 사주와 정면으로 부딪히는 글자가 들어와서 이사나 이직 같은 큰 변화가 생기기 쉬워요. 이런 해가 다시 돌아오는 건 ${p.clash.next}년이에요.`
-        : `그렇다면 그해에는 겉으로 드러난 변화보다 마음속 결심이 크게 바뀌었을 수 있어요. 같은 글자가 다시 들어오는 해는 ${p.clash.next}년이에요.`);
-    } else ask(['맞아', '아니'], (v) => { saveTalk('pastHit', v); saveTalk('pastHitDate', p.dateKey); setPast(v); });
-  }
-
-  // 하루에 하나씩 나에 대해 묻는다. 과거 맞히기를 한 날은 건너뛴다(질문이 몰리면 귀찮다)
-  const pastDone = !p.clash?.past.length || (!!past && !pastAskedToday);
-  const today = askedToday ?? (pastDone ? nextAsk : undefined);
-  if (today) {
-    bot(<>하나만 여쭤볼게요. 알려 주시면 다음 쪽지부터 반영할게요.<br /><b>{today.q}</b></>, KKACHI.base);
-    if (answers[today.id]) {
-      me(answers[today.id]!.split('|')[0]);
-      bot('기억해 둘게요.');
-    } else {
-      ask(today.options, (v) => {
-        const val = `${v}|${p.dateKey}`;
-        saveTalk(`ask:${p.concernKey}:${today.id}`, val);
-        setAnswers((m) => ({ ...m, [today.id]: val }));
-      });
-    }
-  }
-
-  // 나에 대해 물을 게 다 떨어지면 오늘 질문
-  if (!today && pastDone) {
-    // 사람이 쓴 질문과 제미나이 초안을 다듬은 질문을 섞는다. 날짜로 돌려서 한 달 가까이 겹치지 않는다
-    const pool = [...(KKACHI_TODAY[p.concernKey] ?? []), ...(KKACHI_TODAY_G[p.concernKey] ?? [])];
-    const dayNo = Math.floor(Date.parse(`${p.dateKey}T12:00:00Z`) / 86400000);
-    const tq = pool.length ? pool[dayNo % pool.length] : null;
-    if (tq) {
-      bot(tq.q, KKACHI.base);
-      if (todayQ) {
-        me(todayQ);
-        const reply = tq.reply[todayQ]?.[p.band];
-        if (reply) bot(reply);
-      } else {
-        ask(tq.options, (v) => { saveTalk(`todayQ:${p.dateKey}`, v); setTodayQ(v); });
-      }
-    }
-  }
-
-  if (firstDay && pillar) {
-    bot(<>
-      {p.name ? `${p.name}님은 ` : ''}{pillar.name}예요. {withJosa(p.read.chart.ilgan.gloss, '을를')} 닮아 {pillar.nick}이에요.
-      {star ? <><br /><br /><H>{star.name}</H>{star.v}</> : null}
-      {lack ? <><br /><br /><H>{lack.name}</H>{lack.v}</> : null}
-      {decade ? <><br /><br /><H>지금의 대운</H>{decade.v}</> : null}
-    </>);
-  }
+  bot(<>{p.name ? `${p.name}님이 ` : ''}고른 쪽지를 펼쳐 볼게요.</>, p.bird);
 
   // 질문을 제목으로 두고 답은 문단으로(사장님 본보기 11-24)
   bot(<>
@@ -273,6 +198,82 @@ export function KkachiChat(p: Props) {
       {p.week.best ? <span className="kc-li"><span className="kc-k">이번 주 가장 좋았던 날</span> {dayLabel(p.week.best.date)}({p.week.best.score}점)</span> : null}
       {p.week.next.length === 2 ? <span className="kc-li"><span className="kc-k">다음 주 좋은 날</span> {dayLabel(p.week.next[0])}, {dayLabel(p.week.next[1])}</span> : null}
     </>, KKACHI.happy);
+  }
+
+  // 쪽지 내용을 먼저 다 보여 주고, 묻는 건 그다음에 한다(사장님 11-24: 쪽지를 뽑았는데 질문부터 나오면 말이 안 된다)
+  if (yPlan) {
+    bot(<>어제 {didOf(yPlan)} 했죠. 해 보니 어땠어요?</>, KKACHI.base);
+    if (yHow) {
+      me(yHow);
+      bot(yHow === '잘 됐어' ? '잘하셨어요. 오늘 쪽지의 하면 좋은 것도 이어서 해 보세요.' : '하루 만에 결과가 나오는 일은 아니에요. 오늘 쪽지를 보고 다시 정해도 늦지 않아요.');
+    } else ask(['잘 됐어', '별로였어'], (v) => { saveTalk(`how:${p.yesterdayKey}`, v); writeLog(readLog().map((r) => (r.d === p.yesterdayKey ? { ...r, how: v } : r))); setYHow(v); });
+  }
+
+
+  // 쌓인 내 이야기. 사주핑 리뷰에서 가장 많이 칭찬받은 게 '내가 말한 걸 기억한다' 였다
+  if (!firstDay) {
+    bot(<>
+      <H>까치가 기억하는 것</H>
+      {pillar ? <span className="kc-mem"><span className="kc-k">나</span> {pillar.name}, {pillar.nick}</span> : null}
+      {past && p.clash ? <span className="kc-mem"><span className="kc-k">삶의 자리가 바뀐 해</span> {p.clash.past.join('년, ')}년({past === '맞아' ? '맞혔어요' : '아니었어요'}), 다음은 {p.clash.next}년</span> : null}
+      {shownKnown.map((a) => <span key={a.id} className="kc-mem"><span className="kc-k">{a.k}</span> {answers[a.id]!.split('|')[0]}</span>)}
+      {known.length > shownKnown.length ? <span className="kc-mem"><span className="kc-k">그 밖에</span> {known.length - shownKnown.length}가지를 더 기억하고 있어요</span> : null}
+      {log.length ? <span className="kc-mem"><span className="kc-k">까치와 정한 날</span> {log.length}번, 그중 잘 됐다고 한 날 {goodDays}번</span> : null}
+    </>);
+  }
+
+  if (firstDay && p.clash && p.clash.past.length) {
+    bot(<>사주를 보다 보니 하나 맞혀 볼 수 있을 것 같아요.<br />{p.clash.past.join('년이나 ')}년에 이사나 이직, 이별처럼 삶의 자리가 크게 바뀐 일이 있었죠?</>);
+    if (past) {
+      me(past);
+      bot(past === '맞아'
+        ? `역시 그렇군요. 그 두 해에는 내 사주와 정면으로 부딪히는 글자가 들어와서 이사나 이직 같은 큰 변화가 생기기 쉬워요. 이런 해가 다시 돌아오는 건 ${p.clash.next}년이에요.`
+        : `그렇다면 그해에는 겉으로 드러난 변화보다 마음속 결심이 크게 바뀌었을 수 있어요. 같은 글자가 다시 들어오는 해는 ${p.clash.next}년이에요.`);
+    } else ask(['맞아', '아니'], (v) => { saveTalk('pastHit', v); saveTalk('pastHitDate', p.dateKey); setPast(v); });
+  }
+
+  // 하루에 하나씩 나에 대해 묻는다. 과거 맞히기를 한 날은 건너뛴다(질문이 몰리면 귀찮다)
+  const pastDone = !p.clash?.past.length || (!!past && !pastAskedToday);
+  const today = askedToday ?? (pastDone ? nextAsk : undefined);
+  if (today) {
+    bot(<>하나만 여쭤볼게요. 알려 주시면 내일 쪽지는 지금 상황에 맞춰 써 드릴게요.<br /><b>{today.q}</b></>, KKACHI.base);
+    if (answers[today.id]) {
+      me(answers[today.id]!.split('|')[0]);
+      bot('기억해 둘게요.');
+    } else {
+      ask(today.options, (v) => {
+        const val = `${v}|${p.dateKey}`;
+        saveTalk(`ask:${p.concernKey}:${today.id}`, val);
+        setAnswers((m) => ({ ...m, [today.id]: val }));
+      });
+    }
+  }
+
+  // 나에 대해 물을 게 다 떨어지면 오늘 질문
+  if (!today && pastDone) {
+    // 사람이 쓴 질문과 제미나이 초안을 다듬은 질문을 섞는다. 날짜로 돌려서 한 달 가까이 겹치지 않는다
+    const pool = [...(KKACHI_TODAY[p.concernKey] ?? []), ...(KKACHI_TODAY_G[p.concernKey] ?? [])];
+    const dayNo = Math.floor(Date.parse(`${p.dateKey}T12:00:00Z`) / 86400000);
+    const tq = pool.length ? pool[dayNo % pool.length] : null;
+    if (tq) {
+      bot(tq.q, KKACHI.base);
+      if (todayQ) {
+        me(todayQ);
+        const reply = tq.reply[todayQ]?.[p.band];
+        if (reply) bot(reply);
+      } else {
+        ask(tq.options, (v) => { saveTalk(`todayQ:${p.dateKey}`, v); setTodayQ(v); });
+      }
+    }
+  }
+
+  if (firstDay && pillar) {
+    bot(<>
+      {p.name ? `${p.name}님은 ` : ''}{pillar.name}예요. {withJosa(p.read.chart.ilgan.gloss, '을를')} 닮아 {pillar.nick}이에요.
+      {star ? <><br /><br /><H>{star.name}</H>{star.v}</> : null}
+      {lack ? <><br /><br /><H>{lack.name}</H>{lack.v}</> : null}
+      {decade ? <><br /><br /><H>지금의 대운</H>{decade.v}</> : null}
+    </>);
   }
 
   const closeQ = close?.q ?? `오늘은 ${p.answer.ends[1]} 쪽으로 해 볼까요, 아니면 ${p.answer.ends[0]} 쪽으로 갈까요?`;
