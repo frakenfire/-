@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Mascot, kkachiFor } from '../components/Mascot.tsx';
+import { KkachiChat } from '../components/KkachiChat.tsx';
 import { MoreConcerns } from '../components/MoreConcerns.tsx';
 import { AppLayout } from '../components/AppLayout.tsx';
 import { Disclaimer } from '../components/Disclaimer.tsx';
@@ -65,12 +66,14 @@ type Props = {
   /** 오늘 해보면 좋은 것 체크 */
   checked?: number[];
   onToggleCheck?: (i: number) => void;
+  /** 까치 대화에 쓰는 과거 맞히기 해와 앞으로 좋은 날 */
+  talk?: { clash: { past: number[]; next: number } | null; days: { good: string[]; bad: string | null } } | null;
   /** 그제, 어제 점수. 오늘 흐름 곡선에 쓴다 */
   flow?: number[] | null;
   onBack: () => void;
 };
 
-export function ResultScreen({ result, note, busy, onShare, userName, deep = null, chartScores = null, unlockedConcerns = [], onUnlockConcern, onOpenConcern, onAskNoti, checked, onToggleCheck, flow = null, onBack, streak = 0, yesterdayKey }: Props) {
+export function ResultScreen({ result, note, busy, onShare, userName, deep = null, chartScores = null, unlockedConcerns = [], onUnlockConcern, onOpenConcern, onAskNoti, checked, onToggleCheck, flow = null, talk = null, onBack, streak = 0, yesterdayKey }: Props) {
   const { luck } = result;
   const isMonth = result.reading.scale === 'month';
   // 지금이 하루의 어느 토막인지. 지나간 토막은 오늘의 풀이에서 접는다.
@@ -177,6 +180,26 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
         </button>
       }
     >
+      {/* 고민을 골라 들어왔으면 까치가 먼저 말을 거는 대화로 연다(11-24). 아니면 예전 첫 화면 */}
+      {deep && answer && talk ? (
+        <KkachiChat
+          name={userName}
+          concernKey={deep.concernKey}
+          concernLabel={concernLabel ?? ''}
+          read={deep.read}
+          answer={answer}
+          band={todayBand}
+          score={headScore}
+          delta={delta}
+          goods={boost ? { color: luck.color.name, direction: luck.direction } : null}
+          clash={talk.clash}
+          days={talk.days}
+          dateKey={todayKey()}
+          yesterdayKey={yesterdayKey ?? ''}
+          bird={kkachiFor(headScore, todayBand, deep.concernKey)}
+        />
+      ) : (
+      <>
       {/* 첫 화면은 눈 갈 곳 하나. 코스타처럼 큰 한 줄, 해볼 것과 참을 것은 상자 없이 두 칸.
           뽑기 앱(타로)처럼 뽑은 쪽지가 먼저 나온다(11-23 개편, 앱스토어 화면 참고) */}
       <section className="kk-top" aria-label="오늘의 쪽지">
@@ -224,6 +247,9 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
           <p className="kk-card__a">{verdict}</p>
         )}
       </section>
+
+      </>
+      )}
 
       <section className="sec-card kk-three" aria-label="연애, 일, 돈">
         {three.map((r) => (

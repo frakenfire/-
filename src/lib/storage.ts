@@ -486,3 +486,12 @@ export function saveAnswer(date: string, key: string, label: string): void {
 export function loadAnswer(date: string, key: string): string | null {
   return loadAnswerLog()[date]?.[key] ?? null;
 }
+
+// 까치 대화에서 누른 답(11-24). 과거 맞히기는 한 번만 묻고, 오늘 할 일 답은 다음 날 첫마디가 받는다.
+const TALK_PREFIX = 'tomorrowNoteTalk:';
+export function loadTalk(key: string): string | null {
+  return safeGet(TALK_PREFIX + key);
+}
+export function saveTalk(key: string, value: string): void {
+  safeSet(TALK_PREFIX + key, value);
+}
