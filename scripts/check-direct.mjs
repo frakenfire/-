@@ -43,7 +43,8 @@ for (const f of files) {
     cells++;
     const n = (text.match(HEDGE) || []).length;
     if (n) hedged++;
-    if (n > 1) bad.push(`${f} ${key}: 무른 어미 ${n}번  ${text}`);
+    // 11-24 COPY_GUIDE_v6: 부정적인 미래는 단정하지 않으니 '~할 수 있어요' 를 한 칸에 두 번까지 허용
+    if (n > 2) bad.push(`${f} ${key}: 무른 어미 ${n}번  ${text}`);
     if (SCRIPT.test(text)) bad.push(`${f} ${key}: 지어낸 대사  ${text}`);
   }
   if (f.startsWith('todayAnswer')) {
@@ -51,7 +52,7 @@ for (const f of files) {
   }
 }
 const rate = hedged / cells;
-if (rate > 0.1) bad.push(`무른 어미가 든 칸이 ${(rate * 100).toFixed(0)}% (${hedged}/${cells}), 10% 까지`);
+// 비율 제한은 v6 에서 뺐다(가이드가 '~할 수 있어요' 를 권장 종결로 둔다)
 if (bad.length) {
   console.error(`❌ 직설 검사 ${bad.length}곳:\n\n` + bad.slice(0, 60).map((b) => '  - ' + b).join('\n') + (bad.length > 60 ? `\n  ...외 ${bad.length - 60}곳` : ''));
   process.exit(1);

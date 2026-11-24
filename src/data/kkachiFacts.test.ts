@@ -23,6 +23,7 @@ test('모든 질문 × 선택지 × 구간에 한마디가 있다', () => {
 test('같은 문장을 두 칸에 쓰지 않고, 금지어가 없다', () => {
   const all = Object.values(FACT_LINE).flatMap((q) => Object.values(q).flatMap((o) => Object.values(o).flatMap((b) => Object.values(b))));
   assert.equal(new Set(all).size, all.length);
-  const bad = all.filter((t) => /기운|견주|몫|기회|방식이|짚어|·|—|습니다|수 있어요|기 쉬워요|편이에요|것 같아요|지도 몰라요|"/.test(t));
+  // COPY_GUIDE_v6: 부정적인 미래를 단정하지 않도록 '~할 수 있어요' 는 허용한다(check-direct 가 한 칸 두 번까지 본다).
+  const bad = all.filter((t) => /기운|견주|몫|기회|방식이|짚어|·|—|습니다|기 쉬워요|편이에요|것 같아요|지도 몰라요|"/.test(t));
   assert.deepEqual(bad, []);
 });
