@@ -14,7 +14,7 @@ const TABLE: Record<string, Record<TenGod, DayAct>> = {
   alone: {
     bijian: {
       doIt: '연애 얘기가 편한 친구와 저녁 약속 잡기',
-      doWhy: '친구와 연애 얘기를 하다 보면 "아는 사람 있는데" 소리가 꼭 한 번은 나와요.',
+      doWhy: '친구와 연애 얘기를 하다 보면 아는 사람을 소개해 주겠다는 말이 꼭 한 번은 나와요.',
       avoid: '친구들 커플 사진을 밤늦게까지 넘겨보기',
       avoidWhy: '남의 커플 사진을 오래 볼수록 내 연애만 늦다는 생각이 커져요.',
     },

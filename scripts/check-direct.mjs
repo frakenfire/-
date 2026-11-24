@@ -25,6 +25,9 @@ const files = [
 
 const HEDGE = /수 있어요|기 쉬워요|기 쉬운|편이에요|편이 나아요|기미가|것 같아요|지도 몰라요|ㄹ지도|싶어지기/g;
 const SOFT = /가볍게|살짝|조금|천천히/;
+// 4) 보낼 문장이나 속마음을 따옴표로 지어 주지 않는다(11-24 사장님: "오늘 점심 뭐 먹었어요?" 한 줄이면 충분 → 병신 같다).
+//    대사 대신 '이런 이야기로 시작하면 좋습니다' 처럼 방향만 짚는다.
+const SCRIPT = /"[^"]{2,40}(요|까|니|어|야|죠|래|자|지|다|게|해)[?.!]?"/;
 
 let cells = 0;
 let hedged = 0;
@@ -39,6 +42,7 @@ for (const f of files) {
     const n = (text.match(HEDGE) || []).length;
     if (n) hedged++;
     if (n > 1) bad.push(`${f} ${key}: 무른 어미 ${n}번  ${text}`);
+    if (SCRIPT.test(text)) bad.push(`${f} ${key}: 지어낸 대사  ${text}`);
   }
   if (f === 'todayAnswer.ts') {
     for (const m of src.matchAll(/label: '([^']+)'/g)) if (SOFT.test(m[1])) bad.push(`${f} 답 이름표가 누그러짐: ${m[1]}`);
