@@ -44,7 +44,7 @@ export function TodayDecisionCard({ decision, scoreWhy, date, intro, goods, avoi
           두 장으로 나눠 두니 같은 얘기를 두 번 읽는 느낌이었다(사장님 2026-10-12). */}
       <div className="sec-card tdc__overall" id="rn-sec-today">
         <div className="tdc__top">
-          <p className="cat4__head">{headInHero ? '오늘의 운세 풀이' : '오늘의 운세'}</p>
+          <p className="cat4__head">오늘의 운세 풀이</p>
           {date ? <span className="tdc__date">{date}</span> : null}
         </div>
         {headInHero ? null : <p className="tdc__headline">{head}</p>}
@@ -53,7 +53,7 @@ export function TodayDecisionCard({ decision, scoreWhy, date, intro, goods, avoi
             글은 줄인다(글만 많다는 사장님 말, 2026-10-12). */}
         {scoreWhy ? (
           <details className="rn-fold">
-          <summary className="rn-fold__k">점수 근거 보기</summary>
+          <summary className="rn-fold__k">점수 풀이 보기</summary>
           <div className="tdc__score">
             {scoreWhy.luck ? (
               <>
@@ -128,8 +128,8 @@ export function TodayDecisionCard({ decision, scoreWhy, date, intro, goods, avoi
             </li>
           ))}
         </ol>
-        {onToggle ? <p className="rn-check-hint">{checked.length ? `${dos.length}개 중 ${checked.length}개 했어요` : '한 일을 누르면 체크돼요'}</p> : null}
-        {goods ? <Tiles title="행운 아이템" tiles={goods.tiles} why={goods.why} /> : null}
+        {onToggle ? <p className="rn-check-hint">{checked.length ? `${dos.length}개 중 ${checked.length}개를 했어요` : '해 본 일을 누르면 체크할 수 있어요'}</p> : null}
+        {goods ? <Tiles title="행운의 아이템" tiles={goods.tiles} why={goods.why} /> : null}
       </div>
       <div className="sec-card tdc__act tdc__act--dont">
         <p className="cat4__head">오늘 미룰 일</p>

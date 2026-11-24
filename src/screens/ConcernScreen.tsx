@@ -1,7 +1,6 @@
 import { AppLayout } from '../components/AppLayout.tsx';
 import { Mascot } from '../components/Mascot.tsx';
 import { CONCERNS, type ConcernKey } from '../data/concerns.ts';
-import { Sentences } from '../components/Sentences.tsx';
 
 type Props = {
   userName: string | null;
@@ -22,7 +21,7 @@ export function ConcernScreen({ userName, onSelect, onBack, inFlow = false }: Pr
         </span>
         <div className="ask-hero__text">
           <h2 className="h2">{userName ? `${userName}님, 어떤 고민이 있나요?` : '어떤 고민이 있나요?'}</h2>
-          <p className="lead">하나만 고르면 그 고민으로 오늘의 답이 나와요.</p>
+          <p className="lead">고민을 하나 고르면 그에 맞는 오늘의 답을 알려 드려요.</p>
         </div>
       </div>
 
@@ -39,8 +38,6 @@ export function ConcernScreen({ userName, onSelect, onBack, inFlow = false }: Pr
           </button>
         ))}
       </div>
-
-      <Sentences className="ask-foot" text="오늘의 답, 오늘 할 일과 미룰 일, 좋은 시간을 내 사주로 계산해요." />
     </AppLayout>
   );
 }

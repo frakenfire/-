@@ -27,6 +27,7 @@ import {
   peekStreak, loadSkipBirth } from './lib/storage.ts';
 import { clearAllData, saveTodayDraw, loadTodayDraw, drawnConcerns, type TodayDraw, loadTodayChecks, saveTodayChecks, checksOn, loadStamps, addStamp, weekCount, stampBonusUsed, spendStampBonus } from './lib/storage.ts';
 import { personaOf, BAND_LABEL } from './data/todayPersona.ts';
+import { LUCK_NAME } from './data/scoreWhyCopy.ts';
 import { GRADE_KO } from './lib/luck.ts';
 import { getTrustedDateKey, subscribeSafeArea, subscribeBackEvent, closeAppView, logEvent, reportError, askReview, canAskNotification, askNotificationAgreement } from './lib/toss.ts';
 import { findZodiac } from './data/zodiac.ts';
@@ -424,7 +425,7 @@ export default function App() {
         const d: TodayDraw = {
           date: dateKey, noteId: picked.id, fortuneType, mood, concernKey, option: concernOption,
           summary: deep && concernKey
-            ? { score: deep.read.score.parts.find((p) => p.k === '오늘')?.score ?? deep.read.score.total, grade: BAND_LABEL[deep.read.todayAsk.band], persona: personaOf(concernKey, deep.read.todayGroup), concern: findConcern(concernKey).label, total: 5 }
+            ? { score: deep.read.score.parts.find((p) => p.k === '오늘')?.score ?? deep.read.score.total, grade: BAND_LABEL[deep.read.todayAsk.band], persona: personaOf(concernKey, deep.read.todayGroup), concern: LUCK_NAME[concernKey], total: 5 }
             : { score: generated.luck.total, grade: GRADE_KO[generated.luck.grade] ?? generated.luck.grade, persona: null, concern: null, total: 5 },
         };
         saveTodayDraw(d);
@@ -472,7 +473,7 @@ export default function App() {
       score: deep ? (deep.read.score.parts.find((p) => p.k === '오늘')?.score ?? deep.read.score.total) : result.luck.total, // 결과 맨 위 큰 숫자(오늘 점수)와 같게
       // 고민을 골랐으면 '오늘의 답' 을 보낸다. 받은 사람이 같은 물음의 자기 답을 보러 들어오게.
       headline: deep && concernKey
-        ? (({ q, ...p }) => `${q} ${p[deep.read.todayAsk.band].label}`)(todayAnswerOf(concernKey, deep.read.optionKey))
+        ? (({ q, ...p }) => `${q.replace(/까\?$/, '까요?')} ${p[deep.read.todayAsk.band].label}`)(todayAnswerOf(concernKey, deep.read.optionKey))
         : decision.overall.headline,
       bestWhen: deep ? deep.timing.bestMonth.label : undefined,
       careWhen: deep ? deep.timing.hardMonth.label : undefined,
@@ -486,7 +487,7 @@ export default function App() {
     });
     logEvent('share', { outcome: r });
     if (r === 'shared') flash('친구에게 공유했어요');
-    else if (r === 'copied') flash('공유 문구를 복사했어요!');
+    else if (r === 'copied') flash('공유 문구를 복사했어요');
     else if (r === 'cancelled') return; // 취소 — 아무 안내 없이 조용히
     else flash('공유하지 못했어요. 다시 눌러 주세요');
   }
@@ -495,7 +496,7 @@ export default function App() {
     const r = await shareMessage(text);
     logEvent('share_week', { outcome: r });
     if (r === 'shared') flash('띠별 순위를 보냈어요');
-    else if (r === 'copied') flash('공유 문구를 복사했어요!');
+    else if (r === 'copied') flash('공유 문구를 복사했어요');
     else if (r === 'failed') flash('공유하지 못했어요. 다시 눌러 주세요');
   }
 
@@ -634,7 +635,7 @@ export default function App() {
     // 고치러만 들어왔으면 고민 고르기로 끌고 가지 않는다. 저장하고 처음 화면으로.
     if (birthNext === 'concern' || birthFromFlow) startDraw();
     else {
-      flash('정보를 바꿨어요');
+      flash('정보를 수정했어요');
       goHome();
     }
     setBirthFromFlow(false);
@@ -719,7 +720,7 @@ export default function App() {
     logEvent('noti_asked', { result: r });
     // 여기서 못 쓰는 거면 물어본 걸로 치지 않는다. 다음에 되는 곳에서 다시 물을 수 있게.
     if (r !== 'unsupported') markNotiAsked();
-    if (r === 'newAgreement' || r === 'alreadyAgreed') flash('매일 오전 10시에 새 쪽지가 열리면 알림을 보내요');
+    if (r === 'newAgreement' || r === 'alreadyAgreed') flash('매일 오전 10시에 새 쪽지가 열리면 알려 드릴게요');
     else if (r === 'agreementRejected') flash('알림은 언제든 다시 켤 수 있어요');
     else flash('여기서는 알림을 켤 수 없어요');
   }
@@ -774,7 +775,7 @@ export default function App() {
 
       {screen === 'home' && askWho && birth ? (
         <WhoSheet
-          name={birth.name ?? '저장된'}
+          name={birth.name ?? ''}
           detail={(birthSummary ?? '').replace(`${birth.name}, `, '')}
           onUseSaved={() => {
             setAskWho(false);

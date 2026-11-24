@@ -289,7 +289,7 @@ test('돈 결과는 투자나 구매를 대신 정하지 않는다', () => {
       const m = t.match(FINANCE);
       if (m) bad.add(`${where} ${k} [${m[0]}] ${t}`);
     }
-    if (option === 'invest' && (!d.note || !/가격, 위험/.test(d.note))) bad.add(`${where} 투자 안내가 없어요`);
+    if (option === 'invest' && (!d.note || !/가격과 위험/.test(d.note))) bad.add(`${where} 투자 안내가 없어요`);
   }
   assert.deepEqual([...bad], []);
   assert.ok(FINANCE.test('오늘은 투자해도 돼요.'));

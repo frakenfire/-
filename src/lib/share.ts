@@ -18,7 +18,7 @@ export type ShareBriefing = {
   bestWhen?: string;
   /** '2027년 5월' */
   careWhen?: string;
-  /** '오늘의 나' 이름표. 있으면 첫 줄이 된다(캡처해서 보내고 싶은 한 줄) */
+  /** 홈 카드의 오늘 한 줄('실속을 챙기기 좋은 날'). 있으면 점수 다음 줄이 된다 */
   persona?: string;
 };
 
@@ -39,7 +39,7 @@ export function buildShareText(b: ShareBriefing): string {
   if (b.persona) {
     // 카톡 목록에는 첫 줄만 보인다. 20자 안쪽으로 점수부터(조사 2026-10-19).
     const top = b.topic ? `[마음 한장] ${b.topic} ${b.score}점` : `[마음 한장] 오늘 ${b.score}점`;
-    return [top, `오늘의 나: ${b.persona}`, ``, `"${quote}"`, ``, `내 고민 점수 보기`].join('\n');
+    return [top, b.persona, ``, `"${quote}"`, ``, `나도 보러가기`].join('\n');
   }
   return [head, ``, `"${quote}"`, ``, `나도 보러가기`].join('\n');
 }
@@ -163,7 +163,7 @@ export function buildRankingShareText(args: {
   // 메달 이모지 대신 숫자. 순위는 숫자가 더 정확하다.
   // 단톡방에 그대로 붙는 글이라 해요체로 쓰고, 가운뎃점 대신 쉼표로 나눈다.
   const lines = [
-    `${args.dateLabel} 띠 서열`,
+    `${args.dateLabel} 띠별 순위`,
     ``,
     ...args.top3.map((r, i) => `${i + 1}위 ${r.label}, ${r.toneWord}`),
     `12위 ${args.last.label}, ${args.last.toneWord}`,
@@ -171,9 +171,9 @@ export function buildRankingShareText(args: {
   ];
   if (args.me) {
     lines.push(`나(${args.me.label})는 오늘 ${args.me.rank}위, ${args.me.gloss}`);
-    lines.push(`여러분 띠는 몇 위게요? 열면 바로 보여요`);
+    lines.push(`여러분 띠는 몇 위게요? 열면 바로 볼 수 있어요`);
   } else {
-    lines.push(`여러분 띠는 몇 위인지 열면 바로 보여요`);
+    lines.push(`여러분 띠가 몇 위인지 열면 바로 볼 수 있어요`);
   }
   return lines.join('\n');
 }

@@ -34,10 +34,10 @@ const LUCK_NAME: Record<ConcernKey, string> = { love: '연애운', work: '직장
 const DAY_TITLE: Record<ConcernKey, string> = {
   love: '마음을 전하기 좋은 날',
   work: '이직 준비에 좋은 날',
-  money: '큰돈 쓰기 좋은 날',
-  people: '사람 만나기 좋은 날',
-  health: '몸을 움직이기 좋은 날',
-  mind: '결정하기 좋은 날',
+  money: '금전 결정에 좋은 날',
+  people: '사람을 만나기 좋은 날',
+  health: '운동하기 좋은 날',
+  mind: '중요한 결정을 내리기 좋은 날',
 };
 
 // 결과를 까치가 먼저 말을 거는 대화로 보여 준다(11-24, 사주핑 리뷰 분석).
@@ -113,8 +113,9 @@ export function KkachiChat(p: Props) {
   const pastAskedToday = loadTalk('pastHitDate') === p.dateKey;
   // 과거 맞히기와 일주 이름표는 처음 만난 날만 길게 한다. 다음 날부터는 '기억하고 있어요' 한 줄
   const firstDay = !log.length && (!past || pastAskedToday);
-  const decade = p.read.now.rows.find((r) => r.k === '지금 지나는 십 년');
-  const month = p.read.now.rows.find((r) => r.k === '이번 달');
+  // 줄 이름이 바뀌어도(지금 지나는 십 년 → 지금의 대운) 찾을 수 있게 둘 다 본다
+  const decade = p.read.now.rows.find((r) => r.k === '지금 지나는 십 년' || r.k === '지금의 대운');
+  const month = p.read.now.rows.find((r) => r.k === '이번 달' || r.k === '이번 달 운세');
   const [thisYear, nextYear] = p.read.years;
   const pillar = p.read.chart.dayPillar;
   const star = p.read.chart.dayStars[0];
@@ -169,8 +170,8 @@ export function KkachiChat(p: Props) {
     if (past) {
       me(past);
       bot(past === '맞아'
-        ? `역시 그렇군요. 그 두 해는 태어난 해와 태어난 날의 글자가 정면으로 부딪히는 해라서, 이런 해에는 삶의 자리가 한 번씩 크게 바뀌어요. 다음에 이런 해가 오는 건 ${p.clash.next}년이에요.`
-        : `그렇다면 그해에는 겉으로 드러난 변화보다 마음속 결심이 크게 바뀌었을 거예요. 같은 글자가 다시 돌아오는 해는 ${p.clash.next}년이에요.`);
+        ? `역시 그렇군요. 그 두 해에는 내 사주와 정면으로 부딪히는 글자가 들어와서 이사나 이직 같은 큰 변화가 생기기 쉬워요. 이런 해가 다시 돌아오는 건 ${p.clash.next}년이에요.`
+        : `그렇다면 그해에는 겉으로 드러난 변화보다 마음속 결심이 크게 바뀌었을 수 있어요. 같은 글자가 다시 들어오는 해는 ${p.clash.next}년이에요.`);
     } else ask(['맞아', '아니'], (v) => { saveTalk('pastHit', v); saveTalk('pastHitDate', p.dateKey); setPast(v); });
   }
 
@@ -214,7 +215,7 @@ export function KkachiChat(p: Props) {
       {p.name ? `${p.name}님은 ` : ''}{pillar.name}예요. {withJosa(p.read.chart.ilgan.gloss, '을를')} 닮아 {pillar.nick}이에요.
       {star ? <><br /><br /><H>{star.name}</H>{star.v}</> : null}
       {lack ? <><br /><br /><H>{lack.name}</H>{lack.v}</> : null}
-      {decade ? <><br /><br /><H>지금 지나는 십 년</H>{decade.v}</> : null}
+      {decade ? <><br /><br /><H>지금의 대운</H>{decade.v}</> : null}
     </>);
   }
 
@@ -241,7 +242,7 @@ export function KkachiChat(p: Props) {
     <H>{luckName} {p.score}점{p.delta ? ` (어제보다 ${Math.abs(p.delta)}점 ${p.delta > 0 ? '상승' : '하락'})` : ''}</H>
     <span className="kc-li"><span className="kc-k">하면 좋은 것</span> {p.read.todayDecision.do.action}</span>
     <span className="kc-li"><span className="kc-k">주의할 것</span> {p.read.todayDecision.dont.action}</span>
-    {p.goods ? <span className="kc-li"><span className="kc-k">행운의 아이템</span> {p.goods.color} 소품, {p.goods.direction} 방향의 자리</span> : null}
+    {p.goods ? <span className="kc-li"><span className="kc-k">행운의 아이템</span> {p.goods.color} 소품, {p.goods.direction === '가운데' ? '가운데 자리' : `${p.goods.direction} 방향의 자리`}</span> : null}
   </>);
 
   if (month) bot(<><H>이번 달 {luckName}</H>{month.v}</>);
@@ -259,7 +260,7 @@ export function KkachiChat(p: Props) {
     const down = nextYear.score < thisYear.score - 2;
     bot(<>
       <H>{nextYear.label} {luckName}</H>
-      {nextYear.label} {luckName}은 {nextYear.score}점으로, 올해 {thisYear.score}점보다 {up ? '높아져요. 올해 미뤄 둔 계획은 내년에 시작해도 늦지 않아요.' : down ? '소폭 낮아져요. 올해 안에 마무리할 수 있는 일이나 중요한 결정은 가급적 내년으로 미루지 않는 것이 좋아요.' : '비슷해요. 지금 세운 계획을 꾸준히 이어 가는 것이 좋아요.'}
+      {nextYear.label} {luckName}은 {nextYear.score}점으로, {up ? `올해 ${thisYear.score}점보다 높아져요. 올해 미뤄 둔 계획은 내년에 시작해도 늦지 않아요.` : down ? `올해 ${thisYear.score}점보다 소폭 낮아져요. 올해 안에 마무리할 수 있는 일이나 중요한 결정은 가급적 내년으로 미루지 않는 것이 좋아요.` : `올해 ${thisYear.score}점과 비슷해요. 지금 세운 계획을 꾸준히 이어 가는 것이 좋아요.`}
     </>);
   }
 
@@ -267,8 +268,8 @@ export function KkachiChat(p: Props) {
   if (p.week) {
     const thisWeek = readLog().filter((r) => r.d >= weekAgo(p.dateKey));
     bot(<>
-      <H>7일 출석 선물: 까치가 정리한 이번 주</H>
-      <span className="kc-li"><span className="kc-k">정한 날</span> {thisWeek.length}번, 잘 됐다고 한 날 {thisWeek.filter((r) => r.how === '잘 됐어').length}번</span>
+      <H>7일 출석 선물, 이번 주 운세 정리</H>
+      <span className="kc-li"><span className="kc-k">까치와 정한 날</span> {thisWeek.length}번, 잘 됐다고 한 날 {thisWeek.filter((r) => r.how === '잘 됐어').length}번</span>
       {p.week.best ? <span className="kc-li"><span className="kc-k">이번 주 가장 좋았던 날</span> {dayLabel(p.week.best.date)}({p.week.best.score}점)</span> : null}
       {p.week.next.length === 2 ? <span className="kc-li"><span className="kc-k">다음 주 좋은 날</span> {dayLabel(p.week.next[0])}, {dayLabel(p.week.next[1])}</span> : null}
     </>, KKACHI.happy);

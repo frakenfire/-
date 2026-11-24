@@ -4,8 +4,7 @@ import { TEN_GOD_TRAIT } from './tenGods.ts';
 import { bandLabel, monthsAway, type Band, type TimingRead, type TimingSlot } from './timing.ts';
 import { REFRESH_NOTE } from '../data/concernReadings.ts';
 import { godLineOf } from '../data/concernGodOverride.ts';
-import { FAVOR_WORD } from '../data/concernFocus.ts';
-import { CONCERN_TODAY } from '../data/scoreWhyCopy.ts';
+import { CONCERN_TODAY, LUCK_NAME } from '../data/scoreWhyCopy.ts';
 import { computeConcernScore, scoreVerdictLine, type ConcernScore } from './concernScore.ts';
 import { withJosa } from './josa.ts';
 import { NATAL_SHAPE, SHAPE_LABELS, type ShapeRow } from '../data/natalShape.ts';
@@ -279,6 +278,8 @@ const BIG_MOVE: Record<ConcernKey, Record<string, string>> = {
 };
 
 // 일간 이름과 뜻. 갑목은 큰 나무, 계수는 비와 이슬처럼 명리에서 흔히 쓰는 그림이다.
+// 올해와 내년 줄에서 '~과 관련된 결정' 앞에 쓰는 주제 이름
+const YEAR_TOPIC: Record<ConcernKey, string> = { work: '일', money: '돈', love: '연애', people: '인간관계', health: '건강', mind: '마음' };
 const ELEMENT_SHORT: Record<Element, string> = { wood: '목', fire: '화', earth: '토', metal: '금', water: '수' };
 const ILGAN_GLOSS = ['큰 나무', '풀과 꽃', '태양', '촛불', '큰 산', '논밭', '바위와 쇠', '보석', '큰 강과 바다', '비와 이슬'];
 // 십신 무리 이름과, 없을 때('무인성')와 많을 때 오늘 바로 쓰는 한 줄
@@ -286,29 +287,29 @@ const GROUP_NAME: Record<GodGroup, string> = { self: '비겁', output: '식상',
 const GROUP_READ: Record<GodGroup, { none: string; many: string }> = {
   // 첫 문장이 이름의 뜻을 푼다(무인성만 보고는 무슨 말인지 모른다, 점검 2026-11-18).
   self: {
-    none: '나와 같은 편이 돼 주는 글자(비겁)가 없어요. 남에게 맞추느라 내 것을 잘 못 챙기니, 원하는 건 먼저 말하세요.',
-    many: '나와 같은 편이 돼 주는 글자(비겁)가 많아요. 하던 대로 하려는 고집이 세니, 같이 하는 일은 누가 뭘 맡을지부터 나누세요.',
+    none: '나와 같은 편이 되어 주는 기운(비겁)이 없어요. 남에게 맞추느라 내 것을 잘 챙기지 못하기 쉬우니, 원하는 것이 있다면 먼저 말해 보세요.',
+    many: '나와 같은 편이 되어 주는 기운(비겁)이 많아요. 내 방식대로 하려는 고집이 센 편이라, 함께하는 일은 누가 무엇을 맡을지부터 정해 두는 게 좋아요.',
   },
   output: {
-    none: '말과 표현을 맡는 글자(식상)가 없어요. 생각은 많은데 잘 안 꺼내니, 떠오른 건 그날 바로 적거나 말하세요.',
-    many: '말과 표현을 맡는 글자(식상)가 많아요. 말과 아이디어가 넘치니, 중요한 말은 하루 두고 하세요.',
+    none: '말과 표현을 맡는 기운(식상)이 없어요. 생각은 많은데 겉으로 잘 꺼내지 않는 편이라, 떠오른 생각은 그날 바로 적어 두거나 말해 보세요.',
+    many: '말과 표현을 맡는 기운(식상)이 많아요. 말과 아이디어가 넘치는 편이라, 중요한 이야기는 하루쯤 생각해 본 뒤에 꺼내는 게 좋아요.',
   },
   wealth: {
-    none: '돈과 실속을 맡는 글자(재성)가 없어요. 돈 계산보다 사람을 먼저 보니, 통장은 자동이체로 정해 두세요.',
-    many: '돈과 실속을 맡는 글자(재성)가 많아요. 일을 여러 개 벌이면 몸이 먼저 지치니 하나씩 끝내세요.',
+    none: '돈과 실속을 맡는 기운(재성)이 없어요. 돈 계산보다 사람을 먼저 보는 편이라, 저축은 자동이체로 정해 두는 게 좋아요.',
+    many: '돈과 실속을 맡는 기운(재성)이 많아요. 여러 일을 한꺼번에 벌이면 몸이 먼저 지치기 쉬우니, 하나씩 끝내 보세요.',
   },
   authority: {
-    none: '책임과 규칙을 맡는 글자(관성)가 없어요. 남이 정한 틀을 답답해하니, 마감과 약속은 내가 먼저 정하세요.',
-    many: '책임과 규칙을 맡는 글자(관성)가 많아요. 남의 기대에 맞추다 지치니, 거절할 일은 그날 거절하세요.',
+    none: '책임과 규칙을 맡는 기운(관성)이 없어요. 남이 정한 틀을 답답해하는 편이라, 마감과 약속은 내가 먼저 정해 두는 게 좋아요.',
+    many: '책임과 규칙을 맡는 기운(관성)이 많아요. 남의 기대에 맞추다 지치기 쉬우니, 어려운 부탁은 그날 바로 정중하게 거절해 보세요.',
   },
   support: {
-    none: '나를 받쳐 주는 도움과 배움의 글자(인성)가 없어요. 도움을 청하는 게 서툴러서, 막히면 물어볼 사람 한 명을 정해 두세요.',
-    many: '나를 받쳐 주는 도움과 배움의 글자(인성)가 많아요. 생각과 걱정이 많아 시작이 늦으니, 다 알아보기 전에 작게 먼저 해 보세요.',
+    none: '나를 받쳐 주는 도움과 배움의 기운(인성)이 없어요. 도움을 청하는 게 서툰 편이라, 막힐 때 물어볼 사람을 한 명 정해 두면 좋아요.',
+    many: '나를 받쳐 주는 도움과 배움의 기운(인성)이 많아요. 생각과 걱정이 많아 시작이 늦어지기 쉬우니, 다 알아보기 전에 작게 먼저 시작해 보세요.',
   },
 };
 // 일주 하나로 정해지는 살. 백호는 갑진 을미 병술 정축 무진 임술 계축, 괴강은 경진 경술 임진 임술 무술(조견표).
-const BAEKHO = { name: '백호살', v: '한번 마음먹으면 끝까지 밀어붙여요. 급할수록 운전과 칼질, 큰돈 쓰는 일은 한 번 더 확인하세요.' };
-const GOEGANG = { name: '괴강살', v: '기가 세고 결단이 빨라요. 남이 내 속도를 못 따라오면 설명을 한 줄 더 해 주세요.' };
+const BAEKHO = { name: '백호살', v: '한번 마음먹으면 끝까지 밀어붙이는 편이에요. 급한 마음이 들수록 운전이나 칼을 쓰는 일, 큰돈이 드는 일은 한 번 더 확인해 보세요.' };
+const GOEGANG = { name: '괴강살', v: '기운이 세고 결단이 빠른 편이에요. 주변 사람이 내 속도를 따라오기 어려워하면 이유를 한 번 더 설명해 주는 게 좋아요.' };
 const DAY_STARS: Record<string, { name: string; v: string }[]> = {
   갑진: [BAEKHO], 을미: [BAEKHO], 병술: [BAEKHO], 정축: [BAEKHO], 무진: [BAEKHO], 계축: [BAEKHO],
   임술: [BAEKHO, GOEGANG], 경진: [GOEGANG], 경술: [GOEGANG], 임진: [GOEGANG], 무술: [GOEGANG],
@@ -536,7 +537,7 @@ export function buildDeepRead(
     })),
     ...(timing.daeunSlot
       ? []
-      : [{ k: '십 년', v: '아직 첫 십 년 운이 시작되기 전이라 태어날 때의 성향을 기준으로 봐요.' }]),
+      : [{ k: '대운', v: '아직 첫 대운이 시작되기 전이라 타고난 사주의 성향이 그대로 드러나요.' }]),
   ];
 
   // 명식을 그대로 펼친다. 용어가 나오면 바로 옆에 뜻을 붙인다.
@@ -561,13 +562,14 @@ export function buildDeepRead(
     mine: el === myEl,
   }));
 
-  // 이 주제에서 실제로 본 자리 — 원국 여덟 글자 중 몇 개가 그 자리인지 센다
-  const favorNames = timing.favor.good.map((g) => FAVOR_WORD[concernKey][g]).join(', ');
+  // 이 주제에서 실제로 본 자리 — 원국 여덟 글자 중 몇 개가 그 자리인지 센다.
+  // '~을 중심으로 봐요' 처럼 앱이 계산법을 설명하는 말은 뺐다(COPY_STUDY_v7 ⑩). 사주에서 본 사실만 말한다.
   const focusCount = prof.gods.filter((g) => timing.favor.good.includes(GOD_GROUP_OF[g.god])).length;
+  const luckName = withJosa(LUCK_NAME[concernKey], '과와');
   const focus =
     focusCount > 0
-      ? `${withJosa(concern.label, '은는')} ${withJosa(favorNames, '을를')} 중심으로 봐요. 내 사주에도 이런 특징이 ${focusCount >= 3 ? '여러 곳에서' : '조금'} 보여요.`
-        : `${withJosa(concern.label, '은는')} ${withJosa(favorNames, '을를')} 중심으로 봐요. 타고난 사주에는 이런 특징이 없어서, 올해나 이번 달에 그런 일이 생기면 더 크게 느껴져요.`;
+      ? `내 사주에는 ${luckName} 관련된 기운이 ${focusCount >= 3 ? '여러 곳에서' : '조금'} 보여요.`
+      : `내 사주에는 ${luckName} 관련된 기운이 따로 보이지 않아서, 올해나 이번 달에 그런 일이 생기면 더 크게 느껴질 수 있어요.`;
 
 
   // 조견표로 대조만 하는 것들. 해석을 고르지 않으니 누가 계산해도 같다.
@@ -582,22 +584,23 @@ export function buildDeepRead(
   // 읽는 사람은 그게 언제 오는 해인지 알 길이 없다. 지지 차례와 띠 차례가
   // 같으니 띠 이름으로 적는다. 달은 뺐다 - 띠로는 달을 가리킬 수 없다.
   const gongmangZodiac = (b: number) => findZodiac(BRANCHES[b].animal)?.label ?? BRANCHES[b].kor;
-  const gongmang = `${gongmangZodiac(g1)} 해와 ${gongmangZodiac(g2)} 해에는 내 사주에 힘이 덜 실려요. 그런 해에는 큰돈이 드는 계약을 서두르지 말고 충분히 지켜본 뒤 정해도 늦지 않아요.`;
+  const gongmang = `${gongmangZodiac(g1)} 해와 ${gongmangZodiac(g2)} 해는 공들인 만큼 결과가 남지 않기 쉬운 해예요. 그런 해에는 큰돈이 드는 계약을 서두르기보다 충분히 살펴본 뒤에 정하는 게 좋아요.`;
 
+  const myElKo = ELEMENT_KO[myEl];
   const chart = {
     pillars: chartPillars,
-    dayMaster: `나를 나타내는 태어난 날은 다섯 요소 가운데 ${ELEMENT_KO[myEl]}에 속해요. ${dm.nature.split(/(?<=[.])\s+/)[0]}`,
+    dayMaster: `나를 나타내는 기운은 ${myElKo}${withJosa(myElKo, '이가').endsWith('이') ? '이에요' : '예요'}. ${dm.nature.split(/(?<=[.])\s+/)[0]}`,
     elements,
     strength:
       prof.strength === 'strong'
-        ? '내가 주도하려는 성향이 강해요. 그래서 일정과 순서를 직접 정할 때 편하고, 단체방에서 의견이 너무 많이 오가면 오히려 답답해져요.'
-        : '주변의 도움을 받을 때 강점을 더 잘 써요. 혼자 밀어붙이기보다 배우고 도움받을 때 결과가 좋아요.',
+        ? '스스로 주도하려는 성향이 강한 편이에요. 그래서 일정과 순서를 직접 정할 때 편하고, 단체 대화방에서 의견이 너무 많이 오가면 답답하게 느끼기 쉬워요.'
+        : '주변의 도움을 받을 때 강점을 더 잘 살리는 편이에요. 혼자 밀어붙이기보다 배우고 도움을 받을 때 결과가 좋아요.',
     season: prof.hasSeasonalSupport
-      ? '태어난 계절이 내 성향과 잘 맞아서 힘든 시기도 잘 버텨요.'
-      : '태어난 계절이 나를 직접 돕지는 않아요. 그래서 무엇을 하느냐만큼 이사나 계약 날짜를 언제로 잡느냐도 중요하게 봐요.',
+      ? '태어난 계절의 기운이 나와 잘 맞아서 힘든 시기도 비교적 잘 견디는 편이에요.'
+      : '태어난 계절의 기운이 나를 직접 돕지는 않아요. 그래서 무엇을 하느냐만큼 이사나 계약 날짜를 언제로 잡느냐도 중요해요.',
     todayEl: ELEMENT_KO[STEMS[todayPillar.stem].el],
     usefulEl: ELEMENT_KO[prof.usefulElement],
-    useful: `내 사주를 고르게 맞춰 주는 요소는 ${ELEMENT_KO[prof.usefulElement]}${withJosa(ELEMENT_KO[prof.usefulElement], '이가').endsWith('이') ? '이에요' : '예요'}. ${withJosa(ELEMENT_KO[prof.usefulElement], '이가')} 들어오는 해와 달에는 막혔던 일이 풀려요.`,
+    useful: `사주에서 균형을 맞추는 데 가장 필요한 기운이라, ${ELEMENT_KO[prof.usefulElement]} 기운이 강한 해와 달에는 막혀 있던 일이 한결 수월하게 풀릴 수 있어요.`,
     focus,
     sinsal: stars,
     ilgan: { name: STEMS[pillars.dayStem].kor + ELEMENT_SHORT[myEl], gloss: ILGAN_GLOSS[pillars.dayStem] },
@@ -629,15 +632,15 @@ export function buildDeepRead(
         const need = ELEMENT_KO[prof.usefulElement];
         let verdict: string;
         if (fills && smooth) {
-          verdict = `이름 소리에 ${need} 요소가 있고, 소리도 자연스럽게 이어져요. 사주에서 부족한 부분을 이름 소리가 잘 보완해줘요.`;
+          verdict = `이름 소리에 ${need} 기운이 담겨 있고 소리도 자연스럽게 이어져요. 사주에 부족한 기운을 이름이 잘 보완해 줘요.`;
         } else if (fills && blocked) {
-          verdict = `이름 소리에 ${need} 요소가 있어요. 다만 소리끼리 부딪히는 편이라 부족한 부분을 크게 보완하지는 못해요.`;
+          verdict = `이름 소리에 ${need} 기운이 담겨 있어요. 다만 소리끼리 부딪히는 편이라 부족한 기운을 크게 보완하지는 못해요.`;
         } else if (fills) {
-          verdict = `이름 소리에 ${need} 요소가 있어요. 잘 이어지는 부분과 부딪히는 부분이 모두 있어 전체적으로는 무난해요.`;
+          verdict = `이름 소리에 ${need} 기운이 담겨 있어요. 잘 이어지는 소리와 부딪히는 소리가 함께 있어서 전체적으로는 무난한 편이에요.`;
         } else if (smooth) {
-          verdict = `이름 소리는 자연스럽게 이어져요. 다만 사주에서 부족한 ${need} 요소가 이름에는 없어서 부족한 부분을 보완해주지는 못해요.`;
+          verdict = `이름 소리는 자연스럽게 이어져요. 다만 사주에 부족한 ${need} 기운이 이름에는 없어서 그 부분을 보완해 주지는 못해요.`;
         } else {
-          verdict = `이름에는 ${ELEMENT_KO[sound.lead]} 요소의 소리가 가장 많아요. 사주에 부족한 ${need} 요소와는 달라요. 그래서 이름보다 언제 무엇을 하느냐가 더 중요해요.`;
+          verdict = `이름에는 ${ELEMENT_KO[sound.lead]} 기운의 소리가 가장 많아서 사주에 부족한 ${need} 기운과는 달라요. 그래서 이름보다는 언제 무엇을 하느냐가 더 중요해요.`;
         }
         return {
           letters: sound.letters.map((l) => ({ ch: l.ch, el: ELEMENT_KO[l.el] })),
@@ -650,10 +653,10 @@ export function buildDeepRead(
 
   // 오늘 글자가 내 글자와 어떻게 만나는가. 매일 바뀌는 자리라 다시 볼 이유가 된다.
   const meetSpots: { k: string; b: number }[] = [
-    { k: '태어난 해', b: pillars.year.branch },
-    { k: '태어난 달', b: pillars.month.branch },
-    { k: '태어난 날', b: pillars.day.branch },
-    ...(pillars.hour ? [{ k: '태어난 시각', b: pillars.hour.branch }] : []),
+    { k: '태어난 해와 오늘', b: pillars.year.branch },
+    { k: '태어난 달과 오늘', b: pillars.month.branch },
+    { k: '태어난 날과 오늘', b: pillars.day.branch },
+    ...(pillars.hour ? [{ k: '태어난 시각과 오늘', b: pillars.hour.branch }] : []),
   ];
   // 한 자리에 관계가 여럿 걸릴 수 있다. 인신(寅申)은 충이면서 형이라 같은 자리가
   // 두 번 잡힌다. 줄을 따로 세우면 '태어난 달과 부딪혀요' 밑에 '태어난 달과
@@ -663,7 +666,7 @@ export function buildDeepRead(
     const rels = branchRelations(todayPillar.branch, spot.b);
     if (rels.length === 0) continue;
     meetRows.push({
-      k: withJosa(spot.k, '과와'),
+      k: spot.k,
       rel: rels.map((r) => RELATION_KO[r].word).join(', '),
       v: rels.map((r) => RELATION_KO[r].line).join(' '),
     });
@@ -706,7 +709,7 @@ export function buildDeepRead(
   const thisYear = partOf('올해');
   const thisMonthPart = partOf('이번 달');
   const todayPart = partOf('오늘');
-  const daeunPart = partOf('지금 지나는 십 년');
+  const daeunPart = partOf('지금의 대운');
   const near = Math.round((thisYear.score + thisMonthPart.score) / 2);
   // 평소(타고난 점수)와 견줘 어느 쪽인가. 5점 안쪽이면 비슷한 것으로 본다.
   //
@@ -739,15 +742,15 @@ export function buildDeepRead(
         : `이번 달은 ${asDont(plan.donts[1])}`,
     },
     far: {
-      same: areas ? areas.task : '이 십 년은 점수 차가 작아서 올해와 이번 달 점수를 보고 정하면 돼요.',
-      up: areas ? areas.task : '이 십 년 동안 하고 싶던 일을 밀어도 돼요.',
-      down: areas ? areas.task : `이 십 년은 ${withJosa(bigMoveOf(concernKey, optionKey), '을를')} 한 해에 하나씩만 하는 게 좋아요.`,
+      same: areas ? areas.task : '이번 대운은 점수 차이가 작아서 올해와 이번 달 점수를 보고 정해도 괜찮아요.',
+      up: areas ? areas.task : '이번 대운 동안에는 하고 싶던 일을 꾸준히 밀고 나가도 좋아요.',
+      down: areas ? areas.task : `이번 대운에는 ${withJosa(bigMoveOf(concernKey, optionKey), '을를')} 한 해에 하나씩만 하는 게 좋아요.`,
     },
   } as const;
   const vsNatal = (n: number, span: keyof typeof SPAN): string | null => {
     const gap = n - natal.score;
     const w = SPAN[span];
-    if (Math.abs(gap) <= 5) return `평소와 같은 ${n}점이에요. ${w.same}`;
+    if (Math.abs(gap) <= 5) return `평소와 비슷한 ${n}점이에요. ${w.same}`;
     return gap > 0
       ? `평소보다 ${gap}점 높아요. ${w.up}`
       : `평소보다 ${-gap}점 낮아요. ${w.down}`;
@@ -780,10 +783,10 @@ export function buildDeepRead(
       // 와 '{같은 말} 십 년이에요' 가 한 화면에 나란히 서서, 두 줄이 같은 말을
       // 두 번 한다. 겹친다는 사실 자체가 알려줄 만한 것이라 그렇게 적는다.
       line: !daeunPart.god
-        ? '아직 첫 십 년이 시작되기 전이에요.'
+        ? '아직 첫 대운이 시작되기 전이에요.'
         : daeunPart.god === todayPart.god
-          ? '오늘 겪는 일이 이 십 년 전체에도 깔려 있어요. 앞으로 비슷한 일이 자주 반복되기 쉬워요.'
-          : `${pullOf(daeunPart.god)} 십 년이에요.`,
+          ? '오늘 겪는 일이 이번 대운 전체에도 깔려 있어서, 앞으로 비슷한 일이 자주 반복되기 쉬워요.'
+          : `${pullOf(daeunPart.god)} 시기예요.`,
       vs: vsNatal(daeunPart.score, 'far'),
     },
     {
@@ -842,7 +845,7 @@ export function buildDeepRead(
     rows: meetRows,
     quiet:
       meetRows.length === 0
-        ? '오늘은 내 사주와 부딪치거나 겹치는 곳이 없어요. 흔들림이 적은 날이라 평소처럼 지내면 돼요.'
+        ? '오늘 들어오는 기운은 내 사주와 부딪히거나 겹치는 곳이 없어요. 크게 흔들릴 일이 적으니 평소처럼 지내도 괜찮아요.'
         : null,
     nextDay,
   };
@@ -851,15 +854,15 @@ export function buildDeepRead(
   const left = timing.daeun.yearsToNext;
   // 대운 이름(기묘 같은 것)을 그대로 쓰면 아무 뜻이 없다. 무슨 기운인지로 말한다.
   const daeunLine = cur
-    ? `${cur.startAge}세부터 ${cur.endAge}세까지가 지금 지나는 십 년이에요.` +
+    ? `지금의 대운은 ${cur.startAge}세부터 ${cur.endAge}세까지예요.` +
       (timing.daeunSlot
         // 예전에는 고민을 안 보는 GOD_SCALE 문장에 고민별 line 을 덧붙여
         // 구체성을 벌충했다. daeun 이 고민을 보고 쓰였으니 line 은 뺀다.
         // 안 빼면 '빌려주는 돈은 못 돌아오기 쉬워요' 가 한 문단에 두 번 나온다.
         ? ` ${G(timing.daeunSlot.tenGod).daeun}`
         : '') +
-      (left !== null && left > 0 ? ` 다음 십 년으로 넘어가기까지 ${left}년 남았어요.` : '')
-    : `${timing.daeun.startAge}세부터 첫 십 년 운이 시작돼요. 그전까지는 태어날 때의 성향을 기준으로 봐요.`;
+      (left !== null && left > 0 ? ` 다음 대운으로 바뀌기까지 ${left}년 남았어요.` : '')
+    : `${timing.daeun.startAge}세부터 첫 대운이 시작돼요. 그전까지는 타고난 사주의 성향이 그대로 드러나요.`;
 
   // 십 년을 자리별로 쪼갠다. '틀을 깨는 십 년입니다' 로 끝내면 아무것도 안 남는다.
   const decade =
@@ -872,11 +875,11 @@ export function buildDeepRead(
             { k: '돈', v: areas.money },
             { k: '사람', v: areas.people },
             { k: '몸', v: areas.body },
-            { k: '이 십 년 동안 기억할 것', v: areas.task },
+            { k: '이번 대운에 기억할 것', v: areas.task },
           ],
           next:
             left !== null && left > 0
-              ? `${left}년 뒤에 다음 십 년으로 넘어가요. 그때는 위에 적힌 일, 돈, 사람 이야기가 새로 바뀌어요.`
+              ? `${left}년 뒤에 다음 대운으로 바뀌면 일과 돈, 사람에 관한 이야기도 새로 바뀌어요.`
               : null,
         }
       : null;
@@ -911,10 +914,12 @@ export function buildDeepRead(
       nextYear: asYear(G(y1.branchGod).yearCare, true),
     },
   ];
+  // 첫 문장 '올해 N점, 내년 N점이에요.' 는 결과 화면(MySaju)이 정규식으로 떼어 낸다. 꼴을 바꾸지 않는다.
+  const topic = withJosa(YEAR_TOPIC[concernKey], '과와');
   const yearGap =
     y0.score >= y1.score
-      ? `올해 ${y0.score}점, 내년 ${y1.score}점이에요. ${concern.label} 쪽 결정은 올해 안에 끝내고 내년은 지키는 해로 두면 좋아요.`
-      : `올해 ${y0.score}점, 내년 ${y1.score}점이에요. 올해는 준비만 하고 ${concern.label} 쪽 결정과 시작은 내년에 해도 늦지 않아요.`;
+      ? `올해 ${y0.score}점, 내년 ${y1.score}점이에요. ${topic} 관련된 중요한 결정은 올해 안에 마무리하고, 내년에는 이룬 것을 지키는 데 힘을 쓰는 편이 좋아요.`
+      : `올해 ${y0.score}점, 내년 ${y1.score}점이에요. 올해는 차근차근 준비하고, ${topic} 관련된 큰 결정이나 새로운 시작은 내년에 해도 늦지 않아요.`;
 
   // 달 한 덩이 — 겉(천간)과 속(지지)을 따로 대야 열두 달이 전부 다른 얼굴이 된다
   // 같은 달이 누구에게나 같은 문장이면 표만 열둘이고 말은 하나다. 십신이 열,

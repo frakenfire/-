@@ -33,9 +33,9 @@ export function composeTodayDecision(
   const extra = [...new Set(moreGods)].filter((g) => g !== god).map((g) => dayActOf(concern, option, g));
   const note =
     concern === 'health'
-      ? '몸이 아프거나 불편하면 운세와 상관없이 의료진에게 확인하세요.'
+      ? '몸이 아프거나 불편한 곳이 있다면 운세와 상관없이 의료진과 먼저 상담해 보세요.'
       : concern === 'money' && option === 'invest'
-        ? '실제 투자는 운세가 아니라 가격, 위험, 내 자금 계획을 보고 정하세요.'
+        ? '실제 투자는 운세보다 가격과 위험을 따져 보고, 내 자금 계획에 맞춰 정하는 게 좋아요.'
         : undefined;
   return {
     overall: { headline: overall.head, summary: overall.sum },

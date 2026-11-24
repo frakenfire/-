@@ -225,7 +225,7 @@ export function BirthScreen({ initial, onSave, onClear, onBack, inFlow = false, 
         </button>
       )}
     >
-      <h2 className="h2">언제 태어났어요?</h2>
+      <h2 className="h2">언제 태어났나요?</h2>
       <Sentences className="lead" text="이 기기에만 저장돼요. 어디에도 보내지 않아요." />
 
       <div className="birth-form">
@@ -260,7 +260,7 @@ export function BirthScreen({ initial, onSave, onClear, onBack, inFlow = false, 
           </span>
         ) : (
           <span className="field__hint" id="birth-name-hint">
-            이름 소리를 다섯 가지로 나눠 사주와 함께 봐요.
+            입력한 이름으로 이름 풀이도 함께 볼 수 있어요.
           </span>
         )}
       </label>
@@ -295,11 +295,11 @@ export function BirthScreen({ initial, onSave, onClear, onBack, inFlow = false, 
         {genderWarn ? (
           <span className="field__warn" id="birth-gender-hint" role="alert">
             <span className="field__warn__mark" aria-hidden>!</span>
-            성별을 골라주세요. 십 년 운을 어느 방향으로 계산할지가 여기서 정해져요.
+            성별을 골라 주세요. 대운을 계산할 때 필요해요.
           </span>
         ) : (
           <span className="field__hint" id="birth-gender-hint">
-            십 년 운의 계산 방향은 성별에 따라 달라져요.
+            대운은 성별에 따라 계산하는 방법이 달라요.
           </span>
         )}
       </div>
@@ -334,8 +334,8 @@ export function BirthScreen({ initial, onSave, onClear, onBack, inFlow = false, 
           {cal === 'lunar' ? (
             <span className="wheel-group__sub">
               {solar
-                ? `양력 ${solar.year}년 ${solar.month}월 ${solar.day}일로 봐요`
-                : '이 날짜는 그 해에 없어요'}
+                ? `양력으로는 ${solar.year}년 ${solar.month}월 ${solar.day}일이에요`
+                : '그해에는 없는 날짜예요'}
             </span>
           ) : null}
           <div className="wheel-row">
@@ -346,7 +346,7 @@ export function BirthScreen({ initial, onSave, onClear, onBack, inFlow = false, 
           {future || dateWarn ? (
             <span className="field__warn" role="alert">
               <span className="field__warn__mark" aria-hidden>!</span>
-              {future ? '오늘 뒤의 날짜는 고를 수 없어요.' : '태어난 날을 골라 주세요. 맞는 날짜를 한 번 눌러도 돼요.'}
+              {future ? '오늘 이후의 날짜는 고를 수 없어요.' : '태어난 날을 골라 주세요. 이미 맞는 날짜라면 한 번 눌러 주세요.'}
             </span>
           ) : null}
           {/* 윤달은 그 해 그 달에만 있다. 없는 해에도 칸을 띄워두면 뭘 고르라는 건지 모른다. */}
@@ -395,7 +395,7 @@ export function BirthScreen({ initial, onSave, onClear, onBack, inFlow = false, 
           {/* '30분만 달라도…' 같은 설득 문장은 넣지 않는다. 몰라요를 켰을 때만,
               무엇이 빠지는지 한 문장. */}
           {unknownTime ? (
-            <p className="birth-hint">태어난 시각을 모르면 세 기둥만으로 봐요.</p>
+            <p className="birth-hint">태어난 시각을 모르면 시간 기둥을 뺀 세 기둥으로 풀어 드려요.</p>
           ) : (
             <div className="wheel-row">
               <WheelPicker
@@ -425,7 +425,7 @@ export function BirthScreen({ initial, onSave, onClear, onBack, inFlow = false, 
           {timeWarn ? (
             <span className="field__warn" role="alert">
               <span className="field__warn__mark" aria-hidden>!</span>
-              태어난 시각을 고르거나 몰라요를 눌러 주세요.
+              태어난 시각을 고르거나, 모른다면 '태어난 시각을 몰라요'를 눌러 주세요.
             </span>
           ) : null}
         </div>
@@ -468,7 +468,7 @@ export function BirthScreen({ initial, onSave, onClear, onBack, inFlow = false, 
           ) : null}
           <Sentences
             className="field__hint"
-            text="해가 뜨는 시각이 지역마다 달라요. 목록에 없으면 가까운 곳으로 골라주세요."
+            text="해가 뜨는 시각이 지역마다 달라서 태어난 곳이 필요해요. 목록에 없으면 가까운 곳을 골라 주세요."
           />
         </div>
 
@@ -483,7 +483,7 @@ export function BirthScreen({ initial, onSave, onClear, onBack, inFlow = false, 
           <div className="clear-ask">
             <Sentences
               className="clear-ask__q"
-              text="넣어둔 정보를 모두 지울까요? 이름, 생년월일과 함께 출석 기록, 체크한 할 일, 저장한 궁합 상대도 지워져요."
+              text="입력한 정보를 모두 지울까요? 이름과 생년월일뿐 아니라 출석 기록, 체크한 할 일, 저장한 궁합 상대도 함께 지워져요."
             />
             <div className="clear-ask__btns">
               <button type="button" className="btn btn--ghost" onClick={() => setConfirmClear(false)}>
@@ -496,7 +496,7 @@ export function BirthScreen({ initial, onSave, onClear, onBack, inFlow = false, 
           </div>
         ) : (
           <button type="button" className="data-link" onClick={() => setConfirmClear(true)}>
-            넣어둔 정보 지우기
+            입력한 정보 지우기
           </button>
         )
       ) : null}

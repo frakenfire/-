@@ -80,7 +80,7 @@ export function DeepSections({ concernKey, read, userName, compact = false }: Pr
         </ul>
         <Sentences
           className="mflow__foot"
-          text={`다섯 자리 점수에 오른쪽 비율을 곱해 더하면 ${read.score.total}점이에요.`}
+          text={`다섯 항목의 점수에 오른쪽 비율을 곱해 더하면 ${read.score.total}점이에요.`}
         />
       </div>
 
@@ -103,7 +103,7 @@ export function DeepSections({ concernKey, read, userName, compact = false }: Pr
       <div className="sec-card">
         <p className="cat4__head">{read.chart.pillars.length < 4 ? '내 사주 여섯 글자' : '내 사주 여덟 글자'}</p>
         {read.chart.pillars.length < 4 ? (
-          <Sentences className="mflow__foot" text="태어난 시각을 몰라서 시 기둥은 빼고 봤어요." />
+          <Sentences className="mflow__foot" text="태어난 시각을 몰라서 시간 기둥은 빼고 풀었어요." />
         ) : null}
         <ul className="chart8">
           {read.chart.pillars.map((c) => (
@@ -126,11 +126,11 @@ export function DeepSections({ concernKey, read, userName, compact = false }: Pr
         </ul>
         <ul className="read6 read6--tight">
           <li className="read6__row">
-            <span className="read6__k">타고난 성질</span>
+            <span className="read6__k">타고난 성향</span>
             <Sentences className="read6__v" text={read.chart.dayMaster} />
           </li>
           <li className="read6__row">
-            <span className="read6__k">내 힘이 얼마나 있나</span>
+            <span className="read6__k">타고난 힘의 크기</span>
             <Sentences className="read6__v" text={read.chart.strength} />
           </li>
           <li className="read6__row">
@@ -139,7 +139,7 @@ export function DeepSections({ concernKey, read, userName, compact = false }: Pr
           </li>
         </ul>
 
-        <p className="cat4__head cat4__head--sub">다섯 요소가 차지하는 비율</p>
+        <p className="cat4__head cat4__head--sub">나의 오행</p>
         <ul className="elbar">
           {read.chart.elements.map((e) => (
             <li key={e.el} className={`elbar__row${e.mine ? ' elbar__row--me' : ''}`}>
@@ -149,13 +149,13 @@ export function DeepSections({ concernKey, read, userName, compact = false }: Pr
             </li>
           ))}
         </ul>
-        <Sentences className="mflow__foot" text="별표가 붙은 줄이 나를 나타내는 요소예요. 태어난 글자 안에 숨어 있는 글자까지 함께 셌어요." />
+        <Sentences className="mflow__foot" text="별표가 붙은 줄이 나를 나타내는 오행이에요." />
 
         <Sentences className="mflow__foot" text={read.chart.gongmang} />
 
         {read.name ? (
           <>
-            <p className="cat4__head cat4__head--sub">이름에 담긴 소리</p>
+            <p className="cat4__head cat4__head--sub">이름 풀이</p>
             <ul className="nameel">
               {read.name.letters.map((l, i) => (
                 <li key={`${l.ch}${i}`} className="nameel__box">
@@ -165,20 +165,17 @@ export function DeepSections({ concernKey, read, userName, compact = false }: Pr
               ))}
             </ul>
             <Sentences className="qa qa--sub" text={read.name.verdict} />
-            <Sentences className="mflow__foot" text="한글 이름의 소리를 다섯 가지로 나눠 봐요. 한자는 받지 않으니 획수는 세지 않아요." />
+            <Sentences className="mflow__foot" text="한글 이름의 소리로 풀었어요. 한자 획수는 따로 보지 않아요." />
           </>
         ) : null}
-
-        <p className="cat4__head cat4__head--sub">이 주제에서 본 부분</p>
-        <Sentences className="qa qa--sub" text={read.chart.focus} />
       </div>
 
       {/* 오늘 글자와 내 글자가 만나는 자리. 매일 바뀌므로 다시 볼 이유가 된다. */}
       <div className="sec-card">
-        <p className="cat4__head">오늘과 내 사주가 만나는 곳</p>
+        <p className="cat4__head">오늘의 일진과 내 사주</p>
         <ul className="read6 read6--tight">
           <li className="read6__row">
-            <span className="read6__k">오늘 내 상태</span>
+            <span className="read6__k">오늘의 컨디션</span>
             <Sentences className="read6__v" text={`${read.todayMeet.step}. ${read.todayMeet.stepLine}`} />
           </li>
           {read.todayMeet.rows.map((r, i) => (

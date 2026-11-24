@@ -45,8 +45,6 @@ export function ConcernAskScreen({ concernKey, onSelect, onBack, inFlow = false 
           ))}
         </div>
       </div>
-
-      <Sentences className="ask-foot ask-foot--pin" text={concern.basis} />
     </AppLayout>
   );
 }

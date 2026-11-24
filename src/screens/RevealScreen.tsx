@@ -16,12 +16,12 @@ const COMMON_STEPS = [
 ];
 
 const TYPE_STEP: Record<FortuneType, string> = {
-  tomorrow: '오늘의 나를 살펴보는 중',
-  month: '이번 달 풀이를 정리하는 중',
-  love: '사랑운을 살펴보는 중',
-  money: '돈운을 살펴보는 중',
-  work: '일운을 살펴보는 중',
-  caution: '조심할 점을 살펴보는 중',
+  tomorrow: '오늘의 운세를 살펴보는 중',
+  month: '이번 달 운세를 정리하는 중',
+  love: '연애운을 살펴보는 중',
+  money: '금전운을 살펴보는 중',
+  work: '직장운을 살펴보는 중',
+  caution: '주의할 점을 살펴보는 중',
   luck: '행운 정보를 정리하는 중',
 };
 
@@ -75,7 +75,7 @@ export function RevealScreen({ fortuneType, special, adNext = false }: Props) {
         </div>
         {adNext ? (
           <p className="note-fan__hint">
-            <AdBadge label="광고" /> 결과 전에 짧은 광고가 하나 나와요
+            <AdBadge label="광고" /> 결과를 보기 전에 짧은 광고가 나와요
           </p>
         ) : null}
       </div>

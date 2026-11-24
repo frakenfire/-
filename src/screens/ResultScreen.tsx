@@ -10,7 +10,6 @@ import { TodayDecisionCard } from '../components/TodayDecisionCard.tsx';
 import { scoreWhyOf } from '../lib/scoreWhy.ts';
 import { todayVibe } from '../lib/dayVibe.ts';
 import { Sentences } from '../components/Sentences.tsx';
-import { luckyWhen } from '../lib/luckyWhen.ts';
 import type { FortuneResult, Note } from '../types/fortune.ts';
 import { CATEGORY_INTERP, band } from '../data/detailContent.ts';
 import { DeepSections } from '../components/DeepSections.tsx';
@@ -22,9 +21,30 @@ import { FeedbackCard } from '../components/FeedbackCard.tsx';
 import { Icon } from '../components/Icon.tsx';
 import { saveAnswer, loadAnswer } from '../lib/storage.ts';
 
-// 행운 아이템 '시간', '방향' 을 고민에 맞는 일로 풀 때 쓰는 앞말
-const TILE_WHEN: Record<ConcernKey | 'none', string> = { work: '중요한 연락과 보고는', money: '결제와 이체는', love: '그 사람에게 연락은', people: '어려운 말은', health: '운동과 산책은', mind: '미뤄 둔 일은', none: '중요한 일은' };
-const TILE_WHERE: Record<ConcernKey | 'none', string> = { work: '미팅이나 외근 장소를', money: '장 보러 갈 곳을', love: '만날 장소를', people: '약속 장소를', health: '산책길을', mind: '바람 쐬러 갈 곳을', none: '약속 장소를' };
+// 행운의 아이템 '시간', '방향' 을 고민에 맞는 일로 푸는 문장. 값(시간, 방향)을 문장 안에 넣는다
+const TILE_WHEN: Record<ConcernKey | 'none', (t: string) => string> = {
+  work: (t) => `중요한 연락이나 보고는 ${t}에 하는 게 좋아요.`,
+  money: (t) => `결제나 이체는 ${t}에 하는 게 좋아요.`,
+  love: (t) => `마음이 가는 사람에게는 ${t}에 연락해 보세요.`,
+  people: (t) => `꺼내기 어려운 이야기는 ${t}에 해 보세요.`,
+  health: (t) => `운동이나 산책은 ${t}에 해 보세요.`,
+  mind: (t) => `미뤄 둔 일은 ${t}에 시작해 보세요.`,
+  none: (t) => `중요한 일은 ${t}에 하는 게 좋아요.`,
+};
+const TILE_WHERE: Record<ConcernKey | 'none', (d: string) => string> = {
+  work: (d) => `미팅이나 외근 장소는 ${d}으로 잡아 보세요.`,
+  money: (d) => `장을 보러 갈 때는 ${d}에 있는 가게를 골라 보세요.`,
+  love: (d) => `만날 장소는 ${d}으로 정해 보세요.`,
+  people: (d) => `약속 장소는 ${d}으로 잡아 보세요.`,
+  health: (d) => `산책할 때는 ${d}으로 걸어 보세요.`,
+  mind: (d) => `바람을 쐬러 갈 때는 ${d}으로 가 보세요.`,
+  none: (d) => `약속 장소는 ${d}으로 잡아 보세요.`,
+};
+// '동쪽' → '동쪽 방향'. 흙의 방향 '가운데' 는 방향이 아니라서 가까운 곳으로 푼다
+const placeOf = (dir: string) => (dir === '가운데' ? '가까운 곳' : `${dir} 방향`);
+// 오행 표의 색 이름('빨강', '검정')을 옷 색 이름으로
+const COLOR_WORD: Record<string, string> = { 빨강: '빨간색', 노랑: '노란색', 검정: '검은색', 초록: '초록색', 연두: '연두색', 주황: '주황색', 베이지: '베이지색' };
+const colorWord = (c: string) => COLOR_WORD[c] ?? (c.endsWith('색') ? c : `${c}색`);
 
 const NOTE_KIND_CLASS = { 응원: 'cheer', 주의: 'care', 행운: 'chance', 소식: 'news' } as const;
 import { findConcern, type ConcernKey } from '../data/concerns.ts';
@@ -37,6 +57,7 @@ import type { Element } from '../lib/saju.ts';
 // 힘이 되는 요소를 누르는 요소(쇠는 나무를, 물은 불을, 나무는 흙을, 불은 쇠를, 흙은 물을 누른다)
 const PRESS_OF: Record<Element, Element> = { wood: 'metal', fire: 'water', earth: 'wood', metal: 'fire', water: 'earth' };
 import { BAND_LABEL } from '../data/todayPersona.ts';
+import { LUCK_NAME } from '../data/scoreWhyCopy.ts';
 import type { DeepRead } from '../lib/deepRead.ts';
 import type { TimingRead } from '../lib/timing.ts';
 
@@ -92,26 +113,28 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
   // 그 요소를 누르는 요소에 드는 것이다. 생년월일이 없어 근거가 없으면 안 그린다.
   const boost = luck.boost ? OHAENG[luck.boost] : null;
   const press = luck.boost ? OHAENG[PRESS_OF[luck.boost]] : null;
+  // 행운의 시간은 용신으로 정해져 날마다 같다. '오늘의 행운' 칸에 '내일' 을 붙이면 어색해서 시간대 이름만 둔다(11-24).
+  const music = boost ? boost.music[luck.number % boost.music.length] : '';
   const goods = boost
     ? {
         tiles: [
-          { k: '색', v: luck.color.name, swatch: luck.color.hex, how: '이 색 옷이나 소품 하나를 걸치고 나가세요.' },
-          { k: '음식', v: luck.food.name, how: '점심이나 저녁 메뉴로 고르세요.' },
-          { k: '음악', v: boost.music[luck.number % boost.music.length], how: '출근길이나 일할 때 틀어 두세요.' },
-          { k: '시간', v: luckyWhen(luck.time, clock.at).label, how: `${TILE_WHEN[deep?.concernKey ?? 'none']} 이때 하세요.` },
-          { k: '방향', v: luck.direction, how: `${TILE_WHERE[deep?.concernKey ?? 'none']} 이쪽으로 잡으세요.` },
+          { k: '색', v: luck.color.name, swatch: luck.color.hex, how: `${luck.color.name} 옷을 입거나 ${luck.color.name} 소품을 하나 챙겨 보세요.` },
+          { k: '음식', v: luck.food.name, how: `점심이나 저녁 메뉴로 ${withJosa(luck.food.name, '을를')} 골라 보세요.` },
+          { k: '음악', v: music, how: `출근길이나 일할 때 ${withJosa(music, '을를')} 틀어 두면 좋아요.` },
+          { k: '시간', v: luck.time, how: TILE_WHEN[deep?.concernKey ?? 'none'](luck.time) },
+          { k: '방향', v: luck.direction, how: TILE_WHERE[deep?.concernKey ?? 'none'](placeOf(luck.direction)) },
         ],
-        why: '오늘 내 사주에 힘을 보태는 것들로 골랐어요.',
+        why: `모두 나에게 필요한 오행인 ${withJosa(boost.ko, '과와')} 통하는 것들이에요.`,
       }
     : undefined;
   const avoids = boost && press
     ? {
         tiles: [
-          { k: '색', v: press.colors[0], how: '오늘은 이 색 옷을 피하세요.' },
-          { k: '음식', v: `${press.taste}이 강한 음식`, how: '오늘 메뉴에서는 빼세요.' },
-          { k: '음악', v: press.music[0], how: '오늘은 조용한 음악이 나아요.' },
+          { k: '색', v: press.colors[0], how: `오늘은 ${colorWord(press.colors[0])} 옷은 피하는 게 좋아요.` },
+          { k: '음식', v: `${press.taste}이 강한 음식`, how: `오늘은 ${press.taste}이 강한 음식보다 순한 메뉴를 골라 보세요.` },
+          { k: '음악', v: press.music[0], how: `오늘은 ${withJosa(press.music[0], '은는')} 잠시 쉬고 다른 음악을 들어 보세요.` },
         ],
-        why: '내 사주에 힘을 보태는 쪽을 약하게 만드는 것들이라 오늘은 멀리하면 좋아요.',
+        why: `나에게 필요한 오행인 ${withJosa(boost.ko, '을를')} 약하게 만드는 것들이라 오늘은 멀리하는 게 좋아요.`,
       }
     : undefined;
   // 맨 위 큰 점수는 오늘 점수다. 다섯 자리 합계(타고난 30%, 십 년, 올해, 이번 달 20%씩, 오늘 10%)를 띄웠더니
@@ -220,11 +243,11 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
         {msgRest ? <p className="kk-top__rest">{msgRest}</p> : null}
         <div className="kk-dd">
           <div className="kk-dd__col">
-            <p className="kk-dd__k">해볼 것</p>
+            <p className="kk-dd__k">하면 좋은 것</p>
             <p className="kk-dd__v">{decision.do.action}</p>
           </div>
           <div className="kk-dd__col">
-            <p className="kk-dd__k">참을 것</p>
+            <p className="kk-dd__k">주의할 것</p>
             <p className="kk-dd__v">{decision.dont.action}</p>
           </div>
         </div>
@@ -233,7 +256,7 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
       {/* 점수와 오늘의 답은 카드 한 장(헬로우봇 결과 카드처럼 이름표, 동그라미 점수, 한 줄) */}
       <section className="kk-card" aria-label="오늘 점수">
         <p className="kk-card__pill">
-          {userName ? `${userName}님의 ` : ''}{concernLabel ? `오늘 ${concernLabel}` : isMonth ? '이번 달' : '오늘'} 점수
+          {userName ? `${userName}님의 ` : ''}{deep ? `오늘 ${LUCK_NAME[deep.concernKey]}` : isMonth ? '이번 달 운세' : '오늘 운세'}
         </p>
         <span className="hx__ring kk-card__ring" style={{ ['--p' as string]: `${headScore}%` }} aria-hidden>
           <b className="num">{shownTotal}</b>
@@ -293,14 +316,14 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
 
         {deep ? (
           <details className="kk-fold">
-            <summary>내 사주 한눈에</summary>
+            <summary>나의 사주 풀이</summary>
             <MySaju read={deep.read} />
           </details>
         ) : null}
 
         {deep ? (
           <details className="kk-fold">
-            <summary>{concernLabel} 자세히</summary>
+            <summary>{LUCK_NAME[deep.concernKey]} 자세히 보기</summary>
             <div className="deep-block">
               <DeepSections concernKey={deep.concernKey} read={deep.read} timing={deep.timing} userName={userName} compact />
             </div>
@@ -309,7 +332,7 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
 
         {deep ? null : (
           <details className="kk-fold">
-            <summary>{isMonth ? '이번 달 풀이' : '오늘의 풀이'}</summary>
+            <summary>{isMonth ? '이번 달 운세' : '오늘의 운세'}</summary>
             <div className="cat4">
               {result.daily ? (
                 <>
@@ -338,7 +361,7 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
                   ))}
               </ul>
               {!isMonth && allPartsPassed ? (
-                <Sentences className="mflow__foot" text="오늘 시간대별 풀이는 모두 지나갔어요. 내일 아침에 새 쪽지를 뽑아보세요." />
+                <Sentences className="mflow__foot" text="오늘 시간대별 운세는 모두 지나갔어요. 내일 아침에 새 쪽지를 뽑아 보세요." />
               ) : null}
             </div>
           </details>
@@ -358,8 +381,8 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
 
       {/* 내일 또 올 이유. 내일의 답은 잠가 두고, 알림은 누를 때만 묻는다 */}
       <div className="sec-card tmr">
-        <p className="cat4__head">내일의 쪽지</p>
-        {answer ? <p className="rn-ans__q">{answer.q.replace(/^오늘/, '내일')}</p> : null}
+        <p className="cat4__head">내일의 운세</p>
+        {answer ? <p className="rn-ans__q">{answer.q.replace(/^오늘/, '내일').replace(/까\?$/, '까요?')}</p> : null}
         <p className="rn-left">
           <Icon name="lock" size={16} /> <b className="num">{Math.floor(leftMin / 60)}</b>시간 <b className="num">{leftMin % 60}</b>분 뒤에 열려요
         </p>
@@ -404,10 +427,9 @@ function MySaju({ read }: { read: DeepRead }) {
     return Number.isFinite(y) ? `${label} ${STEMS[(y - 4) % 10].kor}${BRANCHES[(y - 4) % 12].kor}년` : label;
   };
   return (
-    <section className="sec-card rn-me" id="rn-sec-me" aria-label="내 사주 한눈에">
-      <p className="cat4__head">내 사주 한눈에</p>
+    <section className="sec-card rn-me" id="rn-sec-me" aria-label="나의 사주 풀이">
       <div className="rn-me__row">
-        <p className="rn-me__k">나는</p>
+        <p className="rn-me__k">타고난 성향</p>
         <p className="rn-me__v">{c.ilgan.name}<span className="rn-me__vs">{c.ilgan.gloss}</span></p>
         {dp ? (
           <>
@@ -417,7 +439,7 @@ function MySaju({ read }: { read: DeepRead }) {
         ) : null}
       </div>
       <div className="rn-me__row">
-        <p className="rn-me__k">내 사주의 살</p>
+        <p className="rn-me__k">타고난 살</p>
         {stars.length ? (
           <ul className="rn-me__stars">
             {stars.map((x) => (
@@ -428,11 +450,11 @@ function MySaju({ read }: { read: DeepRead }) {
             ))}
           </ul>
         ) : (
-          <p className="rn-me__line">도화살, 역마살 같은 살은 없어요.</p>
+          <p className="rn-me__line">도화살이나 역마살처럼 눈에 띄는 살은 없어요.</p>
         )}
       </div>
       <div className="rn-me__row">
-        <p className="rn-me__k">없는 것과 많은 것</p>
+        <p className="rn-me__k">많은 성향과 부족한 성향</p>
         {odd.length ? (
           <ul className="rn-me__stars">
             {odd.map((g) => (
@@ -443,22 +465,22 @@ function MySaju({ read }: { read: DeepRead }) {
             ))}
           </ul>
         ) : (
-          <p className="rn-me__line">한쪽으로 쏠린 글자 없이 고르게 있어요. 어느 일을 맡아도 무난하게 해내요.</p>
+          <p className="rn-me__line">한쪽으로 치우친 성향 없이 고르게 갖춘 사주예요. 어떤 일을 맡아도 무난하게 해낼 수 있어요.</p>
         )}
       </div>
       <div className="rn-me__row">
-        <p className="rn-me__k">많은 요소와 모자란 요소</p>
-        <p className="rn-me__v">{most.el} {most.pct}% 많아요<span className="rn-me__vs">{least.pct ? `${least.el} ${least.pct}% 모자라요` : `${withJosa(least.el, '은는')} 없어요`}</span></p>
-        <p className="rn-me__sub">나에게 필요한 요소(용신) <span className="rn-me__star">{c.usefulEl}</span></p>
+        <p className="rn-me__k">나의 오행</p>
+        <p className="rn-me__v">{most.el} {most.pct}%로 가장 많아요<span className="rn-me__vs">{least.pct ? `${least.el} ${least.pct}%로 가장 적어요` : `${withJosa(least.el, '은는')} 없어요`}</span></p>
+        <p className="rn-me__sub">나에게 필요한 기운(용신) <span className="rn-me__star">{c.usefulEl}</span></p>
         <Sentences className="rn-me__line" text={c.useful} />
       </div>
       <div className="rn-me__row">
-        <p className="rn-me__k">지금 대운</p>
+        <p className="rn-me__k">지금의 대운</p>
         <Sentences className="rn-me__line" text={read.daeunLine} />
       </div>
       {read.years.length === 2 ? (
         <div className="rn-me__row">
-          <p className="rn-me__k">올해와 내년</p>
+          <p className="rn-me__k">올해와 내년의 운세</p>
           <p className="rn-me__v">{read.years[0].score}점<span className="rn-me__vs">{yearName(read.years[0].label)}</span></p>
           <p className="rn-me__v">{read.years[1].score}점<span className="rn-me__vs">{yearName(read.years[1].label)}</span></p>
           {/* 점수는 바로 위에 있으니 '올해 N점, 내년 N점이에요' 첫 문장은 뺀다 */}

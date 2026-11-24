@@ -272,13 +272,13 @@ export function boundaryNotice(input: BirthInput): string | null {
     const early = computeFourPillars({ ...input, hour: 0, minute: 30 });
     const late = computeFourPillars({ ...input, hour: 23, minute: 30 });
     if (early.year.ganzhi !== late.year.ganzhi) {
-      return '태어난 날이 해가 바뀌는 절기(입춘)에 걸쳐 있어요. 태어난 시각에 따라 띠와 사주가 통째로 달라지는 날이라, 시각을 알면 꼭 넣어주세요.';
+      return '태어난 날이 사주에서 새해가 시작되는 입춘이에요. 태어난 시각에 따라 띠와 사주가 달라질 수 있으니, 시각을 알고 있다면 함께 입력해 주세요.';
     }
     if (early.month.ganzhi !== late.month.ganzhi) {
-      return '태어난 날이 절기가 바뀌는 날이에요. 태어난 시각에 따라 달의 기둥이 달라지니, 시각을 알면 꼭 넣어주세요.';
+      return '태어난 날이 계절이 바뀌는 절기와 겹쳐요. 태어난 시각에 따라 태어난 달의 사주가 달라질 수 있으니, 시각을 알고 있다면 함께 입력해 주세요.';
     }
     if (early.day.ganzhi !== late.day.ganzhi) {
-      return '태어난 날이 날짜 경계에 걸쳐 있어요. 밤늦게 태어났다면 결과가 달라질 수 있어요.';
+      return '태어난 날이 날짜가 바뀌는 경계에 걸쳐 있어요. 밤늦게 태어났다면 결과가 조금 달라질 수 있어요.';
     }
     return null;
   }
@@ -293,7 +293,7 @@ export function boundaryNotice(input: BirthInput): string | null {
   // 태양은 하루 약 0.9856° 이동 → 1° ≈ 1461분
   const minsToTerm = degToBoundary * 1461;
   if (minsToTerm < 120) {
-    return '절기가 바뀌는 시각과 2시간 안쪽이에요. 태어난 시각이 조금만 달라도 사주가 통째로 바뀌니, 시각이 정확한지 한 번만 확인해 주세요.';
+    return '태어난 시각이 절기가 바뀌는 시각과 2시간도 차이 나지 않아요. 시각이 조금만 달라도 사주가 바뀔 수 있으니, 정확한 시각인지 한 번 더 확인해 주세요.';
   }
 
   // 시주 경계 — 진태양시 기준 홀수 시(23,1,3…)마다 바뀐다.
@@ -302,7 +302,7 @@ export function boundaryNotice(input: BirthInput): string | null {
   const minsInto = ((t.hour + 1) % 2) * 60 + t.minute;
   const minsToHour = Math.min(minsInto, 120 - minsInto);
   if (minsToHour < 10) {
-    return '시주가 바뀌는 경계와 10분 안쪽이에요. 태어난 시각이 정확하지 않다면 결과가 달라질 수 있어요.';
+    return '태어난 시각이 사주의 시간 칸이 바뀌는 때와 10분도 차이 나지 않아요. 시각이 정확하지 않다면 결과가 조금 달라질 수 있어요.';
   }
   return null;
 }

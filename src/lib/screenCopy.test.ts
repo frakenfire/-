@@ -3,11 +3,11 @@ import assert from 'node:assert/strict';
 import { computeFourPillars } from './fourPillars.ts';
 import { computeTiming } from './timing.ts';
 import { buildDeepRead } from './deepRead.ts';
-import { FAVOR_WORD } from '../data/concernFocus.ts';
+import { LUCK_NAME } from '../data/scoreWhyCopy.ts';
 import { withJosa } from './josa.ts';
 import { CONCERN_GOD } from '../data/concernReadings.ts';
 import { TEN_GOD_KO } from './tenGods.ts';
-import { CONCERNS, findConcern, type ConcernKey } from '../data/concerns.ts';
+import { CONCERNS, type ConcernKey } from '../data/concerns.ts';
 import { todayAskOf } from '../data/todayVerdict.ts';
 
 // 화면에 실제로 찍히는 글자를 사람이 읽듯 훑는 검사.
@@ -42,42 +42,20 @@ function* everyRead() {
 
 const ALL = [...everyRead()];
 
-test('무엇을 보고 읽었는지가 고민마다 다른 말로 나온다', () => {
-  // 한 벌을 여섯 고민에 돌려쓰면 '연애는 자리와 규칙으로 봐요' 가 나온다.
-  //
-  // 화면에 찍힌 줄만 맞대보면 안 잡힌다. 고민마다 보는 자리 묶음이 달라서,
-  // 표를 통째로 돌려써도 나오는 글자는 서로 다르기 때문이다. 표를 직접 본다.
-  const GROUPS = ['self', 'output', 'wealth', 'authority', 'support'] as const;
-  for (const g of GROUPS) {
-    const words = (KEYS as ConcernKey[]).map((k) => FAVOR_WORD[k][g]);
-    assert.equal(new Set(words).size, 6, `${g}: 여섯 고민이 ${new Set(words).size}가지 말만 써요`);
-  }
-  // 그리고 그 말이 실제로 화면 줄에 실려 나가야 한다
+test('이 주제에서 본 줄이 계산법 설명 없이 고민의 운 이름으로 나온다', () => {
+  // '일과 이직은 직함과 책임, 배우는 일과 추천을 중심으로 봐요' 는 앱이 계산법을
+  // 설명하는 말이고 명사를 넷이나 늘어놓았다(COPY_STUDY_v7 ⑩). 사주에서 본 사실만 말한다.
   for (const { k, r } of ALL) {
-    const head = withJosa(findConcern(k).label, '은는');
-    assert.ok(r.chart.focus.startsWith(`${head} `), r.chart.focus);
-    const body = r.chart.focus.slice(head.length + 1).split(' 봐요')[0];
-    const mine = Object.values(FAVOR_WORD[k]);
-    assert.ok(mine.some((w) => body.includes(w)), `${k}: 내 말이 아니에요 - ${body}`);
+    assert.ok(!/중심으로 봐요|봐요/.test(r.chart.focus), `계산법 설명이 남았어요: ${r.chart.focus}`);
+    assert.ok(r.chart.focus.startsWith('내 사주에'), r.chart.focus);
+    assert.ok(r.chart.focus.includes(withJosa(LUCK_NAME[k], '과와')), `${k}: 고민 말이 아니에요 - ${r.chart.focus}`);
   }
 });
 
-test("'규칙로' 처럼 조사가 어긋난 자리가 없다", () => {
-  // 받침 있는 글자 뒤에 바로 '로' 가 붙었으면 틀린 것이다 (ㄹ 받침은 뺀다).
-  //
-  // 솔직히 적어둔다: 지금 표의 값이 전부 '자리' 로 끝나서 이 줄이 잡을 게
-  // 오늘은 없다. 지금 줄은 '~을 중심으로 봐요' 라 '로' 앞이 늘 '중심' 이다.
-  // 받침으로 끝나는 말을 '로 봐요' 앞에 다시 넣는 날을 위한 덫이다.
-  const wrong = ALL.filter(({ r }) => {
-    const m = r.chart.focus.match(/(.)로 봐요/);
-    if (!m) return false;
-    const code = m[1].charCodeAt(0) - 0xac00;
-    if (code < 0 || code > 11171) return false;
-    const batchim = code % 28;
-    return batchim !== 0 && batchim !== 8;
-  });
+test("'운와' 처럼 조사가 어긋난 자리가 없다", () => {
+  // 운 이름은 전부 '운' 으로 끝나 받침이 있다. '과' 가 붙어야 한다.
+  const wrong = ALL.filter(({ r }) => /운와 /.test(r.chart.focus));
   assert.deepEqual([...new Set(wrong.map((w) => w.r.chart.focus))], [], '조사가 어긋났어요');
-  assert.ok(ALL.every(({ r }) => / 봐요/.test(r.chart.focus)), '볼 자리가 아예 없어요');
 });
 
 test("큰 글자가 말하는 시점과 아래 표의 시점이 같다", () => {
@@ -115,7 +93,7 @@ test('점수 푸는 줄이 몇 점인지까지 말한다', () => {
 
 test('비어 있는 자리를 띠로 알려준다', () => {
   for (const { r } of ALL) {
-    assert.ok(/띠 해와 .*띠 해에는 내 사주에 힘이 덜 실려요/.test(r.chart.gongmang), r.chart.gongmang);
+    assert.ok(/띠 해와 .*띠 해는 공들인 만큼 결과가 남지 않기 쉬운 해예요/.test(r.chart.gongmang), r.chart.gongmang);
   }
 });
 
@@ -137,13 +115,13 @@ test('네 가지 나가 오늘을 맨 앞에 놓고 네 층을 다 보여준다'
     assert.equal(r.selves[3].vs, null, r.selves[3].vs ?? '');
     for (const x of r.selves.slice(0, 3)) {
       // 평소와 견준 결과와, 그래서 어떻게 하라는지가 둘 다 있어야 한다.
-      assert.ok(x.vs && /^평소(와 같은 \d+점이에요|보다 \d+점 (높|낮)아요)\. .+\.$/.test(x.vs),
+      assert.ok(x.vs && /^평소(와 비슷한 \d+점이에요|보다 \d+점 (높|낮)아요)\. .+\.$/.test(x.vs),
         `${x.k}: ${x.vs}`);
     }
     const part = (k: string) => r.score.parts.find((p) => p.k === k)!.score;
     assert.equal(r.selves[0].score, part('오늘'));
     assert.equal(r.selves[1].score, Math.round((part('올해') + part('이번 달')) / 2));
-    assert.equal(r.selves[2].score, part('지금 지나는 십 년'));
+    assert.equal(r.selves[2].score, part('지금의 대운'));
     assert.equal(r.selves[3].score, part('타고난 성향'));
   }
 });
@@ -153,7 +131,7 @@ test('타고난 것과 견주는 말이 실제 점수와 맞다', () => {
     const base = r.selves[3].score;
     for (const x of r.selves.slice(0, 3)) {
       const gap = x.score - base;
-      const head = Math.abs(gap) <= 5 ? `평소와 같은 ${x.score}점이에요`
+      const head = Math.abs(gap) <= 5 ? `평소와 비슷한 ${x.score}점이에요`
         : gap > 0 ? `평소보다 ${gap}점 높아요`
           : `평소보다 ${-gap}점 낮아요`;
       assert.ok(x.vs?.startsWith(head), `${x.k} ${x.score} vs ${base}: ${x.vs}`);

@@ -65,9 +65,9 @@ const ITEMS = [
   '작은 간식',
 ];
 const CATEGORY_META = [
-  { key: 'love', label: '사랑운', emoji: '' },
-  { key: 'money', label: '돈운', emoji: '' },
-  { key: 'work', label: '일운', emoji: '' },
+  { key: 'love', label: '연애운', emoji: '' },
+  { key: 'money', label: '금전운', emoji: '' },
+  { key: 'work', label: '직장운', emoji: '' },
   { key: 'health', label: '건강운', emoji: '' },
 ];
 
@@ -151,7 +151,7 @@ export function computeLuck(seed: number, band?: [number, number], boost?: Eleme
 
   const rFood = pick(LUCKY_FOODS, r);
   const food: LuckyFood = facts
-    ? { name: facts.foods[seed % facts.foods.length], why: `${facts.ko}에 드는 ${facts.taste} 음식이에요.` }
+    ? { name: facts.foods[seed % facts.foods.length], why: `${facts.ko} 기운을 채워 주는 ${facts.taste} 음식이에요.` }
     : rFood;
 
   return {

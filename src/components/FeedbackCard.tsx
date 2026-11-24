@@ -32,7 +32,7 @@ export function FeedbackCard({ kind, context, doneKey }: Props) {
   if (sent) {
     return (
       <section className="sec-card rn-fb" aria-label="의견 보내기">
-        <p className="rn-fb__done">보내 주신 의견은 풀이를 고치는 데 써요. 고마워요.</p>
+        <p className="rn-fb__done">보내 주신 의견은 풀이를 다듬는 데 쓸게요. 고마워요.</p>
       </section>
     );
   }
@@ -47,7 +47,7 @@ export function FeedbackCard({ kind, context, doneKey }: Props) {
 
   return (
     <section className="sec-card rn-fb" aria-label="의견 보내기">
-      <p className="cat4__head">{kind === 'result' ? '오늘 풀이 어땠어요?' : '의견 보내기'}</p>
+      <p className="cat4__head">{kind === 'result' ? '오늘의 운세는 어땠나요?' : '의견 보내기'}</p>
       {kind === 'result' ? (
         <div className="rn-fb__votes">
           {(['good', 'bad'] as const).map((v) => (
@@ -70,7 +70,7 @@ export function FeedbackCard({ kind, context, doneKey }: Props) {
       {kind === 'general' || vote ? (
         <>
           <label className="rn-fb__k" htmlFor={`fb-${kind}`}>
-            {kind === 'general' ? '불편했던 점, 더 보고 싶은 풀이를 적어 주세요.' : vote === 'bad' ? '어떤 점이 아쉬웠는지 적어 주세요. (안 써도 돼요)' : '어떤 점이 좋았는지 적어 주세요. (안 써도 돼요)'}
+            {kind === 'general' ? '불편했던 점이나 더 보고 싶은 풀이를 적어 주세요.' : vote === 'bad' ? '어떤 점이 아쉬웠는지 적어 주세요. 적지 않아도 괜찮아요.' : '어떤 점이 좋았는지 적어 주세요. 적지 않아도 괜찮아요.'}
           </label>
           <textarea
             id={`fb-${kind}`}

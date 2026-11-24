@@ -9,6 +9,7 @@ import type { BranchRelation } from '../lib/saju.ts';
 import { buildRankingShareText } from '../lib/share.ts';
 import { findZodiac, type Zodiac } from '../data/zodiac.ts';
 import { type ConcernKey } from '../data/concerns.ts';
+import { personaKeyword } from '../data/todayPersona.ts';
 import { useState } from 'react';
 
 // 글자를 세 갈래로 묶는다. 같은 글자는 언제나 같은 색이 되도록, 점수가 아니라
@@ -84,6 +85,8 @@ export function HomeScreen({
   const ranking = dailyZodiacRanking(todayKey());
   const myRank = zodiac ? ranking.find((r) => r.animal === zodiac.id)?.rank ?? null : null;
   const [rankOpen, setRankOpen] = useState(false);
+  // 홈 카드의 키워드 칩. 예전 저장분('~하는 사람')은 키워드가 없어 한 줄도 감춘다
+  const todayKw = personaKeyword(today?.persona);
   // 순위는 그 띠와 오늘 날짜(일진)의 사이로 매긴다. '찰떡 사이' 만 적으면 누구와
   // 찰떡인지가 없다. 오늘 날의 띠는 순위에서 자기 자신(비화·자형)인 띠다.
   const dayAnimal = findZodiac(ranking.find((r) => r.relation === 'self' || r.relation === 'selfPunish')?.animal ?? '');
@@ -131,7 +134,7 @@ export function HomeScreen({
         <section className="hx hx--done">
           <Mascot score={today.score} size={64} className="hx__orb hx__orb--done" />
           <div className="hx__top">
-            <span className="hx__kw">{today.concern ? `${today.concern} 운세` : '오늘 본 운세'}</span>
+            <span className="hx__kw">{today.concern ? `오늘의 ${today.concern}` : '오늘의 운세'}</span>
             <span className="hx__grade">{today.grade}</span>
           </div>
           <div className="hx__score">
@@ -140,8 +143,8 @@ export function HomeScreen({
               <i>점</i>
             </span>
             <span className="hx__who">
-              <span className="hx__pre">오늘의 나</span>
-              <strong className="hx__persona">{today.persona ?? '오늘 운세를 봤어요'}</strong>
+              {todayKw ? <span className="hx__pre">키워드 <b>{todayKw}</b></span> : null}
+              <strong className="hx__persona">{todayKw && today.persona ? today.persona : '오늘 운세를 봤어요'}</strong>
             </span>
           </div>
           {onReopen ? (
@@ -156,7 +159,7 @@ export function HomeScreen({
       ) : (
         <section className="hx">
           <Mascot size={84} className="hx__orb" />
-          <span className="hx__kw">{zodiac && saju ? `오늘 ${zodiac.label}` : '까치가 물고 온 오늘의 한마디'}</span>
+          <span className="hx__kw">{zodiac && saju ? `오늘의 ${zodiac.label} 운세` : '까치가 물고 온 오늘의 한마디'}</span>
           <p className="hx__line">{glue(zodiac && saju ? saju.title : vibe.head)}</p>
           <p className="hx__hint">{glue(zodiac && saju ? saju.headline.split(/(?<=\.)\s+/)[0] : vibe.line)}</p>
           <button type="button" className="btn btn--primary hx__cta" onClick={() => onStart()}>

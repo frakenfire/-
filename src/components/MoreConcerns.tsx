@@ -44,7 +44,7 @@ export function MoreConcerns({ current, unlocked, onUnlock, onOpen }: Props) {
     setFailed(null);
     try {
       const ok = await onUnlock(key);
-      if (!ok) setFailed('광고가 뜨지 않았어요. 한 번 더 눌러주세요');
+      if (!ok) setFailed('광고를 불러오지 못했어요. 한 번 더 눌러 주세요');
     } finally {
       setBusy(null);
     }
@@ -55,7 +55,7 @@ export function MoreConcerns({ current, unlocked, onUnlock, onOpen }: Props) {
       <p className="cat4__head">다른 고민 보기</p>
       <Sentences
         className="more__lead"
-        text="짧은 광고를 보면 같은 사주로 다른 고민을 볼 수 있어요."
+        text="짧은 광고를 보면 같은 사주로 다른 고민의 운세도 볼 수 있어요."
       />
       <ul className="more">
         {rest.map((c) => {

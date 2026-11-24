@@ -158,8 +158,8 @@ export function CompatScreen({
     const { list, saved, duplicate } = addSavedPerson({ mode, value: friend, relation });
     setSavedPeople(list);
     if (duplicate) onToast('이미 저장돼 있어요');
-    else if (saved) onToast('내 사람으로 저장했어요. 다음엔 위쪽 순위에 바로 보여요');
-    else onToast('앗, 저장 공간이 부족해 저장을 못 했어요');
+    else if (saved) onToast('내 사람으로 저장했어요. 다음에는 위쪽 순위에서 바로 볼 수 있어요');
+    else onToast('저장 공간이 부족해서 저장하지 못했어요');
   }
 
   function forgetPerson(id: string) {
@@ -194,9 +194,9 @@ export function CompatScreen({
     try {
       const ok = await onAdUnlock();
       if (ok) markUnlocked();
-      else onToast('광고가 뜨지 않았어요. 한 번 더 눌러주세요');
+      else onToast('광고를 불러오지 못했어요. 한 번 더 눌러 주세요');
     } catch {
-      onToast('앗, 광고를 불러오지 못했어요');
+      onToast('광고를 불러오지 못했어요');
     } finally {
       setBusy(false);
     }
@@ -210,11 +210,11 @@ export function CompatScreen({
       const ok = await onShare(invite);
       if (ok) {
         markUnlocked();
-        onToast('공유했어요! 결과를 열었어요');
+        onToast('공유했어요. 궁합 결과를 열었어요');
       }
       // 취소/실패 시엔 잠금 유지 (보상 위장 금지) — 별도 안내 없이 조용히.
     } catch {
-      onToast('앗, 공유를 못 했어요');
+      onToast('공유하지 못했어요. 다시 눌러 주세요');
     } finally {
       setBusy(false);
     }
@@ -232,7 +232,7 @@ export function CompatScreen({
     const text = bragText();
     if (!text) return;
     const ok = await onShare(text);
-    onToast(ok ? '궁합을 공유했어요!' : '앗, 공유를 못 했어요');
+    onToast(ok ? '궁합을 공유했어요' : '공유하지 못했어요. 다시 눌러 주세요');
   }
 
   // 스토리에 올리는 바이럴 카드 — 광고 없이(확산 우선) 바로 이미지 저장.
@@ -241,9 +241,9 @@ export function CompatScreen({
     setBusy(true);
     try {
       const ok = await saveCompatCard({ modeLabel, me: myLabel, friend: friendLabel, result });
-      onToast(ok ?'궁합 카드를 저장했어요. 스토리에 올려봐요' : '앗, 저장을 못 했어요');
+      onToast(ok ? '궁합 카드를 저장했어요. 스토리에 올려 보세요' : '저장하지 못했어요');
     } catch {
-      onToast('앗, 저장 중 문제가 생겼어요');
+      onToast('저장하는 중에 문제가 생겼어요');
     } finally {
       setBusy(false);
     }
@@ -277,13 +277,13 @@ export function CompatScreen({
           </div>
         ) : null}
         <h2 className="h2">
-          {picking === 'my' ? `내 ${modeLabel}는 뭐예요?` : `상대는 무슨 ${modeLabel}예요?`}
+          {picking === 'my' ? `내 ${modeLabel}는 무엇인가요?` : `상대는 무슨 ${modeLabel}인가요?`}
         </h2>
         <Sentences
           className="lead"
           text={picking === 'my'
-            ? `내 ${modeLabel}를 먼저 고르고, 다음에 궁합을 볼 상대의 ${modeLabel}를 골라요. 생년월일은 필요 없어요.`
-            : `궁합을 볼 상대의 ${modeLabel}를 골라요. 생년월일은 필요 없어요.`}
+            ? `내 ${modeLabel}를 먼저 고른 뒤 궁합을 볼 상대의 ${modeLabel}를 골라 주세요. 생년월일은 필요 없어요.`
+            : `궁합을 볼 상대의 ${modeLabel}를 골라 주세요. 생년월일은 필요 없어요.`}
         />
         {/* 이름만 열둘 늘어놓으면 '나 92년생인데 무슨 띠지' 에서 막힌다.
             생년과 생일은 다들 알지만 자기 띠·별자리 이름은 모르는 사람이 많다.
@@ -305,12 +305,12 @@ export function CompatScreen({
         </div>
         <p className="pick-foot">
           <span className="pick-foot__lock" aria-hidden><Icon name="lock" size={18} /></span>
-          이름이나 생년월일 없이 {modeLabel}만으로 봐요
+          이름이나 생년월일 없이 {modeLabel}만으로 궁합을 볼 수 있어요
         </p>
         {/* 띠가 바뀌는 자리는 1월 1일이 아니라 입춘이다. 연도는 고르는 데
             쓰는 실마리지 판정이 아니라서, 어긋나는 구간을 적어둔다. */}
         {mode === 'zodiac' ? (
-          <p className="pick-foot pick-foot--note">1월이나 2월 초에 태어났으면 한 해 앞 띠일 수 있어요</p>
+          <p className="pick-foot pick-foot--note">1월이나 2월 초에 태어났다면 한 해 앞의 띠일 수 있어요</p>
         ) : null}
       </AppLayout>
     );
@@ -340,7 +340,7 @@ export function CompatScreen({
       {/* 결과 화면에서 넘어오면 내 띠는 이미 있다. 이 화면에서 할 일은 상대 띠 고르기 하나다 */}
       {!ready ? (
         <p className="compat-hint cmp-lead">
-          {myLabel ? `궁합을 볼 상대의 ${modeLabel}를 고르세요` : `내 ${modeLabel}와 상대 ${modeLabel}를 고르면 오늘 궁합이 나와요`}
+          {myLabel ? `궁합을 볼 상대의 ${modeLabel}를 골라 주세요` : `내 ${modeLabel}와 상대의 ${modeLabel}를 고르면 오늘의 궁합을 볼 수 있어요`}
         </p>
       ) : null}
       <div className={!ready && savedRanked.length === 0 ? 'fill-rest' : undefined}>
@@ -364,7 +364,7 @@ export function CompatScreen({
 
       {savedRanked.length > 0 ? (
         <div className="saved-people">
-          <p className="saved-people__title">오늘 내 사람들 궁합 순위</p>
+          <p className="saved-people__title">오늘 내 사람들과의 궁합 순위</p>
           {savedRanked.map(({ person, label, score }) => {
             const rel = relationMeta(person.relation);
             return (
@@ -377,7 +377,7 @@ export function CompatScreen({
                       {score}점
                     </span>
                   ) : (
-                    <span className="saved-row__hint">내 {person.mode === 'zodiac' ? '띠' : '별자리'}를 먼저 골라주세요</span>
+                    <span className="saved-row__hint">내 {person.mode === 'zodiac' ? '띠' : '별자리'}를 먼저 골라 주세요</span>
                   )}
                 </button>
                 <button
@@ -422,7 +422,7 @@ export function CompatScreen({
               점수는 열어 두고, 잠그는 것은 둘이 할 일과 조심할 점이다. */}
           <p className="compat-lock__title">오늘 궁합 <span className="num">{result?.score}</span>점</p>
           <p className="compat-lock__teaser">
-            둘이 오늘 할 일과 조심할 점은 공유하거나 광고를 보면 열려요
+            두 사람이 오늘 함께 하면 좋은 일과 주의할 점은 공유하거나 광고를 보면 볼 수 있어요
           </p>
           <div className="btn-stack">
             <button type="button" className="btn btn--primary" disabled={busy} onClick={unlockByShare}>
@@ -489,7 +489,7 @@ export function CompatScreen({
                 <span className="compat-line__v">{result.good}</span>
               </div>
               <div className="compat-line">
-                <span className="compat-line__k">오늘 조심할 점</span>
+                <span className="compat-line__k">오늘 주의할 점</span>
                 <span className="compat-line__v">{result.caution}</span>
               </div>
               <div className="compat-line">
@@ -521,15 +521,15 @@ export function CompatScreen({
                   setPicking('friend');
                 }}
               >
-                <span className="act-row__t">다른 사람이랑도 해볼래요</span>
+                <span className="act-row__t">다른 사람과도 궁합 보기</span>
                 <span className="act-row__c" aria-hidden>›</span>
               </button>
             </div>
           </section>
 
           <div className="save-person">
-            <p className="save-person__title">이 사람, 내 사람으로 저장할까요?</p>
-            <Sentences className="save-person__desc" text="관계만 골라두면 다음에 들어왔을 때 그날 점수가 순위로 바로 보여요. 로그인 없이 이 기기에만 저장돼요." />
+            <p className="save-person__title">이 사람을 내 사람으로 저장할까요?</p>
+            <Sentences className="save-person__desc" text="관계만 골라 두면 다음에 들어왔을 때 그날의 궁합 점수를 순위로 바로 볼 수 있어요. 로그인 없이 이 기기에만 저장돼요." />
             <div className="save-person__chips">
               {RELATIONS.map((r) => (
                 <button
