@@ -755,6 +755,7 @@ export default function App() {
             setScreen('birth');
           }}
           savedBirth={birthReady ? birthSummary : null}
+          userName={birthReady ? birth?.name ?? null : null}
           onEditBirth={() => {
             setNewPerson(false);
             setBirthNext('saju');

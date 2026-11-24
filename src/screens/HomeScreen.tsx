@@ -42,6 +42,8 @@ type Props = {
   onStart: (concern?: ConcernKey) => void;
   /** 저장된 이름·생년월일·성별 한 줄. 없으면 아직 안 넣은 것 */
   savedBirth?: string | null;
+  /** 넣어 둔 이름. 있으면 맨 위 인사에 부른다(사주핑처럼 '○○님, 반가워요') */
+  userName?: string | null;
   /** 저장된 값을 고치러 가는 길 */
   onEditBirth?: () => void;
   /** 회전 값 — 겉 문구가 열 때마다 돌아간다 */
@@ -61,6 +63,7 @@ type Props = {
 
 // 홈 — '클릭해서 시작'하는 호기심 히어로(물음표)를 중심으로 정리.
 export function HomeScreen({
+  userName = null,
   streak,
   zodiac,
   onStart,
@@ -105,7 +108,7 @@ export function HomeScreen({
           반복하지 않고 '나에게 건네는 인사'가 차지한다. (예전엔 같은 글자가 두 번) */}
       <div className="home-hero">
         {/* 인사말을 걷고 점신처럼 이름표 하나로 시작한다. 인사말이 AI 가 쓴 말처럼 읽혔다(사장님 2026-10-22). */}
-        <h1 className="h1">오늘의 운세</h1>
+        <h1 className="h1">{userName ? `${userName}님, 반가워요` : '오늘의 운세'}</h1>
         <p className="home-hero__sub">{todayLabel()}</p>
         {/* 넣어둔 값을 보여주고 고칠 길을 낸다.
             뽑을 때마다 생년월일 화면을 거치던 걸 없앴으므로, 여기가 아니면

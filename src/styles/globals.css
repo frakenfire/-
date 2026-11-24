@@ -191,7 +191,7 @@ strong {
   pointer-events: none;
 }
 .btn--primary {
-  background: var(--color-signature-green);
+  background: var(--gray-900);
   color: var(--color-white);
   box-shadow: var(--shadow-cta);
 }
@@ -392,7 +392,7 @@ strong {
 .progress__fill {
   height: 100%;
   border-radius: 999px;
-  background: var(--brand);
+  background: var(--gray-900);
   transition: width 0.25s ease;
 }
 /* ── 토스트 ── */
@@ -1736,7 +1736,7 @@ strong {
   transform: scale(0.97);
 }
 .btn--primary:active {
-  background: var(--brand-strong);
+  background: var(--gray-800);
 }
 .act-row:active {
   background: var(--gray-100);
@@ -3267,7 +3267,7 @@ strong {
 .rn-stamps__row { list-style: none; margin: 4px 0 0; padding: 0; display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
 .rn-stamp { display: flex; flex-direction: column; align-items: center; gap: 6px; }
 .rn-stamp__dot { display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 50%; background: var(--gray-100); color: var(--white); }
-.rn-stamp--on .rn-stamp__dot { background: var(--brand); }
+.rn-stamp--on .rn-stamp__dot { background: var(--gray-900); }
 .rn-stamp--today .rn-stamp__dot { background: var(--white); border: 1.5px dashed var(--gray-400); }
 .rn-stamp__d { font-size: 13px; line-height: 19.5px; font-weight: 500; color: var(--gray-600); }
 .rn-stamps__hint { margin: 14px 0 0; font-size: 13px; line-height: 19.5px; font-weight: 500; color: var(--gray-600); word-break: keep-all; }
@@ -3276,14 +3276,14 @@ strong {
 
 /* 리뉴얼 2: 매일 오고 싶게. 숫자는 크게, 도장은 찍히게, 남은 것은 세어 준다 */
 .rn-streak { margin: 0; display: flex; align-items: baseline; gap: 2px; }
-.rn-streak__n { font-size: 40px; line-height: 50px; font-weight: 700; letter-spacing: -0.02em; color: var(--brand); }
+.rn-streak__n { font-size: 40px; line-height: 50px; font-weight: 700; letter-spacing: -0.02em; color: var(--gray-900); }
 .rn-streak__u { font-size: 17px; line-height: 25.5px; font-weight: 700; color: var(--gray-900); }
 .rn-streak__sub { margin: 2px 0 12px; font-size: 15px; line-height: 22.5px; font-weight: 500; color: var(--gray-700); }
 .rn-stamp--today .rn-stamp__dot { animation: rn-pulse 1.6s ease-in-out infinite; }
 .rn-stamp--new .rn-stamp__dot { animation: rn-stampin 0.5s var(--ease-spring) both; }
 @keyframes rn-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.1); border-color: var(--brand); } }
 @keyframes rn-stampin { 0% { transform: scale(1.8); opacity: 0; } 60% { transform: scale(0.9); opacity: 1; } 100% { transform: scale(1); } }
-.rn-gift { margin: 14px 0 0; display: flex; align-items: center; gap: 6px; padding: 10px 12px; border-radius: 12px; background: var(--brand-soft); font-size: 14px; line-height: 21px; font-weight: 600; color: var(--brand-strong); }
+.rn-gift { margin: 14px 0 0; display: flex; align-items: center; gap: 6px; padding: 10px 12px; border-radius: 12px; background: var(--gray-50); font-size: 14px; line-height: 21px; font-weight: 600; color: var(--gray-800); }
 .rn-stamps__hint + .rn-gift, .rn-gift + .rn-stamps__hint { margin-top: 10px; }
 .rn-left { margin: 0 0 10px; font-size: 15px; line-height: 22.5px; font-weight: 600; color: var(--gray-700); }
 .rn-left b { font-size: 20px; line-height: 29px; color: var(--brand-strong); }
@@ -3310,23 +3310,22 @@ strong {
 /* 리뉴얼 4: 점신식 짝궁합 카드, 한 줄 순위 */
 
 /* 리뉴얼 5: 메인. 점신처럼 위는 둥근 입체 그림과 큰 글, 아래는 고민 칩과 바로가기 */
-.hx { position: relative; display: flex; flex-direction: column; align-items: flex-start; margin-bottom: 20px; padding: 24px 20px 20px; border-radius: 24px; border: 1px solid var(--gray-200); background: linear-gradient(180deg, #e8f3ff 0, #ffffff 180px); }
-.hx__orb { position: absolute; top: 14px; right: 14px; filter: drop-shadow(0 8px 10px rgba(0, 29, 58, 0.12)); animation: hx-float 3.2s ease-in-out infinite; }
+.hx { position: relative; display: flex; flex-direction: column; align-items: flex-start; margin-bottom: 20px; padding: 24px 20px 20px; border-radius: 20px; border: 1.5px solid var(--gray-900); background: var(--white); }
+.hx__orb { position: absolute; top: 14px; right: 14px; animation: hx-float 3.2s ease-in-out infinite; }
 @keyframes hx-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
-.hx__kw { font-size: 14px; line-height: 21px; font-weight: 600; color: var(--brand-strong); }
+.hx__kw { font-size: 14px; line-height: 21px; font-weight: 600; color: var(--gray-700); }
 .hx__line { margin: 6px 0 0; padding-right: 84px; font-size: 22px; line-height: 31px; font-weight: 700; letter-spacing: -0.02em; color: var(--gray-900); word-break: keep-all; text-wrap: balance; }
 .hx__hint { margin: 8px 0 0; font-size: 15px; line-height: 22.5px; font-weight: 500; color: var(--gray-700); word-break: keep-all; text-wrap: pretty; }
 .hx__ask { margin: 20px 0 0; font-size: 14px; line-height: 21px; font-weight: 600; color: var(--gray-900); }
 .hx__chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .hx__chip { display: inline-flex; align-items: center; gap: 6px; min-height: 38px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--gray-200); background: var(--white); font-size: 14px; line-height: 21px; font-weight: 600; color: var(--gray-800); }
-.hx__chip svg { color: var(--brand); }
+.hx__chip svg { color: var(--gray-900); }
 .hx__cta { width: 100%; margin-top: 16px; }
 .hx__cta--sub { margin-top: 8px; }
-.hx--done { background: linear-gradient(180deg, #e8f3ff 0, #ffffff 200px); }
 .hx__top { display: flex; width: 100%; align-items: center; justify-content: space-between; }
-.hx__grade { padding: 2px 10px; border-radius: 999px; background: var(--white); border: 1px solid #c9e2ff; font-size: 13px; line-height: 19.5px; font-weight: 600; color: var(--brand-strong); }
+.hx__grade { padding: 2px 10px; border-radius: 999px; background: var(--white); border: 1px solid var(--gray-900); font-size: 13px; line-height: 19.5px; font-weight: 600; color: var(--gray-900); }
 .hx__score { display: flex; align-items: center; gap: 16px; margin-top: 14px; width: 100%; }
-.hx__ring { position: relative; flex: none; display: flex; align-items: baseline; justify-content: center; width: 104px; height: 104px; padding-top: 28px; border-radius: 50%; background: conic-gradient(#3182f6 var(--p), #e5e8eb 0); }
+.hx__ring { position: relative; flex: none; display: flex; align-items: baseline; justify-content: center; width: 104px; height: 104px; padding-top: 28px; border-radius: 50%; background: conic-gradient(#191f28 var(--p), #e5e8eb 0); }
 .hx__ring::before { content: ''; position: absolute; inset: 9px; border-radius: 50%; background: var(--white); }
 .hx__ring b, .hx__ring i { position: relative; }
 .hx__ring b { font-size: 32px; line-height: 42px; font-weight: 700; color: var(--gray-900); }
@@ -3720,7 +3719,7 @@ strong {
 }
 .kc-bub--me {
   border-radius: 18px 4px 18px 18px;
-  background: var(--brand);
+  background: var(--gray-900);
   color: var(--white);
   font-weight: 600;
 }
@@ -3737,9 +3736,6 @@ strong {
   font-size: 20px;
   line-height: 29px;
   font-weight: 700;
-  color: var(--brand-strong);
-}
-.kc-a--hard {
   color: var(--gray-900);
 }
 .kc-why {
@@ -3767,10 +3763,10 @@ strong {
 .kc-pick {
   min-height: 44px;
   padding: 0 18px;
-  border: 1.5px solid var(--brand);
+  border: 0;
   border-radius: 999px;
-  background: var(--white);
-  color: var(--brand-strong);
+  background: var(--gray-900);
+  color: var(--white);
   font-family: inherit;
   font-size: 15px;
   font-weight: 700;
