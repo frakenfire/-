@@ -11,11 +11,13 @@ import type { GodGroup } from '../lib/tenGods.ts';
 import { KKACHI_ASK } from '../data/kkachiAsk.ts';
 import { FACT_LINE } from '../data/kkachiFacts.ts';
 import { ANSWER_ALT } from '../data/todayAnswerAlt.ts';
+import { KKACHI_TODAY } from '../data/kkachiToday.ts';
 
 // 까치랑 정한 날의 기록. 다음 날 결과까지 붙는다. '기억하고 있어요' 에 쓴다
 type LogRow = { d: string; plan: string; how?: string };
 const readLog = (): LogRow[] => { try { return JSON.parse(loadTalk('log') ?? '[]') as LogRow[]; } catch { return []; } };
 const writeLog = (rows: LogRow[]) => saveTalk('log', JSON.stringify(rows.slice(-60)));
+const weekAgo = (key: string) => { const d = new Date(`${key}T12:00:00`); d.setDate(d.getDate() - 6); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 
 // 오늘 일진이 내 일간에게 무엇인지, 쉬운 말로. 근거 줄 첫머리에 붙인다
 const GROUP_WHY: Record<GodGroup, string> = {
@@ -42,6 +44,8 @@ type Props = {
   goods: { color: string; direction: string } | null;
   clash: { past: number[]; next: number } | null;
   days: { good: string[]; bad: string | null };
+  /** 7일 출석을 채운 주에만 온다. 출석 선물 '까치의 한 주 정리' */
+  week?: { best: { date: string; score: number } | null; next: string[] } | null;
   dateKey: string;
   yesterdayKey: string;
   bird: string;
@@ -84,10 +88,14 @@ export function KkachiChat(p: Props) {
   const [yHow, setYHow] = useState(() => loadTalk(`how:${p.yesterdayKey}`));
   // 내 이야기: '답|날짜' 로 둔다. 오늘 전에 답한 것만 기억 목록에 꺼낸다
   const asks = KKACHI_ASK[p.concernKey];
+  const [todayQ, setTodayQ] = useState(() => loadTalk(`todayQ:${p.dateKey}`));
   const [answers, setAnswers] = useState(() => Object.fromEntries(asks.map((a) => [a.id, loadTalk(`ask:${p.concernKey}:${a.id}`)])));
   const known = asks.filter((a) => answers[a.id] && answers[a.id]!.split('|')[1] < p.dateKey);
   const askedToday = asks.find((a) => answers[a.id]?.split('|')[1] === p.dateKey);
   const nextAsk = asks.find((a) => !answers[a.id]);
+  // 기억 목록은 날마다 세 가지씩 돌아가며 보여 준다. 다 늘어놓으면 말풍선이 열 줄이 넘는다
+  const rot = Number(p.dateKey.slice(8)) % Math.max(known.length, 1);
+  const shownKnown = [...known.slice(rot), ...known.slice(0, rot)].slice(0, 3);
   const log = readLog().filter((r) => r.d < p.dateKey);
   const goodDays = log.filter((r) => r.how === '잘 됐어').length;
   const pastAskedToday = loadTalk('pastHitDate') === p.dateKey;
@@ -132,7 +140,8 @@ export function KkachiChat(p: Props) {
       기억하고 있어요.
       {pillar ? <span className="kc-mem"><span className="kc-k">나</span> {pillar.name}, {pillar.nick}</span> : null}
       {past && p.clash ? <span className="kc-mem"><span className="kc-k">판이 바뀐 해</span> {p.clash.past.join('년, ')}년 ({past === '맞아' ? '맞혔어요' : '아니었어요'}), 다음은 {p.clash.next}년</span> : null}
-      {known.map((a) => <span key={a.id} className="kc-mem"><span className="kc-k">{a.k}</span> {answers[a.id]!.split('|')[0]}</span>)}
+      {shownKnown.map((a) => <span key={a.id} className="kc-mem"><span className="kc-k">{a.k}</span> {answers[a.id]!.split('|')[0]}</span>)}
+      {known.length > shownKnown.length ? <span className="kc-mem"><span className="kc-k">그 밖에</span> {known.length - shownKnown.length}가지를 더 기억하고 있어요</span> : null}
       {log.length ? <span className="kc-mem"><span className="kc-k">까치랑 정한 날</span> {log.length}번, 그중 잘 됐다고 한 날 {goodDays}번</span> : null}
     </>);
   }
@@ -161,6 +170,23 @@ export function KkachiChat(p: Props) {
         saveTalk(`ask:${p.concernKey}:${today.id}`, val);
         setAnswers((m) => ({ ...m, [today.id]: val }));
       });
+    }
+  }
+
+  // 나에 대해 물을 게 다 떨어지면 오늘 질문. 날짜로 돌려서 보름 동안 겹치지 않는다
+  if (!today && pastDone) {
+    const pool = KKACHI_TODAY[p.concernKey] ?? [];
+    const dayNo = Math.floor(Date.parse(`${p.dateKey}T12:00:00Z`) / 86400000);
+    const tq = pool.length ? pool[dayNo % pool.length] : null;
+    if (tq) {
+      bot(tq.q, KKACHI.base);
+      if (todayQ) {
+        me(todayQ);
+        const reply = tq.reply[todayQ]?.[p.band];
+        if (reply) bot(reply);
+      } else {
+        ask(tq.options, (v) => { saveTalk(`todayQ:${p.dateKey}`, v); setTodayQ(v); });
+      }
     }
   }
 
@@ -210,6 +236,17 @@ export function KkachiChat(p: Props) {
       {nextYear.label} {p.concernLabel} 점수는 {nextYear.score}점,{' '}
       {nextYear.score > thisYear.score + 2 ? `올해(${thisYear.score}점)보다 올라가요.` : nextYear.score < thisYear.score - 2 ? `올해(${thisYear.score}점)보다 내려가요. 올해 안에 끝낼 일은 올해 끝내세요.` : `올해(${thisYear.score}점)와 비슷하게 가요.`}
     </>);
+  }
+
+  // 7일 출석 선물. 이번 주 기록과 다음 주 좋은 날을 정리해 준다
+  if (p.week) {
+    const thisWeek = readLog().filter((r) => r.d >= weekAgo(p.dateKey));
+    bot(<>
+      <b>7일 출석 선물이에요.</b> 까치가 정리한 이번 주.
+      <span className="kc-mem"><span className="kc-k">정한 날</span> {thisWeek.length}번, 잘 됐다고 한 날 {thisWeek.filter((r) => r.how === '잘 됐어').length}번</span>
+      {p.week.best ? <span className="kc-mem"><span className="kc-k">이번 주 제일 좋았던 날</span> {dayLabel(p.week.best.date)}({p.week.best.score}점)</span> : null}
+      {p.week.next.length === 2 ? <span className="kc-mem"><span className="kc-k">다음 주 좋은 날</span> {withJosa(dayLabel(p.week.next[0]), '과와')} {dayLabel(p.week.next[1])}</span> : null}
+    </>, KKACHI.happy);
   }
 
   bot('그래서 오늘은 어느 쪽으로 할 거예요?', KKACHI.love);

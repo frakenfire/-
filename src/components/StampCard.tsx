@@ -55,11 +55,16 @@ export function StampCard({ stamps, streak, yesterdayDone = 0, id }: { stamps: s
         })}
       </ol>
       <p className="rn-gift">
-                {!gift
-          ? '이번 주 쪽지를 광고 없이 여는 날은 다 받았어요.'
-          : left === 1 && !drawnToday
-            ? '오늘 쪽지는 광고 없이 열려요.'
-            : `쪽지를 광고 없이 여는 날까지 ${left}번 남았어요.`}
+                {/* 3일째는 광고 없이 쪽지, 7일째는 광고 없이 + 까치의 한 주 정리(11-24) */}
+        {!gift
+          ? '이번 주 7일을 다 채웠어요. 결과 대화에서 까치의 한 주 정리를 볼 수 있어요.'
+          : gift === 3
+            ? left === 1 && !drawnToday
+              ? '오늘 쪽지는 광고 없이 열려요.'
+              : `${left}번 더 오면 쪽지가 광고 없이 열려요.`
+            : left === 1 && !drawnToday
+              ? '오늘 오면 7일 선물로 까치의 한 주 정리를 받아요.'
+              : `${left}번 더 오면 7일 선물로 까치의 한 주 정리를 받아요.`}
       </p>
       {yesterdayDone > 0 ? <p className="rn-stamps__hint">어제는 할 일 {yesterdayDone}개를 했어요.</p> : null}
     </section>

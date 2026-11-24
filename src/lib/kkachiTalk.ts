@@ -32,3 +32,13 @@ export const dayLabel = (key: string) => {
   const [, m, d] = key.split('-').map(Number);
   return `${m}월 ${d}일`;
 };
+
+/**
+ * 7일 출석 선물 '까치의 한 주 정리'(11-24). 지난 7일 중 제일 좋았던 날과,
+ * 앞으로 7일 중 좋은 날 둘(날짜순). days 는 오늘부터 앞으로, past 는 엿새 전부터 오늘까지.
+ */
+export function weekReport(past: { date: string; score: number }[], days: { date: string; score: number }[]) {
+  const best = [...past].sort((a, b) => b.score - a.score)[0] ?? null;
+  const next = [...days.slice(1, 8)].sort((a, b) => b.score - a.score).slice(0, 2).map((d) => d.date).sort();
+  return { best, next };
+}

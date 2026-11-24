@@ -25,3 +25,12 @@ test('좋은 날 둘과 나쁜 날 하나, 오늘은 뺀다', () => {
   assert.deepEqual(pickDays(days), { good: ['2026-11-26', '2026-11-28'], bad: '2026-11-27' });
   assert.equal(dayLabel('2026-12-01'), '12월 1일');
 });
+
+test('한 주 정리: 지난 7일 최고와 다음 7일 좋은 날 둘', async () => {
+  const { weekReport } = await import('./kkachiTalk.ts');
+  const past = [{ date: '2026-11-18', score: 60 }, { date: '2026-11-20', score: 84 }, { date: '2026-11-24', score: 66 }];
+  const days = ['24', '25', '26', '27', '28', '29', '30', '31'].map((d, i) => ({ date: `2026-11-${d}`, score: [99, 50, 90, 40, 80, 30, 20, 95][i] }));
+  const r = weekReport(past, days);
+  assert.deepEqual(r.best, { date: '2026-11-20', score: 84 });
+  assert.deepEqual(r.next, ['2026-11-26', '2026-11-31']);
+});

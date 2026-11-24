@@ -16,7 +16,7 @@ import { ConcernScreen } from './screens/ConcernScreen.tsx';
 import { ConcernAskScreen } from './screens/ConcernAskScreen.tsx';
 import { computeTiming } from './lib/timing.ts';
 import { buildDeepRead } from './lib/deepRead.ts';
-import { clashYears, pickDays } from './lib/kkachiTalk.ts';
+import { clashYears, pickDays, weekReport } from './lib/kkachiTalk.ts';
 import { computeFourScores } from './lib/concernScore.ts';
 import { findConcern, type ConcernKey } from './data/concerns.ts';
 import { AppLayout } from './components/AppLayout.tsx';
@@ -554,14 +554,17 @@ export default function App() {
   // 까치 대화(11-24): 과거 맞히기에 쓸 충 드는 해, 앞으로 30일 중 좋은 날과 나쁜 날
   const talk = useMemo(() => {
     if (!deep || !concernKey || !pillars) return null;
-    const days = Array.from({ length: 30 }, (_, n) => {
+    const scoreOn = (n: number) => {
       const d = new Date(`${dateKey}T12:00:00`);
       d.setDate(d.getDate() + n);
       const k = todayKey(d);
       return { date: k, score: buildDeepRead(pillars, deep.timing, concernKey, concernOption, k, null).score.parts.find((p) => p.k === '오늘')?.score ?? 70 };
-    });
-    return { clash: clashYears(pillars.year.branch, pillars.day.branch, Number(dateKey.slice(0, 4))), days: pickDays(days) };
-  }, [deep, concernKey, concernOption, pillars, dateKey]);
+    };
+    const days = Array.from({ length: 30 }, (_, n) => scoreOn(n));
+    // 이번 주 7일을 다 채웠으면 출석 선물로 '까치의 한 주 정리' 를 준다
+    const week = weekCount(stamps, dateKey) >= 7 ? weekReport([-6, -5, -4, -3, -2, -1, 0].map(scoreOn), days) : null;
+    return { clash: clashYears(pillars.year.branch, pillars.day.branch, Number(dateKey.slice(0, 4))), days: pickDays(days), week };
+  }, [deep, concernKey, concernOption, pillars, dateKey, stamps]);
 
   function handleConcern(key: ConcernKey) {
     setConcernKey(key);
