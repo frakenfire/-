@@ -1,4 +1,4 @@
-// 까치 대화형 결과: 390x844 로 흐름을 밟고, 버튼을 눌러 본 뒤 화면을 이어 찍는다.
+// 까치 대화형 결과: 390x844 로 첫날을 밟고(답 누르기), 저장된 답을 하루 앞으로 옮겨 둘째 날도 본다.
 //   node scripts/shot-chat.mjs <폴더>
 import { chromium } from 'playwright-core';
 import { mkdirSync } from 'node:fs';
@@ -7,6 +7,18 @@ mkdirSync(out, { recursive: true });
 const b = await chromium.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe' });
 const page = await b.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
 const sleep = (ms) => page.waitForTimeout(ms);
+const chat = () => page.evaluate(() => document.querySelector('.kc')?.innerText ?? '(대화 없음)');
+// 질문이 나올 때까지 기다렸다가 첫 번째 답을 누른다. 대화가 끝나면 멈춘다
+async function answerAll(tag) {
+  for (let n = 0; n < 6; n++) {
+    await sleep(9000);
+    const picks = page.locator('.kc-pick');
+    if (!(await picks.count())) break;
+    await page.screenshot({ path: `${out}/${tag}-q${n}.png` });
+    await picks.first().click();
+  }
+  await sleep(3000);
+}
 await page.goto('http://localhost:5173/');
 await page.evaluate(() => localStorage.clear()); await page.reload(); await sleep(1200);
 await page.getByRole('button', { name: /운세 보기/ }).first().click(); await sleep(600);
@@ -15,12 +27,24 @@ await page.getByRole('button', { name: '여자' }).first().click();
 await page.locator('button.btn--primary').click(); await sleep(800);
 await page.getByRole('button', { name: /연애/ }).first().click(); await sleep(600);
 await page.getByRole('button', { name: /썸을 타는/ }).first().click(); await sleep(1500);
-await page.locator('.note-grid > *').first().click({ force: true }); await sleep(8000);
-await page.screenshot({ path: `${out}/c1.png` });
-await page.getByRole('button', { name: '맞아' }).click().catch(() => {}); await sleep(500);
-const picks = page.locator('.kc-pick'); if (await picks.count()) { await picks.first().click(); await sleep(500); }
-const txt = await page.evaluate(() => document.querySelector('.kc')?.innerText ?? '(대화 없음)');
-console.log(txt);
-const H = await page.evaluate(() => document.querySelector('.kc').getBoundingClientRect().bottom + window.scrollY);
-for (let y = 600, i = 2; y < H; y += 640, i++) { await page.evaluate((v) => window.scrollTo(0, v), y); await sleep(400); await page.screenshot({ path: `${out}/c${i}.png` }); }
+await page.locator('.note-grid > *').first().click({ force: true }); await sleep(6000);
+await answerAll('d1');
+console.log('===== 첫날 =====\n' + (await chat()));
+console.log('아래 내용 열림:', await page.locator('.kk-more').count() > 0);
+// 하루 지난 것처럼: 오늘 날짜로 저장된 대화 기록을 어제로 옮긴다
+await page.evaluate(() => {
+  const t = new Date(); const y = new Date(Date.now() - 86400000);
+  const k = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const T = k(t), Y = k(y);
+  for (const key of Object.keys(localStorage)) {
+    if (!key.startsWith('tomorrowNoteTalk:')) continue;
+    const v = localStorage.getItem(key);
+    localStorage.removeItem(key);
+    localStorage.setItem(key.replace(T, Y), v.split(T).join(Y));
+  }
+});
+await page.goto('http://localhost:5173/'); await sleep(1500);
+await page.getByRole('button', { name: /다시 보기/ }).first().click(); await sleep(2000);
+await answerAll('d2');
+console.log('\n===== 둘째 날 =====\n' + (await chat()));
 await b.close();

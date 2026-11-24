@@ -75,6 +75,8 @@ type Props = {
 
 export function ResultScreen({ result, note, busy, onShare, userName, deep = null, chartScores = null, unlockedConcerns = [], onUnlockConcern, onOpenConcern, onAskNoti, checked, onToggleCheck, flow = null, talk = null, onBack, streak = 0, yesterdayKey }: Props) {
   const { luck } = result;
+  // 까치 대화 모드. 대화가 끝나야(마지막 질문에 답해야) 아래 내용을 연다
+  const [chatDone, setChatDone] = useState(false);
   const isMonth = result.reading.scale === 'month';
   // 지금이 하루의 어느 토막인지. 지나간 토막은 오늘의 풀이에서 접는다.
   // 켜둔 채 시간이 흘러도 따라가도록 시계를 구독한다.
@@ -170,6 +172,8 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
     return { k, label: c0?.label ?? k, score, line };
   });
 
+  const chatMode = !!(deep && answer && talk);
+
   return (
     <AppLayout
       onBack={onBack}
@@ -181,7 +185,7 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
       }
     >
       {/* 고민을 골라 들어왔으면 까치가 먼저 말을 거는 대화로 연다(11-24). 아니면 예전 첫 화면 */}
-      {deep && answer && talk ? (
+      {chatMode ? (
         <KkachiChat
           name={userName}
           concernKey={deep.concernKey}
@@ -197,6 +201,7 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
           dateKey={todayKey()}
           yesterdayKey={yesterdayKey ?? ''}
           bird={kkachiFor(headScore, todayBand, deep.concernKey)}
+          onDone={() => setChatDone(true)}
         />
       ) : (
       <>
@@ -251,6 +256,7 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
       </>
       )}
 
+      {chatMode ? null : (
       <section className="sec-card kk-three" aria-label="연애, 일, 돈">
         {three.map((r) => (
           <div key={r.k} className="kk-three__row">
@@ -260,7 +266,10 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
           </div>
         ))}
       </section>
+      )}
 
+      {chatMode && !chatDone ? null : (
+      <>
       {/* 나머지는 접어 둔다. 지우지 않고, 궁금한 사람만 연다 */}
       <div className="kk-more">
         <details className="kk-fold">
@@ -370,6 +379,8 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
       />
 
       <Disclaimer />
+      </>
+      )}
     </AppLayout>
   );
 }
