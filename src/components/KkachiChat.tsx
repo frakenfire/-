@@ -75,19 +75,10 @@ function Bot({ children, face }: { children: ReactNode; face?: string }) {
   );
 }
 
-// 쪽지 내용은 말풍선이 아니라 카드로 보여 준다(11-24 사장님: 회색 말풍선에 문단을 통째로 넣으니 안 읽힌다).
-// 말풍선은 까치의 한두 줄 말에만 쓴다.
-function Card({ children }: { children: ReactNode }) {
-  return <div className="kc-card">{children}</div>;
-}
 // 문장마다 줄을 바꾼다
 function Lines({ text }: { text: string }) {
   return <>{splitSentences(text).map((l) => <span key={l} className="kc-s">{l}</span>)}</>;
 }
-function Row({ k, children }: { k: string; children: ReactNode }) {
-  return <div className="kc-ri"><span className="kc-ri__k">{k}</span><span className="kc-ri__v">{children}</span></div>;
-}
-
 function Me({ text }: { text: string }) {
   return (
     <div className="kc-row kc-row--me">
@@ -109,6 +100,7 @@ function Pick({ options, onPick }: { options: string[]; onPick: (v: string) => v
 export function KkachiChat(p: Props) {
   const [past, setPast] = useState(() => loadTalk('pastHit'));
   const [plan, setPlan] = useState(() => loadTalk(`plan:${p.dateKey}`));
+  const [steps, setSteps] = useState<string[]>(() => { try { return JSON.parse(loadTalk(`steps:${p.dateKey}`) ?? '[]') as string[]; } catch { return []; } });
   const yPlan = loadTalk(`plan:${p.yesterdayKey}`);
   const [yHow, setYHow] = useState(() => loadTalk(`how:${p.yesterdayKey}`));
   // 내 이야기: '답|날짜' 로 둔다. 오늘 전에 답한 것만 기억 목록에 꺼낸다
@@ -120,21 +112,13 @@ export function KkachiChat(p: Props) {
   const known = asks.filter((a) => answers[a.id] && answers[a.id]!.split('|')[1] < p.dateKey);
   const askedToday = asks.find((a) => answers[a.id]?.split('|')[1] === p.dateKey);
   const nextAsk = asks.find((a) => !answers[a.id]);
-  // 기억 목록은 날마다 세 가지씩 돌아가며 보여 준다. 다 늘어놓으면 말풍선이 열 줄이 넘는다
-  const rot = Number(p.dateKey.slice(8)) % Math.max(known.length, 1);
-  const shownKnown = [...known.slice(rot), ...known.slice(0, rot)].slice(0, 3);
   const log = readLog().filter((r) => r.d < p.dateKey);
-  const goodDays = log.filter((r) => r.how === '잘 됐어').length;
   const pastAskedToday = loadTalk('pastHitDate') === p.dateKey;
   // 과거 맞히기와 일주 이름표는 처음 만난 날만 길게 한다. 다음 날부터는 '기억하고 있어요' 한 줄
   const firstDay = !log.length && (!past || pastAskedToday);
-  // 줄 이름이 바뀌어도(지금 지나는 십 년 → 지금의 대운) 찾을 수 있게 둘 다 본다
-  const decade = p.read.now.rows.find((r) => r.k === '지금 지나는 십 년' || r.k === '지금의 대운');
   const month = p.read.now.rows.find((r) => r.k === '이번 달' || r.k === '이번 달 운세');
   const [thisYear, nextYear] = p.read.years;
   const pillar = p.read.chart.dayPillar;
-  const star = p.read.chart.dayStars[0];
-  const lack = p.read.chart.groups[0];
   // 오늘의 답은 같은 구간이어도 날마다 다른 벌(원래 1벌 + 4벌). 같은 날엔 같은 답
   const alts = [p.answer[p.band], ...(ANSWER_ALT[p.concernKey]?.[p.read.optionKey ?? '']?.[p.band] ?? [])];
   const seed = [...`${p.dateKey}${p.concernKey}${p.read.optionKey}`].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
@@ -144,7 +128,6 @@ export function KkachiChat(p: Props) {
   const items: ReactNode[] = [];
   let stopped = false;
   const bot = (node: ReactNode, face?: string) => { if (!stopped) items.push(<Bot face={face}>{node}</Bot>); };
-  const card = (node: ReactNode) => { if (!stopped) items.push(<Card>{node}</Card>); };
   const me = (t: string) => { if (!stopped) items.push(<Me text={t} />); };
   const ask = (options: string[], onPick: (v: string) => void) => {
     if (stopped) return;
@@ -158,76 +141,55 @@ export function KkachiChat(p: Props) {
   const didOf = (v: string) => v.split('|')[1] ?? `${v} 쪽으로`;
   const btnOf = (v: string) => v.split('|')[0];
 
-  bot(<>{p.name ? `${p.name}님이 ` : ''}고른 쪽지를 펼쳐 볼게요.</>, p.bird);
-
-  // 1) 오늘의 답: 질문이 제목, 답은 문장마다 줄을 바꿔서
-  card(<>
-    <p className="kc-card__label">오늘의 답</p>
-    <p className="kc-card__title">{p.answer.q.replace(/까\?$/, '까요?')}</p>
-    <p className="kc-card__body"><Lines text={pick.line} /></p>
-  </>);
-
-  // 2) 오늘의 운: 큰 점수, 어제와 비교, 한 줄 풀이, 이름표 붙은 줄
+  // 채팅으로 쪽지를 안내한다(사장님 11-24: 채팅으로 먼저 쪽지를 안내하고, 물어보면서 얘기하고,
+  // 어느 선에서 끊고 나머지는 내일 보자). 사용자는 버튼으로 묻고 까치는 한두 줄로 답한다.
+  const [head, ...rest] = splitSentences(pick.line);
   const intro = `${GROUP_PLAIN[p.read.todayGroup]} 특히 ${todayIntroOf(p.concernKey, p.read.todayGroup).do.replace(/^오늘은\s*/, '')}`;
-  card(<>
-    <p className="kc-card__label">오늘의 {luckName}</p>
-    <p className="kc-score"><b className="num">{p.score}</b>점{p.delta ? <span className={`kc-delta${p.delta > 0 ? ' kc-delta--up' : ''}`}>어제보다 {Math.abs(p.delta)}점 {p.delta > 0 ? '상승' : '하락'}</span> : null}</p>
-    <p className="kc-card__body"><Lines text={intro} /></p>
-    <div className="kc-rows">
-      <Row k="하면 좋은 것">{p.read.todayDecision.do.action}</Row>
-      <Row k="주의할 것">{p.read.todayDecision.dont.action}</Row>
-      {p.goods ? <Row k="행운의 아이템">{p.goods.color} 소품, {p.goods.direction === '가운데' ? '가운데 자리' : `${p.goods.direction} 방향의 자리`}</Row> : null}
-    </div>
-  </>);
+  const dec = p.read.todayDecision;
+  const bandWord = p.band === 'good' ? '좋은 편이에요' : p.band === 'ok' ? '무난한 편이에요' : '조금 약한 편이에요';
+  const turns: { k: string; btn: string; say: ReactNode }[][] = [
+    [
+      { k: 'why', btn: '왜 그래?', say: <Lines text={intro} /> },
+      { k: 'what', btn: '그럼 오늘 뭐 해?', say: <>{rest.length ? <Lines text={rest.join(' ')} /> : null}<span className="kc-s"><span className="kc-k">하면 좋은 것</span> {dec.do.action}</span></> },
+    ],
+    [
+      { k: 'score', btn: '오늘 운은 몇 점이야?', say: <><span className="kc-s">오늘 {luckName}은 <b>{p.score}점</b>으로 {bandWord}.</span>{p.delta ? <span className="kc-s">어제보다 {Math.abs(p.delta)}점 {p.delta > 0 ? '올랐어요' : '내려갔어요'}.</span> : null}</> },
+      { k: 'care', btn: '조심할 건 없어?', say: <><span className="kc-s"><span className="kc-k">주의할 것</span> {dec.dont.action}</span>{p.goods ? <span className="kc-s"><span className="kc-k">행운의 아이템</span> {p.goods.color} 소품, {p.goods.direction === '가운데' ? '가운데 자리' : `${p.goods.direction} 방향의 자리`}</span> : null}</> },
+    ],
+    [
+      { k: 'month', btn: '이번 달은 어때?', say: <>{month ? <Lines text={month.v} /> : null}{p.days.good.length === 2 ? <span className="kc-s"><span className="kc-k">{DAY_TITLE[p.concernKey]}</span> {dayLabel(p.days.good[0])}, {dayLabel(p.days.good[1])}{p.days.bad ? ` (피하면 좋은 날 ${dayLabel(p.days.bad)})` : ''}</span> : null}</> },
+    ],
+  ];
 
-  // 기억한 내 이야기 하나를 오늘 구간과 엮는다. 여럿이면 날마다 돌아가며 하나
+  bot(<>{p.name ? `${p.name}님, ` : ''}오늘 쪽지 열어 볼게요.</>, p.bird);
+  bot(<>오늘 쪽지에 적힌 질문이에요.<br /><b>{p.answer.q.replace(/까\?$/, '까요?')}</b></>);
+  bot(<Lines text={head} />, KKACHI.base);
+  for (const g of turns) {
+    for (const t of g.filter((x) => steps.includes(x.k)).sort((a, b) => steps.indexOf(a.k) - steps.indexOf(b.k))) { me(t.btn); bot(t.say); }
+    const left = g.filter((x) => !steps.includes(x.k));
+    if (left.length) ask(left.map((x) => x.btn), (v) => {
+      const nx = [...steps, g.find((x) => x.btn === v)!.k];
+      saveTalk(`steps:${p.dateKey}`, JSON.stringify(nx));
+      setSteps(nx);
+    });
+  }
+
+  // 기억한 내 이야기 하나를 오늘 운과 엮는다. 여럿이면 날마다 돌아가며 하나
   if (known.length) {
     const f = known[Number(p.dateKey.slice(8)) % known.length];
     const line = FACT_LINE[p.concernKey]?.[f.id]?.[answers[f.id]!.split('|')[0]]?.[p.band];
-    if (line) bot(line, KKACHI.base);
+    if (line) bot(<Lines text={line} />, KKACHI.base);
   }
 
-  // 3) 앞으로: 이번 달, 좋은 날, 내년을 한 카드에
-  const yearLine = thisYear && nextYear
-    ? (nextYear.score > thisYear.score + 2 ? '올해 미뤄 둔 계획은 내년에 시작해도 늦지 않아요.'
-      : nextYear.score < thisYear.score - 2 ? '올해 안에 마무리할 수 있는 일이나 중요한 결정은 가급적 내년으로 미루지 않는 것이 좋아요.'
-      : '지금 세운 계획을 꾸준히 이어 가는 것이 좋아요.')
-    : '';
-  card(<>
-    {month ? <div className="kc-sec">
-      <p className="kc-sec__h">이번 달 {luckName}</p>
-      <p className="kc-card__body"><Lines text={month.v} /></p>
-    </div> : null}
-    {p.days.good.length === 2 ? <div className="kc-sec">
-      <p className="kc-sec__h">{DAY_TITLE[p.concernKey]}</p>
-      <div className="kc-days">
-        <span className="kc-days__k">좋은 날</span>
-        <span className="kc-chip">{dayLabel(p.days.good[0])}</span><span className="kc-chip">{dayLabel(p.days.good[1])}</span>
-      </div>
-      {p.days.bad ? <div className="kc-days">
-        <span className="kc-days__k">피하면 좋은 날</span>
-        <span className="kc-chip kc-chip--avoid">{dayLabel(p.days.bad)}</span>
-      </div> : null}
-    </div> : null}
-    {thisYear && nextYear ? <div className="kc-sec">
-      <p className="kc-sec__h">{nextYear.label} {luckName}</p>
-      <p className="kc-years"><span>올해 <b className="num">{thisYear.score}</b>점</span><span className="kc-years__to">→</span><span>내년 <b className="num">{nextYear.score}</b>점</span></p>
-      <p className="kc-card__body"><Lines text={yearLine} /></p>
-    </div> : null}
-  </>);
-
-  // 7일 출석 선물. 이번 주 기록과 다음 주 좋은 날을 정리해 준다
+  // 7일 출석 선물
   if (p.week) {
     const thisWeek = readLog().filter((r) => r.d >= weekAgo(p.dateKey));
-    card(<>
-      <p className="kc-card__label">7일 출석 선물</p>
-      <p className="kc-card__title">이번 주 운세 정리</p>
-      <div className="kc-rows">
-      <Row k="까치와 정한 날">{thisWeek.length}번, 잘 됐다고 한 날 {thisWeek.filter((r) => r.how === '잘 됐어').length}번</Row>
-      {p.week.best ? <Row k="가장 좋았던 날">{dayLabel(p.week.best.date)}({p.week.best.score}점)</Row> : null}
-      {p.week.next.length === 2 ? <Row k="다음 주 좋은 날">{dayLabel(p.week.next[0])}, {dayLabel(p.week.next[1])}</Row> : null}
-      </div>
-    </>);
+    bot(<>
+      <span className="kc-s">7일 출석을 채운 선물로 이번 주를 정리해 드릴게요.</span>
+      <span className="kc-s"><span className="kc-k">까치와 정한 날</span> {thisWeek.length}번, 잘 됐다고 한 날 {thisWeek.filter((r) => r.how === '잘 됐어').length}번</span>
+      {p.week.best ? <span className="kc-s"><span className="kc-k">가장 좋았던 날</span> {dayLabel(p.week.best.date)}({p.week.best.score}점)</span> : null}
+      {p.week.next.length === 2 ? <span className="kc-s"><span className="kc-k">다음 주 좋은 날</span> {dayLabel(p.week.next[0])}, {dayLabel(p.week.next[1])}</span> : null}
+    </>, KKACHI.happy);
   }
 
   // 쪽지 내용을 먼저 다 보여 주고, 묻는 건 그다음에 한다(사장님 11-24: 쪽지를 뽑았는데 질문부터 나오면 말이 안 된다)
@@ -241,18 +203,11 @@ export function KkachiChat(p: Props) {
     } else ask(['잘 됐어', '별로였어'], (v) => { saveTalk(`how:${p.yesterdayKey}`, v); writeLog(readLog().map((r) => (r.d === p.yesterdayKey ? { ...r, how: v } : r))); setYHow(v); });
   }
 
+  const yearTalk = thisYear && nextYear
+    ? `${nextYear.label} ${luckName}은 ${nextYear.score}점으로, ${nextYear.score > thisYear.score + 2 ? `올해 ${thisYear.score}점보다 높아져요. 올해 미뤄 둔 계획은 내년에 시작해도 늦지 않아요.` : nextYear.score < thisYear.score - 2 ? `올해 ${thisYear.score}점보다 조금 낮아져요. 올해 안에 마무리할 수 있는 일은 가급적 내년으로 미루지 않는 게 좋아요.` : `올해 ${thisYear.score}점과 비슷해요. 지금 세운 계획을 꾸준히 이어 가는 게 좋아요.`}`
+    : '';
+  if (yPlan && yHow && yearTalk) bot(<><span className="kc-s">어제 내일 이어서 하자고 한 이야기예요.</span><Lines text={yearTalk} /></>, KKACHI.base);
 
-  // 쌓인 내 이야기. 사주핑 리뷰에서 가장 많이 칭찬받은 게 '내가 말한 걸 기억한다' 였다
-  if (!firstDay) {
-    card(<>
-      <p className="kc-card__label">까치가 기억하는 것</p>
-      {pillar ? <span className="kc-mem"><span className="kc-k">나</span> {pillar.name}, {pillar.nick}</span> : null}
-      {past && p.clash ? <span className="kc-mem"><span className="kc-k">삶의 자리가 바뀐 해</span> {p.clash.past.join('년, ')}년({past === '맞아' ? '맞혔어요' : '아니었어요'}), 다음은 {p.clash.next}년</span> : null}
-      {shownKnown.map((a) => <span key={a.id} className="kc-mem"><span className="kc-k">{a.k}</span> {answers[a.id]!.split('|')[0]}</span>)}
-      {known.length > shownKnown.length ? <span className="kc-mem"><span className="kc-k">그 밖에</span> {known.length - shownKnown.length}가지를 더 기억하고 있어요</span> : null}
-      {log.length ? <span className="kc-mem"><span className="kc-k">까치와 정한 날</span> {log.length}번, 그중 잘 됐다고 한 날 {goodDays}번</span> : null}
-    </>);
-  }
 
   if (firstDay && p.clash && p.clash.past.length) {
     bot(<>사주를 보다 보니 하나 맞혀 볼 수 있을 것 같아요.<br />{p.clash.past.join('년이나 ')}년에 이사나 이직, 이별처럼 삶의 자리가 크게 바뀐 일이 있었죠?</>);
@@ -304,12 +259,6 @@ export function KkachiChat(p: Props) {
 
   if (firstDay && pillar) {
     bot(<>{p.name ? `${p.name}님은 ` : ''}{pillar.name}예요. {withJosa(p.read.chart.ilgan.gloss, '을를')} 닮아 {pillar.nick}이에요.</>, KKACHI.base);
-    if (star || lack || decade) card(<>
-      <p className="kc-card__label">나의 사주</p>
-      {star ? <div className="kc-sec"><p className="kc-sec__h">{star.name}</p><p className="kc-card__body"><Lines text={star.v} /></p></div> : null}
-      {lack ? <div className="kc-sec"><p className="kc-sec__h">{lack.name}</p><p className="kc-card__body"><Lines text={lack.v} /></p></div> : null}
-      {decade ? <div className="kc-sec"><p className="kc-sec__h">지금의 대운</p><p className="kc-card__body"><Lines text={decade.v} /></p></div> : null}
-    </>);
   }
 
   const closeQ = close?.q ?? `오늘은 ${p.answer.ends[1]} 쪽으로 해 볼까요, 아니면 ${p.answer.ends[0]} 쪽으로 갈까요?`;
@@ -324,7 +273,7 @@ export function KkachiChat(p: Props) {
       ? (p.band === 'hard' ? `좋아요. 오늘은 ${luckName}이 ${p.score}점으로 조금 약한 날이라 작게 시작하는 게 좋아요.` : `좋아요. 오늘은 ${luckName}이 ${p.score}점이라 해 볼 만한 날이에요.`)
       : (p.band === 'good' ? `좋아요. 오늘은 ${luckName}이 ${p.score}점으로 좋은 날이라 아쉽지만, 서두르지 않는 것도 괜찮은 선택이에요.` : `좋아요. 오늘 같은 날엔 잘 고르셨어요.`);
     if (then) bot(<Lines text={`${fit} ${then}`} />, KKACHI.happy);
-    bot('오늘은 여기까지예요. 해 보고 어땠는지는 내일 쪽지에서 이야기해요.');
+    bot(<Lines text={`오늘은 여기까지 할게요. 해 보고 어땠는지${nextYear ? `, 그리고 ${nextYear.label} ${luckName} 이야기는` : '는'} 내일 쪽지에서 이어서 해요.`} />);
   } else ask(closeOpts.map((o) => o.btn), (v) => {
     const o = closeOpts.find((x) => x.btn === v)!;
     const val = `${o.btn}|${o.did}`;

@@ -10,8 +10,8 @@ const sleep = (ms) => page.waitForTimeout(ms);
 const chat = () => page.evaluate(() => document.querySelector('.kc')?.innerText ?? '(대화 없음)');
 // 질문이 나올 때까지 기다렸다가 첫 번째 답을 누른다. 대화가 끝나면 멈춘다
 async function answerAll(tag) {
-  for (let n = 0; n < 6; n++) {
-    await sleep(9000);
+  for (let n = 0; n < 12; n++) {
+    await sleep(5000);
     const picks = page.locator('.kc-pick');
     if (!(await picks.count())) break;
     await page.screenshot({ path: `${out}/${tag}-q${n}.png` });
