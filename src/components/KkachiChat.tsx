@@ -14,6 +14,7 @@ import { ANSWER_ALT } from '../data/todayAnswerAlt.ts';
 import { KKACHI_TODAY } from '../data/kkachiToday.ts';
 import { KKACHI_TODAY_G } from '../data/kkachiTodayGemini.ts';
 import { KKACHI_CLOSE } from '../data/kkachiClose.ts';
+import { splitSentences } from '../lib/sentences.ts';
 
 // 까치랑 정한 날의 기록. 다음 날 결과까지 붙는다. '기억하고 있어요' 에 쓴다
 type LogRow = { d: string; plan: string; how?: string };
@@ -74,6 +75,19 @@ function Bot({ children, face }: { children: ReactNode; face?: string }) {
   );
 }
 
+// 쪽지 내용은 말풍선이 아니라 카드로 보여 준다(11-24 사장님: 회색 말풍선에 문단을 통째로 넣으니 안 읽힌다).
+// 말풍선은 까치의 한두 줄 말에만 쓴다.
+function Card({ children }: { children: ReactNode }) {
+  return <div className="kc-card">{children}</div>;
+}
+// 문장마다 줄을 바꾼다
+function Lines({ text }: { text: string }) {
+  return <>{splitSentences(text).map((l) => <span key={l} className="kc-s">{l}</span>)}</>;
+}
+function Row({ k, children }: { k: string; children: ReactNode }) {
+  return <div className="kc-ri"><span className="kc-ri__k">{k}</span><span className="kc-ri__v">{children}</span></div>;
+}
+
 function Me({ text }: { text: string }) {
   return (
     <div className="kc-row kc-row--me">
@@ -128,6 +142,7 @@ export function KkachiChat(p: Props) {
   const items: ReactNode[] = [];
   let stopped = false;
   const bot = (node: ReactNode, face?: string) => { if (!stopped) items.push(<Bot face={face}>{node}</Bot>); };
+  const card = (node: ReactNode) => { if (!stopped) items.push(<Card>{node}</Card>); };
   const me = (t: string) => { if (!stopped) items.push(<Me text={t} />); };
   const ask = (options: string[], onPick: (v: string) => void) => {
     if (stopped) return;
@@ -135,7 +150,6 @@ export function KkachiChat(p: Props) {
     stopped = true;
   };
 
-  const H = ({ children }: { children: ReactNode }) => <b className="kc-h">{children}</b>;
   const luckName = LUCK_NAME[p.concernKey];
   const close = KKACHI_CLOSE[p.concernKey]?.[p.read.optionKey ?? ''] ?? null;
   // 저장은 '버튼|다음 날 받는 말'. 예전 값(버튼만)도 읽는다
@@ -144,15 +158,24 @@ export function KkachiChat(p: Props) {
 
   bot(<>{p.name ? `${p.name}님이 ` : ''}고른 쪽지를 펼쳐 볼게요.</>, p.bird);
 
-  // 질문을 제목으로 두고 답은 문단으로(사장님 본보기 11-24)
-  bot(<>
-    <H>{p.answer.q.replace(/까\?$/, '까요?')}</H>
-    {pick.line}
-  </>, p.bird);
+  // 1) 오늘의 답: 질문이 제목, 답은 문장마다 줄을 바꿔서
+  card(<>
+    <p className="kc-card__label">오늘의 답</p>
+    <p className="kc-card__title">{p.answer.q.replace(/까\?$/, '까요?')}</p>
+    <p className="kc-card__body"><Lines text={pick.line} /></p>
+  </>);
 
-  bot(<>
-    <H>오늘의 운세</H>
-    {GROUP_PLAIN[p.read.todayGroup]} 특히 {todayIntroOf(p.concernKey, p.read.todayGroup).do.replace(/^오늘은\s*/, '')}
+  // 2) 오늘의 운: 큰 점수, 어제와 비교, 한 줄 풀이, 이름표 붙은 줄
+  const intro = `${GROUP_PLAIN[p.read.todayGroup]} 특히 ${todayIntroOf(p.concernKey, p.read.todayGroup).do.replace(/^오늘은\s*/, '')}`;
+  card(<>
+    <p className="kc-card__label">오늘의 {luckName}</p>
+    <p className="kc-score"><b className="num">{p.score}</b>점{p.delta ? <span className={`kc-delta${p.delta > 0 ? ' kc-delta--up' : ''}`}>어제보다 {Math.abs(p.delta)}점 {p.delta > 0 ? '상승' : '하락'}</span> : null}</p>
+    <p className="kc-card__body"><Lines text={intro} /></p>
+    <div className="kc-rows">
+      <Row k="하면 좋은 것">{p.read.todayDecision.do.action}</Row>
+      <Row k="주의할 것">{p.read.todayDecision.dont.action}</Row>
+      {p.goods ? <Row k="행운의 아이템">{p.goods.color} 소품, {p.goods.direction === '가운데' ? '가운데 자리' : `${p.goods.direction} 방향의 자리`}</Row> : null}
+    </div>
   </>);
 
   // 기억한 내 이야기 하나를 오늘 구간과 엮는다. 여럿이면 날마다 돌아가며 하나
@@ -162,42 +185,47 @@ export function KkachiChat(p: Props) {
     if (line) bot(line, KKACHI.base);
   }
 
-  // COPY_GUIDE_v6 12장: 점수는 목록 위 제목으로
-  bot(<>
-    <H>{luckName} {p.score}점{p.delta ? ` (어제보다 ${Math.abs(p.delta)}점 ${p.delta > 0 ? '상승' : '하락'})` : ''}</H>
-    <span className="kc-li"><span className="kc-k">하면 좋은 것</span> {p.read.todayDecision.do.action}</span>
-    <span className="kc-li"><span className="kc-k">주의할 것</span> {p.read.todayDecision.dont.action}</span>
-    {p.goods ? <span className="kc-li"><span className="kc-k">행운의 아이템</span> {p.goods.color} 소품, {p.goods.direction === '가운데' ? '가운데 자리' : `${p.goods.direction} 방향의 자리`}</span> : null}
+  // 3) 앞으로: 이번 달, 좋은 날, 내년을 한 카드에
+  const yearLine = thisYear && nextYear
+    ? (nextYear.score > thisYear.score + 2 ? '올해 미뤄 둔 계획은 내년에 시작해도 늦지 않아요.'
+      : nextYear.score < thisYear.score - 2 ? '올해 안에 마무리할 수 있는 일이나 중요한 결정은 가급적 내년으로 미루지 않는 것이 좋아요.'
+      : '지금 세운 계획을 꾸준히 이어 가는 것이 좋아요.')
+    : '';
+  card(<>
+    {month ? <div className="kc-sec">
+      <p className="kc-sec__h">이번 달 {luckName}</p>
+      <p className="kc-card__body"><Lines text={month.v} /></p>
+    </div> : null}
+    {p.days.good.length === 2 ? <div className="kc-sec">
+      <p className="kc-sec__h">{DAY_TITLE[p.concernKey]}</p>
+      <div className="kc-days">
+        <span className="kc-days__k">좋은 날</span>
+        <span className="kc-chip">{dayLabel(p.days.good[0])}</span><span className="kc-chip">{dayLabel(p.days.good[1])}</span>
+      </div>
+      {p.days.bad ? <div className="kc-days">
+        <span className="kc-days__k">피하면 좋은 날</span>
+        <span className="kc-chip kc-chip--avoid">{dayLabel(p.days.bad)}</span>
+      </div> : null}
+    </div> : null}
+    {thisYear && nextYear ? <div className="kc-sec">
+      <p className="kc-sec__h">{nextYear.label} {luckName}</p>
+      <p className="kc-years"><span>올해 <b className="num">{thisYear.score}</b>점</span><span className="kc-years__to">→</span><span>내년 <b className="num">{nextYear.score}</b>점</span></p>
+      <p className="kc-card__body"><Lines text={yearLine} /></p>
+    </div> : null}
   </>);
-
-  if (month) bot(<><H>이번 달 {luckName}</H>{month.v}</>);
-
-  if (p.days.good.length === 2) {
-    bot(<>
-      <H>{DAY_TITLE[p.concernKey]}</H>
-      <span className="kc-li"><span className="kc-k">좋은 날</span> {dayLabel(p.days.good[0])}, {dayLabel(p.days.good[1])}</span>
-      {p.days.bad ? <span className="kc-li"><span className="kc-k">피하면 좋은 날</span> {dayLabel(p.days.bad)}</span> : null}
-    </>);
-  }
-
-  if (thisYear && nextYear) {
-    const up = nextYear.score > thisYear.score + 2;
-    const down = nextYear.score < thisYear.score - 2;
-    bot(<>
-      <H>{nextYear.label} {luckName}</H>
-      {nextYear.label} {luckName}은 {nextYear.score}점으로, {up ? `올해 ${thisYear.score}점보다 높아져요. 올해 미뤄 둔 계획은 내년에 시작해도 늦지 않아요.` : down ? `올해 ${thisYear.score}점보다 소폭 낮아져요. 올해 안에 마무리할 수 있는 일이나 중요한 결정은 가급적 내년으로 미루지 않는 것이 좋아요.` : `올해 ${thisYear.score}점과 비슷해요. 지금 세운 계획을 꾸준히 이어 가는 것이 좋아요.`}
-    </>);
-  }
 
   // 7일 출석 선물. 이번 주 기록과 다음 주 좋은 날을 정리해 준다
   if (p.week) {
     const thisWeek = readLog().filter((r) => r.d >= weekAgo(p.dateKey));
-    bot(<>
-      <H>7일 출석 선물, 이번 주 운세 정리</H>
-      <span className="kc-li"><span className="kc-k">까치와 정한 날</span> {thisWeek.length}번, 잘 됐다고 한 날 {thisWeek.filter((r) => r.how === '잘 됐어').length}번</span>
-      {p.week.best ? <span className="kc-li"><span className="kc-k">이번 주 가장 좋았던 날</span> {dayLabel(p.week.best.date)}({p.week.best.score}점)</span> : null}
-      {p.week.next.length === 2 ? <span className="kc-li"><span className="kc-k">다음 주 좋은 날</span> {dayLabel(p.week.next[0])}, {dayLabel(p.week.next[1])}</span> : null}
-    </>, KKACHI.happy);
+    card(<>
+      <p className="kc-card__label">7일 출석 선물</p>
+      <p className="kc-card__title">이번 주 운세 정리</p>
+      <div className="kc-rows">
+      <Row k="까치와 정한 날">{thisWeek.length}번, 잘 됐다고 한 날 {thisWeek.filter((r) => r.how === '잘 됐어').length}번</Row>
+      {p.week.best ? <Row k="가장 좋았던 날">{dayLabel(p.week.best.date)}({p.week.best.score}점)</Row> : null}
+      {p.week.next.length === 2 ? <Row k="다음 주 좋은 날">{dayLabel(p.week.next[0])}, {dayLabel(p.week.next[1])}</Row> : null}
+      </div>
+    </>);
   }
 
   // 쪽지 내용을 먼저 다 보여 주고, 묻는 건 그다음에 한다(사장님 11-24: 쪽지를 뽑았는데 질문부터 나오면 말이 안 된다)
@@ -212,8 +240,8 @@ export function KkachiChat(p: Props) {
 
   // 쌓인 내 이야기. 사주핑 리뷰에서 가장 많이 칭찬받은 게 '내가 말한 걸 기억한다' 였다
   if (!firstDay) {
-    bot(<>
-      <H>까치가 기억하는 것</H>
+    card(<>
+      <p className="kc-card__label">까치가 기억하는 것</p>
       {pillar ? <span className="kc-mem"><span className="kc-k">나</span> {pillar.name}, {pillar.nick}</span> : null}
       {past && p.clash ? <span className="kc-mem"><span className="kc-k">삶의 자리가 바뀐 해</span> {p.clash.past.join('년, ')}년({past === '맞아' ? '맞혔어요' : '아니었어요'}), 다음은 {p.clash.next}년</span> : null}
       {shownKnown.map((a) => <span key={a.id} className="kc-mem"><span className="kc-k">{a.k}</span> {answers[a.id]!.split('|')[0]}</span>)}
@@ -226,9 +254,9 @@ export function KkachiChat(p: Props) {
     bot(<>사주를 보다 보니 하나 맞혀 볼 수 있을 것 같아요.<br />{p.clash.past.join('년이나 ')}년에 이사나 이직, 이별처럼 삶의 자리가 크게 바뀐 일이 있었죠?</>);
     if (past) {
       me(past);
-      bot(past === '맞아'
+      bot(<Lines text={past === '맞아'
         ? `역시 그렇군요. 그 두 해에는 내 사주와 정면으로 부딪히는 글자가 들어와서 이사나 이직 같은 큰 변화가 생기기 쉬워요. 이런 해가 다시 돌아오는 건 ${p.clash.next}년이에요.`
-        : `그렇다면 그해에는 겉으로 드러난 변화보다 마음속 결심이 크게 바뀌었을 수 있어요. 같은 글자가 다시 들어오는 해는 ${p.clash.next}년이에요.`);
+        : `그렇다면 그해에는 겉으로 드러난 변화보다 마음속 결심이 크게 바뀌었을 수 있어요. 같은 글자가 다시 들어오는 해는 ${p.clash.next}년이에요.`} />);
     } else ask(['맞아', '아니'], (v) => { saveTalk('pastHit', v); saveTalk('pastHitDate', p.dateKey); setPast(v); });
   }
 
@@ -268,11 +296,12 @@ export function KkachiChat(p: Props) {
   }
 
   if (firstDay && pillar) {
-    bot(<>
-      {p.name ? `${p.name}님은 ` : ''}{pillar.name}예요. {withJosa(p.read.chart.ilgan.gloss, '을를')} 닮아 {pillar.nick}이에요.
-      {star ? <><br /><br /><H>{star.name}</H>{star.v}</> : null}
-      {lack ? <><br /><br /><H>{lack.name}</H>{lack.v}</> : null}
-      {decade ? <><br /><br /><H>지금의 대운</H>{decade.v}</> : null}
+    bot(<>{p.name ? `${p.name}님은 ` : ''}{pillar.name}예요. {withJosa(p.read.chart.ilgan.gloss, '을를')} 닮아 {pillar.nick}이에요.</>, KKACHI.base);
+    if (star || lack || decade) card(<>
+      <p className="kc-card__label">나의 사주</p>
+      {star ? <div className="kc-sec"><p className="kc-sec__h">{star.name}</p><p className="kc-card__body"><Lines text={star.v} /></p></div> : null}
+      {lack ? <div className="kc-sec"><p className="kc-sec__h">{lack.name}</p><p className="kc-card__body"><Lines text={lack.v} /></p></div> : null}
+      {decade ? <div className="kc-sec"><p className="kc-sec__h">지금의 대운</p><p className="kc-card__body"><Lines text={decade.v} /></p></div> : null}
     </>);
   }
 

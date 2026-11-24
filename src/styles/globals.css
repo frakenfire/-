@@ -3792,21 +3792,157 @@ strong {
   font-size: 22px;
   line-height: 31px;
 }
-/* 까치 말풍선 안 소제목, 점수 줄, 목록(11-24 사장님 본보기: 소제목과 문단) */
-.kc-h {
+/* 쪽지 내용 카드(11-24 사장님: 말풍선에 문단을 통째로 넣으니 안 읽힌다).
+   점신·포스텔러처럼 흰 카드에 이름표 → 큰 제목이나 점수 → 문장마다 줄 → 이름표 붙은 줄 */
+.kc-card {
+  margin: var(--space-2) 0;
+  padding: 22px 20px 20px;
+  border-radius: 20px;
+  background: var(--white);
+  box-shadow: 0 6px 20px rgba(0, 23, 51, 0.08);
+  animation: kc-in 0.32s ease both;
+}
+.kc-card__label {
+  font-size: 13px;
+  line-height: 19.5px;
+  font-weight: 600;
+  color: var(--brand);
+}
+.kc-card__title {
+  margin-top: 4px;
+  font-size: 20px;
+  line-height: 29px;
+  font-weight: 700;
+  color: var(--gray-900);
+  word-break: keep-all;
+}
+.kc-card__body {
+  margin-top: 10px;
+  font-size: 16px;
+  line-height: 24px;
+  color: var(--gray-700);
+  word-break: keep-all;
+}
+.kc-s {
   display: block;
-  margin-bottom: 4px;
+}
+.kc-s + .kc-s {
+  margin-top: 6px;
+}
+.kc-score {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 2px;
   font-size: 17px;
   line-height: 25.5px;
   font-weight: 700;
   color: var(--gray-900);
 }
-.kc-li {
-  display: block;
+.kc-score b {
+  font-size: 32px;
+  line-height: 42px;
+  font-weight: 700;
 }
-.kc-li + .kc-li {
-  margin-top: 6px;
+.kc-delta {
+  margin-left: 8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--gray-100);
+  font-size: 13px;
+  line-height: 19.5px;
+  font-weight: 600;
+  color: var(--gray-600);
 }
-.kc-li .kc-k {
-  display: block;
+.kc-delta--up {
+  background: var(--brand-soft);
+  color: var(--brand-strong);
+}
+.kc-rows {
+  margin-top: 16px;
+  border-top: 1px solid var(--gray-100);
+}
+.kc-ri {
+  display: flex;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--gray-100);
+}
+.kc-ri:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+.kc-ri__k {
+  flex: none;
+  width: 84px;
+  padding-top: 1px;
+  font-size: 13px;
+  line-height: 19.5px;
+  font-weight: 600;
+  color: var(--gray-500);
+}
+.kc-ri__v {
+  font-size: 15px;
+  line-height: 22.5px;
+  color: var(--gray-900);
+  word-break: keep-all;
+}
+.kc-sec + .kc-sec {
+  margin-top: 20px;
+  padding-top: 20px;
+  border-top: 1px solid var(--gray-100);
+}
+.kc-card__label + .kc-sec {
+  margin-top: 8px;
+}
+.kc-sec__h {
+  font-size: 17px;
+  line-height: 25.5px;
+  font-weight: 700;
+  color: var(--gray-900);
+}
+.kc-days {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+}
+.kc-days__k {
+  width: 84px;
+  font-size: 13px;
+  line-height: 19.5px;
+  font-weight: 600;
+  color: var(--gray-500);
+}
+.kc-chip {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--brand-soft);
+  font-size: 13px;
+  line-height: 19.5px;
+  font-weight: 600;
+  color: var(--brand-strong);
+}
+.kc-chip--avoid {
+  background: var(--gray-100);
+  color: var(--gray-600);
+}
+.kc-years {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-top: 8px;
+  font-size: 15px;
+  line-height: 22.5px;
+  color: var(--gray-600);
+}
+.kc-years b {
+  font-size: 20px;
+  line-height: 29px;
+  font-weight: 700;
+  color: var(--gray-900);
+}
+.kc-years__to {
+  color: var(--gray-400);
 }
