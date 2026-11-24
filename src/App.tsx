@@ -282,8 +282,13 @@ export default function App() {
     document.addEventListener('visibilitychange', onVis);
     const unsubSafe = subscribeSafeArea();
     const unsubBack = subscribeBackEvent(handleHardwareBack);
+    // 미리보기(토스 밖)에서는 토스 내비 바가 없다. 미리보기 페이지가 그려 둔 가짜 내비 바가
+    // 이 신호를 보내면 토스 뒤로가기와 같은 길로 간다. 앱 안에는 뒤로가기 버튼을 그리지 않는다(반려 사유).
+    const onPreviewBack = () => handleHardwareBack();
+    window.addEventListener('tn-preview-back', onPreviewBack);
     return () => {
       alive = false;
+      window.removeEventListener('tn-preview-back', onPreviewBack);
       document.removeEventListener('visibilitychange', onVis);
       unsubSafe();
       unsubBack();
