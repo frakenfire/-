@@ -5,7 +5,6 @@ import type { TodayAnswer } from '../data/todayAnswer.ts';
 import { dayLabel } from '../lib/kkachiTalk.ts';
 import { loadTalk, saveTalk } from '../lib/storage.ts';
 import { withJosa } from '../lib/josa.ts';
-import { todayIntroOf } from '../data/todayIntro.ts';
 import type { ConcernKey } from '../data/concerns.ts';
 import { KKACHI_ASK } from '../data/kkachiAsk.ts';
 import { FACT_LINE } from '../data/kkachiFacts.ts';
@@ -22,6 +21,14 @@ const writeLog = (rows: LogRow[]) => saveTalk('log', JSON.stringify(rows.slice(-
 const weekAgo = (key: string) => { const d = new Date(`${key}T12:00:00`); d.setDate(d.getDate() - 6); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 
 const LUCK_NAME: Record<ConcernKey, string> = { love: '연애운', work: '직장운', money: '금전운', people: '대인운', health: '건강운', mind: '마음운' };
+const WHEN_Q: Record<ConcernKey, string> = {
+  love: '마음을 전하기 좋은 날은 언제야?',
+  work: '이직 준비는 언제 하면 좋아?',
+  money: '돈 쓰는 결정은 언제가 좋아?',
+  people: '사람 만나기 좋은 날은 언제야?',
+  health: '운동하기 좋은 날은 언제야?',
+  mind: '결정은 언제 내리면 좋아?',
+};
 const DAY_TITLE: Record<ConcernKey, string> = {
   love: '마음을 전하기 좋은 날',
   work: '이직 준비에 좋은 날',
@@ -149,16 +156,22 @@ export function KkachiChat(p: Props) {
     ok: '이런 날은 크게 움직이기보다 지금 하던 걸 차분히 이어 가는 게 안전해요.',
     hard: '이런 날은 새로 시작하기보다 한 걸음 물러서서 지켜보는 게 좋아요.',
   } as const;
-  const tip = todayIntroOf(p.concernKey, p.read.todayGroup).do;
-  const turns: { k: string; btn: string; say: ReactNode }[][] = [
-    [
-      { k: 'why', btn: '왜 그래?', say: <><span className="kc-s">오늘 {luckName}이 {p.score}점으로 {bandWord}.</span><span className="kc-s">{BAND_WHY[p.band]}</span></> },
-      { k: 'tip', btn: '다른 건?', say: <Lines text={tip} /> },
-    ],
-    [
-      { k: 'month', btn: '이번 달은 어때?', say: <>{month ? <Lines text={month.v} /> : null}{p.days.good.length === 2 ? <span className="kc-s"><span className="kc-k">{DAY_TITLE[p.concernKey]}</span> {dayLabel(p.days.good[0])}, {dayLabel(p.days.good[1])}{p.days.bad ? ` (피하면 좋은 날 ${dayLabel(p.days.bad)})` : ''}</span> : null}</> },
-    ],
+  // 쪽지 아래 '이어서 물어보기 좋은 질문'. 사주핑처럼 답 내용에 붙은 구체적인 질문을 띄우고,
+  // 사용자가 '이제 됐어' 를 누르거나 다 물으면 다음으로 넘어간다(사장님 11-24: '왜 그래/다른 건' 이 뭐냐).
+  const turns: { k: string; btn: string; say: ReactNode }[] = [
+    ...(p.delta && Math.abs(p.delta) >= 5 ? [{
+      k: 'delta', btn: `어제보다 왜 ${p.delta > 0 ? '올랐어' : '떨어졌어'}?`,
+      say: <><span className="kc-s">어제보다 {Math.abs(p.delta)}점 {p.delta > 0 ? '올라서' : '내려가서'} 오늘 {luckName}은 {p.score}점으로 {bandWord}.</span><span className="kc-s">{BAND_WHY[p.band]}</span></>,
+    }] : [{
+      k: 'delta', btn: `${p.score}점이면 괜찮은 거야?`,
+      say: <><span className="kc-s">오늘 {luckName}은 {p.score}점으로 {bandWord}.</span><span className="kc-s">{BAND_WHY[p.band]}</span></>,
+    }]),
+    { k: 'do', btn: '그럼 오늘 뭐부터 해 볼까?', say: <><span className="kc-s"><span className="kc-k">하면 좋은 것</span> {dec.do.action}</span>{dec.do.why ? <Lines text={dec.do.why} /> : null}</> },
+    { k: 'dont', btn: '오늘 하면 안 되는 건?', say: <><span className="kc-s"><span className="kc-k">주의할 것</span> {dec.dont.action}</span>{dec.dont.why ? <Lines text={dec.dont.why} /> : null}</> },
+    ...(p.days.good.length === 2 ? [{ k: 'when', btn: WHEN_Q[p.concernKey], say: <><span className="kc-s">이번 달에는 {dayLabel(p.days.good[0])}과 {dayLabel(p.days.good[1])}이 {DAY_TITLE[p.concernKey]}이에요.</span>{p.days.bad ? <span className="kc-s">{dayLabel(p.days.bad)}은 피하는 게 좋아요.</span> : null}</> }] : []),
+    ...(month ? [{ k: 'month', btn: `이번 달 ${luckName}은?`, say: <Lines text={month.v} /> }] : []),
   ];
+  const DONE = '이제 됐어';
 
   // 1) 쪽지부터: 질문, 답, 점수, 하면 좋은 것과 주의할 것, 행운의 아이템
   note(<>
@@ -175,15 +188,14 @@ export function KkachiChat(p: Props) {
 
   // 2) 그다음 대화
   bot(<>{p.name ? `${p.name}님, ` : ''}쪽지에서 더 궁금한 게 있으면 물어보세요.</>, p.bird);
-  for (const g of turns) {
-    for (const t of g.filter((x) => steps.includes(x.k)).sort((a, b) => steps.indexOf(a.k) - steps.indexOf(b.k))) { me(t.btn); bot(t.say); }
-    const left = g.filter((x) => !steps.includes(x.k));
-    if (left.length) ask(left.map((x) => x.btn), (v) => {
-      const nx = [...steps, g.find((x) => x.btn === v)!.k];
-      saveTalk(`steps:${p.dateKey}`, JSON.stringify(nx));
-      setSteps(nx);
-    });
-  }
+  for (const t of turns.filter((x) => steps.includes(x.k)).sort((a, b) => steps.indexOf(a.k) - steps.indexOf(b.k))) { me(t.btn); bot(t.say); }
+  if (steps.includes('done')) me(DONE);
+  const left = turns.filter((x) => !steps.includes(x.k));
+  if (left.length && !steps.includes('done')) ask([...left.slice(0, 3).map((x) => x.btn), ...(steps.length ? [DONE] : [])], (v) => {
+    const nx = [...steps, v === DONE ? 'done' : turns.find((x) => x.btn === v)!.k];
+    saveTalk(`steps:${p.dateKey}`, JSON.stringify(nx));
+    setSteps(nx);
+  });
 
   // 기억한 내 이야기 하나를 오늘 운과 엮는다. 여럿이면 날마다 돌아가며 하나
   if (known.length) {

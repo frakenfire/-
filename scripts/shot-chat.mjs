@@ -10,9 +10,9 @@ const sleep = (ms) => page.waitForTimeout(ms);
 const chat = () => page.evaluate(() => document.querySelector('.kc')?.innerText ?? '(대화 없음)');
 // 질문이 나올 때까지 기다렸다가 첫 번째 답을 누른다. 대화가 끝나면 멈춘다
 async function answerAll(tag) {
-  for (let n = 0; n < 12; n++) {
+  for (let n = 0; n < 16; n++) {
     await sleep(5000);
-    const picks = page.locator('.kc-pick');
+    const picks = page.locator(".kc-pick").filter({ hasNotText: "이제 됐어" });
     if (!(await picks.count())) break;
     await page.screenshot({ path: `${out}/${tag}-q${n}.png` });
     await picks.first().click();

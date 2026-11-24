@@ -3710,17 +3710,21 @@ strong {
 }
 .kc-picks {
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
   gap: var(--space-2);
+  padding-left: 44px;
   animation: kc-in 0.32s ease both;
 }
+/* 이어서 물어볼 질문(사주핑처럼 답 아래 추천 질문). 보낸 말풍선과 구분되게 테두리만 */
 .kc-pick {
   min-height: 44px;
-  padding: 0 18px;
-  border: 0;
+  padding: 0 16px;
+  border: 1px solid var(--brand);
   border-radius: 999px;
-  background: var(--brand);
-  color: var(--white);
+  background: var(--white);
+  color: var(--brand);
+  white-space: nowrap;
   font-family: inherit;
   font-size: 15px;
   font-weight: 700;
