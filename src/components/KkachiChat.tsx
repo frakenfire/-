@@ -12,6 +12,8 @@ import { ANSWER_ALT } from '../data/todayAnswerAlt.ts';
 import { KKACHI_TODAY } from '../data/kkachiToday.ts';
 import { KKACHI_TODAY_G } from '../data/kkachiTodayGemini.ts';
 import { KKACHI_CLOSE } from '../data/kkachiClose.ts';
+import { CONCERN_TODAY } from '../data/scoreWhyCopy.ts';
+import type { GodGroup } from '../lib/tenGods.ts';
 import { splitSentences } from '../lib/sentences.ts';
 
 // 까치랑 정한 날의 기록. 다음 날 결과까지 붙는다. '기억하고 있어요' 에 쓴다
@@ -21,6 +23,20 @@ const writeLog = (rows: LogRow[]) => saveTalk('log', JSON.stringify(rows.slice(-
 const weekAgo = (key: string) => { const d = new Date(`${key}T12:00:00`); d.setDate(d.getDate() - 6); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 
 const LUCK_NAME: Record<ConcernKey, string> = { love: '연애운', work: '직장운', money: '금전운', people: '대인운', health: '건강운', mind: '마음운' };
+// 오늘 들어온 기운이 나에게 무슨 날인지, 쉬운 말로(왜 그런가요 칸)
+const GROUP_DAY: Record<GodGroup, string> = {
+  self: '내 생각과 고집이 평소보다 강해지는',
+  output: '하고 싶은 말과 표현이 많아지는',
+  wealth: '실속과 이득을 먼저 따지게 되는',
+  authority: '책임감과 남의 시선을 더 의식하게 되는',
+  support: '생각이 깊어지고 주변의 도움을 받기 쉬운',
+};
+// '왜 그런가요' 끝 문장. 점수 구간으로 결론과 같은 쪽을 가리킨다(숫자는 아래 점수 줄에 있으니 말로만)
+const WHY_TAIL: Record<'good' | 'ok' | 'hard', (luck: string) => string> = {
+  good: (l) => `${l}도 좋은 편이라 마음먹은 일을 행동으로 옮겨 보기 좋아요.`,
+  ok: (l) => `다만 ${l}은 무난한 편이라 서두르기보다 한 걸음씩 가는 게 좋아요.`,
+  hard: (l) => `다만 ${l}이 약한 편이라 오늘은 한 발 물러서서 지켜보는 게 좋아요.`,
+};
 const WHEN_Q: Record<ConcernKey, string> = {
   love: '마음을 전하기 좋은 날은 언제야?',
   work: '이직 준비는 언제 하면 좋아?',
@@ -130,7 +146,8 @@ export function KkachiChat(p: Props) {
   // 말풍선을 차례로 쌓다가, 아직 답하지 않은 질문에서 멈춘다. 답을 눌러야 다음 말이 나온다.
   const items: ReactNode[] = [];
   let stopped = false;
-  const bot = (node: ReactNode, face?: string) => { if (!stopped) items.push(<Bot face={face}>{node}</Bot>); };
+  // 까치 말에는 늘 까치 얼굴을 붙인다(사장님 11-24: 까치가 한 번밖에 안 나온다)
+  const bot = (node: ReactNode, face: string = KKACHI.base) => { if (!stopped) items.push(<Bot face={face}>{node}</Bot>); };
   const note = (node: ReactNode) => { if (!stopped) items.push(<Note>{node}</Note>); };
   const me = (t: string) => { if (!stopped) items.push(<Me text={t} />); };
   const ask = (options: string[], onPick: (v: string) => void) => {
@@ -166,24 +183,37 @@ export function KkachiChat(p: Props) {
       k: 'delta', btn: `${p.score}점이면 괜찮은 거야?`,
       say: <><span className="kc-s">오늘 {luckName}은 {p.score}점으로 {bandWord}.</span><span className="kc-s">{BAND_WHY[p.band]}</span></>,
     }]),
-    { k: 'do', btn: '그럼 오늘 뭐부터 해 볼까?', say: <><span className="kc-s"><span className="kc-k">하면 좋은 것</span> {dec.do.action}</span>{dec.do.why ? <Lines text={dec.do.why} /> : null}</> },
+    { k: 'do', btn: '할 만한 게 더 있어?', say: <><span className="kc-s"><span className="kc-k">하면 좋은 것</span> {dec.do.action}</span>{dec.do.why ? <Lines text={dec.do.why} /> : null}</> },
     { k: 'dont', btn: '오늘 하면 안 되는 건?', say: <><span className="kc-s"><span className="kc-k">주의할 것</span> {dec.dont.action}</span>{dec.dont.why ? <Lines text={dec.dont.why} /> : null}</> },
     ...(p.days.good.length === 2 ? [{ k: 'when', btn: WHEN_Q[p.concernKey], say: <><span className="kc-s">이번 달에는 {dayLabel(p.days.good[0])}과 {dayLabel(p.days.good[1])}이 {DAY_TITLE[p.concernKey]}이에요.</span>{p.days.bad ? <span className="kc-s">{dayLabel(p.days.bad)}은 피하는 게 좋아요.</span> : null}</> }] : []),
     ...(month ? [{ k: 'month', btn: `이번 달 ${luckName}은?`, say: <Lines text={month.v} /> }] : []),
   ];
   const DONE = '이제 됐어';
 
+  // 쪽지 세 덩이(사장님 11-24 선택: 오늘 생길 일 → 왜 → 오늘 할 일)
+  const scene = CONCERN_TODAY[p.concernKey][p.read.todayGroup];
+  const pillar0 = p.read.chart.dayPillar;
+  const why = `${pillar0 ? `${pillar0.name}인 ${p.name ? `${p.name}님` : '나'}에게 ` : ''}오늘은 ${GROUP_DAY[p.read.todayGroup]} 날이에요. ${WHY_TAIL[p.band](luckName)}`;
+
   // 1) 쪽지부터: 질문, 답, 점수, 하면 좋은 것과 주의할 것, 행운의 아이템
   note(<>
     <p className="kc-note__top"><span>오늘의 쪽지</span><span>{dayLabel(p.dateKey)}</span></p>
     <p className="kc-note__q">{p.answer.q.replace(/까\?$/, '까요?')}</p>
-    <p className="kc-note__a"><Lines text={pick.line} /></p>
+    <p className="kc-note__ans">{splitSentences(pick.line)[0]}</p>
+    <div className="kc-note__sec">
+      <p className="kc-note__k">오늘 생길 일</p>
+      <p className="kc-note__v"><Lines text={`${scene.head} ${scene.scene}`} /></p>
+    </div>
+    <div className="kc-note__sec">
+      <p className="kc-note__k">왜 그런가요</p>
+      <p className="kc-note__v"><Lines text={why} /></p>
+    </div>
+    <div className="kc-note__sec">
+      <p className="kc-note__k">오늘 할 일</p>
+      <p className="kc-note__v"><Lines text={scene.act} /></p>
+    </div>
     <p className="kc-note__score">{luckName} <b className="num">{p.score}점</b>{p.delta ? <span>어제보다 {Math.abs(p.delta)}점 {p.delta > 0 ? '상승' : '하락'}</span> : null}</p>
-    <dl className="kc-note__rows">
-      <div><dt>하면 좋은 것</dt><dd>{dec.do.action}</dd></div>
-      <div><dt>주의할 것</dt><dd>{dec.dont.action}</dd></div>
-      {p.goods ? <div><dt>행운의 아이템</dt><dd>{p.goods.color} 소품, {p.goods.direction === '가운데' ? '가운데 자리' : `${p.goods.direction} 방향의 자리`}</dd></div> : null}
-    </dl>
+    {p.goods ? <p className="kc-note__lucky">행운의 아이템 <b>{p.goods.color} 소품, {p.goods.direction === '가운데' ? '가운데 자리' : `${p.goods.direction} 방향의 자리`}</b></p> : null}
   </>);
 
   // 2) 그다음 대화
