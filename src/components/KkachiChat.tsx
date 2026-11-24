@@ -112,7 +112,9 @@ export function KkachiChat(p: Props) {
   const yPlan = loadTalk(`plan:${p.yesterdayKey}`);
   const [yHow, setYHow] = useState(() => loadTalk(`how:${p.yesterdayKey}`));
   // 내 이야기: '답|날짜' 로 둔다. 오늘 전에 답한 것만 기억 목록에 꺼낸다
-  const asks = KKACHI_ASK[p.concernKey];
+  // 고른 상황과 겹치거나 맞지 않는 질문은 뺀다(사장님 11-24: 선택해 놓고 또 묻지 말 것)
+  const opt = p.read.optionKey ?? '';
+  const asks = KKACHI_ASK[p.concernKey].filter((a) => !a.skip?.includes(opt));
   const [todayQ, setTodayQ] = useState(() => loadTalk(`todayQ:${p.dateKey}`));
   const [answers, setAnswers] = useState(() => Object.fromEntries(asks.map((a) => [a.id, loadTalk(`ask:${p.concernKey}:${a.id}`)])));
   const known = asks.filter((a) => answers[a.id] && answers[a.id]!.split('|')[1] < p.dateKey);
@@ -280,7 +282,7 @@ export function KkachiChat(p: Props) {
   // 나에 대해 물을 게 다 떨어지면 오늘 질문
   if (!today && pastDone) {
     // 사람이 쓴 질문과 제미나이 초안을 다듬은 질문을 섞는다. 날짜로 돌려서 한 달 가까이 겹치지 않는다
-    const pool = [...(KKACHI_TODAY[p.concernKey] ?? []), ...(KKACHI_TODAY_G[p.concernKey] ?? [])];
+    const pool = [...(KKACHI_TODAY[p.concernKey] ?? []), ...(KKACHI_TODAY_G[p.concernKey] ?? [])].filter((q) => !q.skip?.includes(opt));
     const dayNo = Math.floor(Date.parse(`${p.dateKey}T12:00:00Z`) / 86400000);
     const tq = pool.length ? pool[dayNo % pool.length] : null;
     if (tq) {

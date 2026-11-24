@@ -43,7 +43,7 @@ export const KKACHI_TODAY_G: Record<ConcernKey, TodayAsk[]> = {
       },
     },
     {
-      id: 'g_confess', q: '오늘 그 사람에게 마음을 고백할 생각이에요?', options: ['말할 거야', '아직 안 해', '그런 사람 없어'],
+      id: 'g_confess', skip: ['alone'], q: '오늘 그 사람에게 마음을 고백할 생각이에요?', options: ['말할 거야', '아직 안 해', '그런 사람 없어'],
       reply: {
         '말할 거야': {
           good: '오늘 마음을 고백하기로 했다면, 미루지 말고 그 사람과 마주 앉은 자리에서 좋아한다고 직접 말해 보세요. 얼굴을 보고 전한 진심은 메시지보다 또렷하게 남아요.',
@@ -63,7 +63,7 @@ export const KKACHI_TODAY_G: Record<ConcernKey, TodayAsk[]> = {
       },
     },
     {
-      id: 'g_together', q: '오늘은 그 사람과 함께 있고 싶은 마음이 들어요?', options: ['같이 있고 싶어', '혼자 있고 싶어', '그런 사람 없어'],
+      id: 'g_together', skip: ['alone'], q: '오늘은 그 사람과 함께 있고 싶은 마음이 들어요?', options: ['같이 있고 싶어', '혼자 있고 싶어', '그런 사람 없어'],
       reply: {
         '같이 있고 싶어': {
           good: '오늘 그 사람과 함께 있고 싶다면, 일정이 끝나는 시간을 물어보고 그 근처로 가겠다고 먼저 말해 보세요. 오늘은 그런 적극적인 마음이 반갑게 받아들여질 거예요.',
@@ -83,7 +83,7 @@ export const KKACHI_TODAY_G: Record<ConcernKey, TodayAsk[]> = {
       },
     },
     {
-      id: 'g_goodnews', q: '오늘 그 사람에게 전하고 싶은 좋은 소식이 있어요?', options: ['있어', '없어', '그런 사람 없어'],
+      id: 'g_goodnews', skip: ['alone'], q: '오늘 그 사람에게 전하고 싶은 좋은 소식이 있어요?', options: ['있어', '없어', '그런 사람 없어'],
       reply: {
         '있어': {
           good: '그 사람에게 전할 좋은 소식이 있다면, 메시지보다 전화로 먼저 알려 보세요. 목소리로 기쁨을 나누고 나면 축하할 저녁 약속도 자연스럽게 잡을 수 있어요.',
@@ -103,7 +103,7 @@ export const KKACHI_TODAY_G: Record<ConcernKey, TodayAsk[]> = {
       },
     },
     {
-      id: 'g_attitude', q: '오늘 그 사람 태도가 평소와 좀 다르게 느껴져요?', options: ['좀 달라', '평소 같아', '그런 사람 없어'],
+      id: 'g_attitude', skip: ['alone'], q: '오늘 그 사람 태도가 평소와 좀 다르게 느껴져요?', options: ['좀 달라', '평소 같아', '그런 사람 없어'],
       reply: {
         '좀 달라': {
           good: '그 사람 태도가 평소와 다르게 느껴진다면, 혼자 짐작하기보다 요즘 무슨 일이 있는지 직접 물어보세요. 오늘은 솔직하게 물어도 걱정하는 마음으로 전해질 거예요.',
@@ -176,7 +176,7 @@ export const KKACHI_TODAY_G: Record<ConcernKey, TodayAsk[]> = {
       },
     },
     {
-      id: 'g_otherteam', q: '오늘 다른 팀과 함께 진행하는 일이 있어요?', options: ['있어', '없어'],
+      id: 'g_otherteam', skip: ['rest', 'start'], q: '오늘 다른 팀과 함께 진행하는 일이 있어요?', options: ['있어', '없어'],
       reply: {
         '있어': {
           good: '다른 팀과 함께 하는 일이 있다면, 우리 팀 의견을 먼저 꺼내고 누가 무엇을 언제까지 할지 그 자리에서 정해 보세요. 오늘은 의견이 잘 모이는 날이라 회의가 빨리 끝날 거예요.',
@@ -191,7 +191,7 @@ export const KKACHI_TODAY_G: Record<ConcernKey, TodayAsk[]> = {
       },
     },
     {
-      id: 'g_handoff', q: '오늘 동료에게 넘길 업무가 있어요?', options: ['넘길 거야', '내가 다 해'],
+      id: 'g_handoff', skip: ['rest', 'start'], q: '오늘 동료에게 넘길 업무가 있어요?', options: ['넘길 거야', '내가 다 해'],
       reply: {
         '넘길 거야': {
           good: '동료에게 업무를 넘긴다면, 큰 일도 믿고 맡겨 보세요. 대신 언제까지 필요한지 기한을 분명히 말해 두면 서로 일하기가 편해져요.',
@@ -206,7 +206,7 @@ export const KKACHI_TODAY_G: Record<ConcernKey, TodayAsk[]> = {
       },
     },
     {
-      id: 'g_salary', q: '오늘 연봉 협상이나 면담 자리가 있어요?', options: ['있어', '없어'],
+      id: 'g_salary', skip: ['rest', 'start', 'own'], q: '오늘 연봉 협상이나 면담 자리가 있어요?', options: ['있어', '없어'],
       reply: {
         '있어': {
           good: '오늘 연봉 협상 자리가 있다면, 올해 해낸 일을 정리해 가서 원하는 금액을 먼저 말해 보세요. 성과를 근거로 꺼낸 이야기는 오늘 무게 있게 받아들여질 거예요.',
@@ -236,7 +236,7 @@ export const KKACHI_TODAY_G: Record<ConcernKey, TodayAsk[]> = {
       },
     },
     {
-      id: 'g_leave', q: '오늘은 연차를 쓰고 쉬는 날이에요?', options: ['연차야', '출근했어'],
+      id: 'g_leave', skip: ['rest', 'start', 'own'], q: '오늘은 연차를 쓰고 쉬는 날이에요?', options: ['연차야', '출근했어'],
       reply: {
         '연차야': {
           good: '오늘 연차라면, 미뤄 둔 면접 준비나 지원서처럼 회사에서는 하기 어려운 내 일을 끝내 보세요. 마음이 가벼운 날이라 집중이 잘 될 거예요.',
@@ -638,7 +638,7 @@ export const KKACHI_TODAY_G: Record<ConcernKey, TodayAsk[]> = {
       },
     },
     {
-      id: 'g_tired', q: '오늘은 지쳐서 아무것도 하기 싫어요?', options: ['하기 싫어', '버틸 만해'],
+      id: 'g_tired', skip: ['burnt'], q: '오늘은 지쳐서 아무것도 하기 싫어요?', options: ['하기 싫어', '버틸 만해'],
       reply: {
         '하기 싫어': {
           good: '아무것도 하기 싫을 만큼 지쳤다면, 꼭 해야 할 일 하나만 끝내고 나머지는 내일 목록으로 옮긴 뒤 일찍 누워 보세요.',

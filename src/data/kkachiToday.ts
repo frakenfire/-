@@ -3,12 +3,12 @@ import type { Band } from '../lib/timing.ts';
 // 내 이야기(kkachiAsk.ts)를 다 묻고 난 뒤부터 까치가 매일 하나씩 묻는 '오늘 질문'(11-24 사장님: 오늘 질문들도 새로워야 한다).
 // 사용자가 고른 오늘 상황을 첫머리에 받고, 오늘 구간(good/ok/hard)에 맞춰 오늘 누구에게 무엇을 할지, 무엇을 미룰지를 말한다.
 // reply 키는 options 글자 그대로다. 빈칸과 겹치는 문장은 kkachiToday.test.ts 가 막는다.
-export type TodayAsk = { id: string; q: string; options: string[]; reply: Record<string, Record<Band, string>> };
+export type TodayAsk = { id: string; skip?: string[]; q: string; options: string[]; reply: Record<string, Record<Band, string>> };
 
 export const KKACHI_TODAY: Record<ConcernKey, TodayAsk[]> = {
   love: [
     {
-      id: 'see', q: '오늘 그 사람과 만날 일이 있어요?', options: ['만나', '연락만 해', '그런 사람 없어'],
+      id: 'see', skip: ['alone'], q: '오늘 그 사람과 만날 일이 있어요?', options: ['만나', '연락만 해', '그런 사람 없어'],
       reply: {
         '만나': {
           good: '오늘 그 사람을 만난다면, 얼굴을 보며 나누는 이야기라 마음이 잘 전해질 거예요. 미뤄 둔 다음 약속 날짜를 그 자리에서 같이 정해 보세요.',
@@ -48,7 +48,7 @@ export const KKACHI_TODAY: Record<ConcernKey, TodayAsk[]> = {
       },
     },
     {
-      id: 'morning', q: '오늘 아침에 그 사람에게서 연락이 왔어요?', options: ['왔어', '아직', '연락할 사람 없어'],
+      id: 'morning', skip: ['alone'], q: '오늘 아침에 그 사람에게서 연락이 왔어요?', options: ['왔어', '아직', '연락할 사람 없어'],
       reply: {
         '왔어': {
           good: '아침에 그 사람에게서 연락이 왔다면, 오늘은 짧게 답하고 끝내기보다 저녁에 통화하자고 먼저 말해 보세요.',
@@ -68,7 +68,7 @@ export const KKACHI_TODAY: Record<ConcernKey, TodayAsk[]> = {
       },
     },
     {
-      id: 'thought', q: '오늘따라 그 사람 생각이 자주 나요?', options: ['자주 나', '가끔', '별로'],
+      id: 'thought', skip: ['alone'], q: '오늘따라 그 사람 생각이 자주 나요?', options: ['자주 나', '가끔', '별로'],
       reply: {
         '자주 나': {
           good: '그 사람 생각이 자주 난다면, 혼자 품고 있기보다 생각났다는 말과 함께 먼저 연락해 보세요. 오늘은 그 마음이 부담 없이 전해질 거예요.',
@@ -108,7 +108,7 @@ export const KKACHI_TODAY: Record<ConcernKey, TodayAsk[]> = {
       },
     },
     {
-      id: 'hurt', q: '오늘 그 사람에게 서운했던 일이 있었어요?', options: ['있었어', '없었어', '그런 사람 없어'],
+      id: 'hurt', skip: ['alone'], q: '오늘 그 사람에게 서운했던 일이 있었어요?', options: ['있었어', '없었어', '그런 사람 없어'],
       reply: {
         '있었어': {
           good: '오늘 그 사람에게 서운한 일이 있었다면, 쌓아 두기보다 오늘 안에 무엇이 서운했는지 차분히 말해 보세요. 오늘은 내 마음이 오해 없이 전해질 거예요.',
@@ -128,7 +128,7 @@ export const KKACHI_TODAY: Record<ConcernKey, TodayAsk[]> = {
       },
     },
     {
-      id: 'sns', q: '오늘 그 사람 SNS를 들여다봤어요?', options: ['봤어', '안 봤어', '그런 사람 없어'],
+      id: 'sns', skip: ['alone'], q: '오늘 그 사람 SNS를 들여다봤어요?', options: ['봤어', '안 봤어', '그런 사람 없어'],
       reply: {
         '봤어': {
           good: '오늘 그 사람 SNS를 봤다면, 보고만 있기보다 게시물에 짧은 댓글이나 메시지를 남겨 보세요. 오늘은 그런 관심이 반갑게 전해질 거예요.',
@@ -183,7 +183,7 @@ export const KKACHI_TODAY: Record<ConcernKey, TodayAsk[]> = {
       },
     },
     {
-      id: 'gift', q: '오늘 그 사람에게 줄 선물이 있어요?', options: ['있어', '없어', '줄 사람 없어'],
+      id: 'gift', skip: ['alone'], q: '오늘 그 사람에게 줄 선물이 있어요?', options: ['있어', '없어', '줄 사람 없어'],
       reply: {
         '있어': {
           good: '그 사람에게 줄 선물이 있다면, 미루지 말고 오늘 직접 만나 건네 보세요. 고른 마음이 그대로 전해질 거예요.',
@@ -203,7 +203,7 @@ export const KKACHI_TODAY: Record<ConcernKey, TodayAsk[]> = {
       },
     },
     {
-      id: 'voice', q: '오늘 그 사람 목소리를 들었어요?', options: ['들었어', '못 들었어', '그런 사람 없어'],
+      id: 'voice', skip: ['alone'], q: '오늘 그 사람 목소리를 들었어요?', options: ['들었어', '못 들었어', '그런 사람 없어'],
       reply: {
         '들었어': {
           good: '오늘 그 사람 목소리를 들었다면, 반가운 마음이 남아 있을 때 다음에 만날 날을 먼저 정해 보세요.',
@@ -243,7 +243,7 @@ export const KKACHI_TODAY: Record<ConcernKey, TodayAsk[]> = {
       },
     },
     {
-      id: 'first', q: '오늘 그 사람에게 먼저 연락할 생각이 있어요?', options: ['할 거야', '안 할래', '그런 사람 없어'],
+      id: 'first', skip: ['alone'], q: '오늘 그 사람에게 먼저 연락할 생각이 있어요?', options: ['할 거야', '안 할래', '그런 사람 없어'],
       reply: {
         '할 거야': {
           good: '오늘 먼저 연락할 생각이라면, 망설이지 말고 오전 중에 보내 보세요. 오늘은 먼저 건넨 연락이 반갑게 받아들여질 거예요.',
@@ -278,7 +278,7 @@ export const KKACHI_TODAY: Record<ConcernKey, TodayAsk[]> = {
       },
     },
     {
-      id: 'next', q: '그 사람과 다음 약속이 잡혀 있어요?', options: ['잡혀 있어', '아직 없어', '그런 사람 없어'],
+      id: 'next', skip: ['alone'], q: '그 사람과 다음 약속이 잡혀 있어요?', options: ['잡혀 있어', '아직 없어', '그런 사람 없어'],
       reply: {
         '잡혀 있어': {
           good: '그 사람과 다음 약속이 잡혀 있다면, 그날 가고 싶은 곳을 먼저 골라 말해 보세요. 오늘 정해 두면 약속이 더 기다려질 거예요.',
@@ -301,7 +301,7 @@ export const KKACHI_TODAY: Record<ConcernKey, TodayAsk[]> = {
 
   work: [
     {
-      id: 'meeting', q: '오늘 회의가 잡혀 있어요?', options: ['있어', '없어'],
+      id: 'meeting', skip: ['rest', 'start'], q: '오늘 회의가 잡혀 있어요?', options: ['있어', '없어'],
       reply: {
         '있어': {
           good: '오늘 회의가 있다면, 내 의견이 잘 받아들여지는 날이니 준비해 둔 제안을 회의 초반에 먼저 꺼내 보세요.',
@@ -316,7 +316,7 @@ export const KKACHI_TODAY: Record<ConcernKey, TodayAsk[]> = {
       },
     },
     {
-      id: 'boss', q: '오늘 상사와 따로 이야기할 일이 있어요?', options: ['있어', '없어', '상사가 없어'],
+      id: 'boss', skip: ['rest', 'start', 'own'], q: '오늘 상사와 따로 이야기할 일이 있어요?', options: ['있어', '없어', '상사가 없어'],
       reply: {
         '있어': {
           good: '상사와 따로 이야기할 일이 있다면, 오늘은 요청이 잘 통하는 날이라 미뤄 둔 부탁까지 그 자리에서 함께 꺼내도 괜찮아요.',
@@ -351,7 +351,7 @@ export const KKACHI_TODAY: Record<ConcernKey, TodayAsk[]> = {
       },
     },
     {
-      id: 'commute', q: '오늘 출근길은 어땠어요?', options: ['순조로웠어', '늦을 뻔했어', '재택이야'],
+      id: 'commute', skip: ['rest', 'start'], q: '오늘 출근길은 어땠어요?', options: ['순조로웠어', '늦을 뻔했어', '재택이야'],
       reply: {
         '순조로웠어': {
           good: '출근길이 순조로웠다면, 그 여유가 남아 있는 오전 첫 시간에 가장 어려운 업무부터 시작해 보세요.',
@@ -371,7 +371,7 @@ export const KKACHI_TODAY: Record<ConcernKey, TodayAsk[]> = {
       },
     },
     {
-      id: 'lunch', q: '오늘 점심은 누구와 먹어요?', options: ['동료랑', '혼자', '못 먹어'],
+      id: 'lunch', skip: ['rest', 'start'], q: '오늘 점심은 누구와 먹어요?', options: ['동료랑', '혼자', '못 먹어'],
       reply: {
         '동료랑': {
           good: '동료와 점심을 먹는다면, 편하게 이야기가 오가는 자리이니 함께 해 보고 싶던 업무를 그 동료에게 먼저 꺼내 보세요.',
@@ -411,7 +411,7 @@ export const KKACHI_TODAY: Record<ConcernKey, TodayAsk[]> = {
       },
     },
     {
-      id: 'uneasy', q: '오늘 같이 일하는 사람 중에 불편한 사람이 있어요?', options: ['있어', '없어'],
+      id: 'uneasy', skip: ['rest', 'start'], q: '오늘 같이 일하는 사람 중에 불편한 사람이 있어요?', options: ['있어', '없어'],
       reply: {
         '있어': {
           good: '불편한 동료가 있다면, 오늘은 말이 순하게 오가는 날이니 걸려 있던 업무 이야기를 먼저 꺼내 정리해 보세요.',
@@ -496,7 +496,7 @@ export const KKACHI_TODAY: Record<ConcernKey, TodayAsk[]> = {
       },
     },
     {
-      id: 'late', q: '오늘 야근할 예정이에요?', options: ['할 거야', '정시 퇴근', '아직 몰라'],
+      id: 'late', skip: ['rest', 'start'], q: '오늘 야근할 예정이에요?', options: ['할 거야', '정시 퇴근', '아직 몰라'],
       reply: {
         '할 거야': {
           good: '오늘 야근을 한다면, 늦게까지 남은 만큼 성과가 나는 날이니 미뤄 둔 업무를 오늘 밤에 마무리해 보세요.',
@@ -531,7 +531,7 @@ export const KKACHI_TODAY: Record<ConcernKey, TodayAsk[]> = {
       },
     },
     {
-      id: 'path', q: '오늘 이직이나 진로에 대한 생각이 났어요?', options: ['많이 났어', '조금', '안 났어'],
+      id: 'path', skip: ['stay', 'rest', 'start'], q: '오늘 이직이나 진로에 대한 생각이 났어요?', options: ['많이 났어', '조금', '안 났어'],
       reply: {
         '많이 났어': {
           good: '진로 생각이 많이 났다면, 오늘은 마음먹은 일을 실행에 옮겨도 괜찮은 날이니 관심 있는 회사 공고를 찾아 지원서를 하나 내 보세요.',
@@ -674,7 +674,7 @@ export const KKACHI_TODAY: Record<ConcernKey, TodayAsk[]> = {
       },
     },
     {
-      id: 'invest', q: '오늘 투자 앱을 열어 봤어요?', options: ['열어 봤어', '안 열었어', '투자 안 해'],
+      id: 'invest', skip: ['invest'], q: '오늘 투자 앱을 열어 봤어요?', options: ['열어 봤어', '안 열었어', '투자 안 해'],
       reply: {
         '열어 봤어': {
           good: '투자 앱을 열어 봤다면, 오늘은 미리 세워 둔 계획대로만 움직여 보세요. 계획에 있던 매수나 매도라면 미루지 않아도 괜찮아요.',
@@ -769,7 +769,7 @@ export const KKACHI_TODAY: Record<ConcernKey, TodayAsk[]> = {
       },
     },
     {
-      id: 'big', q: '오늘 큰돈이 드는 결정을 앞두고 있어요?', options: ['있어', '없어'],
+      id: 'big', skip: ['big'], q: '오늘 큰돈이 드는 결정을 앞두고 있어요?', options: ['있어', '없어'],
       reply: {
         '있어': {
           good: '큰돈이 드는 결정을 앞두고 있다면, 이미 충분히 따져 본 일은 오늘 정하고 계약까지 마무리해도 괜찮아요.',
@@ -1085,7 +1085,7 @@ export const KKACHI_TODAY: Record<ConcernKey, TodayAsk[]> = {
 
   health: [
     {
-      id: 'sleep', q: '어젯밤에는 잠을 잘 잤어요?', options: ['푹 잤어', '그럭저럭', '거의 못 잤어'],
+      id: 'sleep', skip: ['sleep'], q: '어젯밤에는 잠을 잘 잤어요?', options: ['푹 잤어', '그럭저럭', '거의 못 잤어'],
       reply: {
         '푹 잤어': {
           good: '어젯밤 푹 잤다면 몸이 잘 풀려 있는 상태라, 미뤄 두었던 운동을 오늘 다시 시작해 봐도 괜찮아요.',
@@ -1135,7 +1135,7 @@ export const KKACHI_TODAY: Record<ConcernKey, TodayAsk[]> = {
       },
     },
     {
-      id: 'ache', q: '오늘 몸에 쑤시거나 아픈 곳이 있어요?', options: ['있어', '없어'],
+      id: 'ache', skip: ['ache'], q: '오늘 몸에 쑤시거나 아픈 곳이 있어요?', options: ['있어', '없어'],
       reply: {
         '있어': {
           good: '아픈 곳이 있다면 오늘은 미뤄 두었던 병원 예약을 잡아 보세요. 지금 확인해 두면 마음도 훨씬 편해질 거예요.',
@@ -1310,7 +1310,7 @@ export const KKACHI_TODAY: Record<ConcernKey, TodayAsk[]> = {
       },
     },
     {
-      id: 'body', q: '지금 몸은 좀 어때요?', options: ['가벼워', '좀 무거워', '많이 지쳤어'],
+      id: 'body', skip: ['tired'], q: '지금 몸은 좀 어때요?', options: ['가벼워', '좀 무거워', '많이 지쳤어'],
       reply: {
         '가벼워': {
           good: '몸이 가볍게 느껴진다면 오늘은 평소에 안 하던 운동을 하나 새로 시도해 봐도 괜찮아요.',
@@ -1388,7 +1388,7 @@ export const KKACHI_TODAY: Record<ConcernKey, TodayAsk[]> = {
       },
     },
     {
-      id: 'worry', q: '오늘 머릿속을 계속 맴도는 걱정이 있어요?', options: ['있어', '없어'],
+      id: 'worry', skip: ['anxious'], q: '오늘 머릿속을 계속 맴도는 걱정이 있어요?', options: ['있어', '없어'],
       reply: {
         '있어': {
           good: '머릿속을 맴도는 걱정이 있다면 오늘은 그 일의 첫 단계를 직접 처리해도 괜찮은 날이에요. 미뤄 둔 전화 한 통이나 메일 하나를 오늘 안에 보내 보세요.',
@@ -1403,7 +1403,7 @@ export const KKACHI_TODAY: Record<ConcernKey, TodayAsk[]> = {
       },
     },
     {
-      id: 'company', q: '오늘은 혼자 있고 싶은 날이에요?', options: ['혼자 있고 싶어', '사람이 그리워'],
+      id: 'company', skip: ['lonely'], q: '오늘은 혼자 있고 싶은 날이에요?', options: ['혼자 있고 싶어', '사람이 그리워'],
       reply: {
         '혼자 있고 싶어': {
           good: '오늘 혼자 있고 싶다면 그 마음을 따라가도 괜찮은 날이에요. 혼자 영화관이나 조용한 카페에 가서 온전히 나를 위한 시간을 보내 보세요.',
@@ -1468,7 +1468,7 @@ export const KKACHI_TODAY: Record<ConcernKey, TodayAsk[]> = {
       },
     },
     {
-      id: 'decide', q: '오늘 꼭 정해야 하는 일이 있어요?', options: ['있어', '없어'],
+      id: 'decide', skip: ['stuck'], q: '오늘 꼭 정해야 하는 일이 있어요?', options: ['있어', '없어'],
       reply: {
         '있어': {
           good: '오늘 정해야 할 일이 있다면 미루지 말고 오늘 안에 결정해 보세요. 오늘은 판단이 이리저리 흔들리지 않는 날이라 결론을 내도 괜찮아요.',
