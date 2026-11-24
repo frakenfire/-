@@ -12,6 +12,7 @@ import { KKACHI_ASK } from '../data/kkachiAsk.ts';
 import { FACT_LINE } from '../data/kkachiFacts.ts';
 import { ANSWER_ALT } from '../data/todayAnswerAlt.ts';
 import { KKACHI_TODAY } from '../data/kkachiToday.ts';
+import { KKACHI_TODAY_G } from '../data/kkachiTodayGemini.ts';
 
 // 까치랑 정한 날의 기록. 다음 날 결과까지 붙는다. '기억하고 있어요' 에 쓴다
 type LogRow = { d: string; plan: string; how?: string };
@@ -173,9 +174,10 @@ export function KkachiChat(p: Props) {
     }
   }
 
-  // 나에 대해 물을 게 다 떨어지면 오늘 질문. 날짜로 돌려서 보름 동안 겹치지 않는다
+  // 나에 대해 물을 게 다 떨어지면 오늘 질문
   if (!today && pastDone) {
-    const pool = KKACHI_TODAY[p.concernKey] ?? [];
+    // 사람이 쓴 질문과 제미나이 초안을 다듬은 질문을 섞는다. 날짜로 돌려서 한 달 가까이 겹치지 않는다
+    const pool = [...(KKACHI_TODAY[p.concernKey] ?? []), ...(KKACHI_TODAY_G[p.concernKey] ?? [])];
     const dayNo = Math.floor(Date.parse(`${p.dateKey}T12:00:00Z`) / 86400000);
     const tq = pool.length ? pool[dayNo % pool.length] : null;
     if (tq) {

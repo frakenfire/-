@@ -144,14 +144,6 @@ export function HomeScreen({
               <strong className="hx__persona">{today.persona ?? '오늘 운세를 봤어요'}</strong>
             </span>
           </div>
-          <div className="rn-progress">
-            <p className="rn-progress__k">
-              오늘 할 일 <b className="num">{today.done}</b>/{today.total}
-            </p>
-            <span className="rn-progress__bar" aria-hidden>
-              <i style={{ width: `${Math.round((today.done / today.total) * 100)}%` }} />
-            </span>
-          </div>
           {onReopen ? (
             <button type="button" className="btn btn--primary hx__cta" onClick={onReopen}>
               오늘 운세 다시 보기

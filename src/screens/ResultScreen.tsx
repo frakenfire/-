@@ -178,11 +178,12 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
     <AppLayout
       onBack={onBack}
       title={isMonth ? '이번 달 쪽지' : '오늘의 쪽지'}
-      bottom={
+      // 까치와 대화하는 동안은 아래 버튼을 숨긴다. 대화를 가리고 눈을 뺏는다(11-24)
+      bottom={chatMode && !chatDone ? undefined : (
         <button type="button" className="btn btn--primary" disabled={busy} onClick={onShare}>
           친구한테 보내기
         </button>
-      }
+      )}
     >
       {/* 고민을 골라 들어왔으면 까치가 먼저 말을 거는 대화로 연다(11-24). 아니면 예전 첫 화면 */}
       {chatMode ? (
@@ -272,6 +273,7 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
       {chatMode && !chatDone ? null : (
       <>
       {/* 나머지는 접어 둔다. 지우지 않고, 궁금한 사람만 연다 */}
+      {chatMode ? <p className="kk-more__head">더 자세히 보기</p> : null}
       <div className="kk-more">
         <details className="kk-fold">
           <summary>오늘 할 일과 미룰 일</summary>

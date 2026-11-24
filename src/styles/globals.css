@@ -3253,12 +3253,6 @@ strong {
 
 /* 홈: 오늘 받은 한 장 */
 
-.rn-progress { margin-top: 16px; padding: 12px 14px; border-radius: 12px; background: var(--gray-50); }
-.rn-progress__k { margin: 0; font-size: 14px; line-height: 21px; font-weight: 500; color: var(--gray-700); }
-.rn-progress__k b { color: var(--brand-strong); }
-.rn-progress__bar { display: block; margin-top: 8px; height: 6px; border-radius: 3px; background: var(--gray-200); overflow: hidden; }
-.rn-progress__bar i { display: block; height: 100%; background: var(--brand); border-radius: 3px; transition: width 0.4s var(--ease-spring); }
-
 /* 홈: 7일 도장 */
 .rn-stamps { margin-top: 0; border: 1px solid var(--gray-200); box-shadow: none; }
 .rn-stamps__head { display: flex; align-items: baseline; justify-content: space-between; }
@@ -3333,7 +3327,6 @@ strong {
 .hx__who { display: flex; flex-direction: column; min-width: 0; }
 .hx__pre { font-size: 13px; line-height: 19.5px; font-weight: 500; color: var(--gray-600); }
 .hx__persona { font-size: 20px; line-height: 29px; font-weight: 700; color: var(--gray-900); word-break: keep-all; text-wrap: balance; }
-.hx .rn-progress { width: 100%; }
 
 .rk { border: 1px solid var(--gray-200); box-shadow: none; }
 .rk__head { display: flex; align-items: baseline; justify-content: space-between; }
@@ -3796,4 +3789,11 @@ strong {
 /* 새 말풍선으로 내려갈 때 아래 고정 버튼에 가리지 않게 */
 .kc-end {
   scroll-margin-bottom: 120px;
+}
+.kk-more__head {
+  margin: var(--space-6) 0 0;
+  font-size: 20px;
+  line-height: 29px;
+  font-weight: 700;
+  color: var(--gray-900);
 }
