@@ -235,7 +235,9 @@ export function KkachiChat(p: Props) {
     bot(<>어제 {didOf(yPlan)} 했죠. 해 보니 어땠어요?</>, KKACHI.base);
     if (yHow) {
       me(yHow);
-      bot(yHow === '잘 됐어' ? '잘하셨어요. 오늘 쪽지의 하면 좋은 것도 이어서 해 보세요.' : '하루 만에 결과가 나오는 일은 아니에요. 오늘 쪽지를 보고 다시 정해도 늦지 않아요.');
+      bot(yHow === '잘 됐어'
+        ? (p.band === 'hard' ? `잘하셨어요. 다만 오늘은 ${luckName}이 ${p.score}점으로 조금 약한 날이라, 어제처럼 밀고 나가기보다 오늘은 한 박자 쉬어 가는 게 좋아요.` : `잘하셨어요. 오늘도 ${luckName}이 ${p.score}점이라 어제 하던 걸 그대로 이어 가 보세요.`)
+        : (p.band === 'good' ? `괜찮아요. 오늘은 ${luckName}이 ${p.score}점으로 어제보다 나은 날이라, 같은 일을 한 번 더 해 보기 좋아요.` : `하루 만에 결과가 나오는 일은 아니에요. 오늘은 위에 적은 주의할 것부터 피해 가면서 천천히 다시 해 보세요.`));
     } else ask(['잘 됐어', '별로였어'], (v) => { saveTalk(`how:${p.yesterdayKey}`, v); writeLog(readLog().map((r) => (r.d === p.yesterdayKey ? { ...r, how: v } : r))); setYHow(v); });
   }
 
@@ -266,10 +268,13 @@ export function KkachiChat(p: Props) {
   const pastDone = !p.clash?.past.length || (!!past && !pastAskedToday);
   const today = askedToday ?? (pastDone ? nextAsk : undefined);
   if (today) {
-    bot(<>하나만 여쭤볼게요. 알려 주시면 내일 쪽지는 지금 상황에 맞춰 써 드릴게요.<br /><b>{today.q}</b></>, KKACHI.base);
+    bot(<>하나만 여쭤볼게요.<br /><b>{today.q}</b></>, KKACHI.base);
     if (answers[today.id]) {
       me(answers[today.id]!.split('|')[0]);
-      bot('기억해 둘게요.');
+      // 다음 날 '~라고 하셨죠' 로 쓰는 한마디에서 앞 문장만 빼면 오늘 바로 해 줄 조언이 된다
+      const said = answers[today.id]!.split('|')[0];
+      const tip = FACT_LINE[p.concernKey]?.[today.id]?.[said]?.[p.band];
+      bot(<Lines text={tip ? `그렇군요. ${tip.replace(/^[^.]*하셨죠\.\s*/, '')}` : '그렇군요. 기억해 둘게요.'} />);
     } else {
       ask(today.options, (v) => {
         const val = `${v}|${p.dateKey}`;
@@ -308,11 +313,18 @@ export function KkachiChat(p: Props) {
   }
 
   const closeQ = close?.q ?? `오늘은 ${p.answer.ends[1]} 쪽으로 해 볼까요, 아니면 ${p.answer.ends[0]} 쪽으로 갈까요?`;
-  const closeOpts = close ? close.opts : [{ btn: p.answer.ends[1], did: `${p.answer.ends[1]} 쪽으로` }, { btn: p.answer.ends[0], did: `${p.answer.ends[0]} 쪽으로` }];
+  const closeOpts = close ? close.opts : [{ btn: p.answer.ends[1], did: `${p.answer.ends[1]} 쪽으로`, then: '' }, { btn: p.answer.ends[0], did: `${p.answer.ends[0]} 쪽으로`, then: '' }];
   bot(closeQ, KKACHI.love);
   if (plan) {
     me(btnOf(plan));
-    bot('알겠어요. 내일 쪽지에서 어떻게 됐는지 여쭤볼게요.');
+    const k = closeOpts.findIndex((o) => o.btn === btnOf(plan));
+    const then = (closeOpts[k]?.then ?? '').replace(/^좋아요\.\s*/, '');
+    // 고른 쪽이 오늘 운과 맞는지 한마디 붙인다. 0 은 적극적인 쪽, 1 은 조심하는 쪽
+    const fit = k === 0
+      ? (p.band === 'hard' ? `좋아요. 오늘은 ${luckName}이 ${p.score}점으로 조금 약한 날이라 작게 시작하는 게 좋아요.` : `좋아요. 오늘은 ${luckName}이 ${p.score}점이라 해 볼 만한 날이에요.`)
+      : (p.band === 'good' ? `좋아요. 오늘은 ${luckName}이 ${p.score}점으로 좋은 날이라 아쉽지만, 서두르지 않는 것도 괜찮은 선택이에요.` : `좋아요. 오늘 같은 날엔 잘 고르셨어요.`);
+    if (then) bot(<Lines text={`${fit} ${then}`} />, KKACHI.happy);
+    bot('오늘은 여기까지예요. 해 보고 어땠는지는 내일 쪽지에서 이야기해요.');
   } else ask(closeOpts.map((o) => o.btn), (v) => {
     const o = closeOpts.find((x) => x.btn === v)!;
     const val = `${o.btn}|${o.did}`;
