@@ -9,6 +9,8 @@ import { todayIntroOf } from '../data/todayIntro.ts';
 import type { ConcernKey } from '../data/concerns.ts';
 import type { GodGroup } from '../lib/tenGods.ts';
 import { KKACHI_ASK } from '../data/kkachiAsk.ts';
+import { FACT_LINE } from '../data/kkachiFacts.ts';
+import { ANSWER_ALT } from '../data/todayAnswerAlt.ts';
 
 // 까치랑 정한 날의 기록. 다음 날 결과까지 붙는다. '기억하고 있어요' 에 쓴다
 type LogRow = { d: string; plan: string; how?: string };
@@ -98,6 +100,10 @@ export function KkachiChat(p: Props) {
   const star = p.read.chart.dayStars[0];
   const lack = p.read.chart.groups[0];
   const meet = p.read.todayMeet;
+  // 오늘의 답은 같은 구간이어도 날마다 다른 벌(원래 1벌 + 4벌). 같은 날엔 같은 답
+  const alts = [p.answer[p.band], ...(ANSWER_ALT[p.concernKey]?.[p.read.optionKey ?? '']?.[p.band] ?? [])];
+  const seed = [...`${p.dateKey}${p.concernKey}${p.read.optionKey}`].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
+  const pick = alts[seed % alts.length];
 
   // 말풍선을 차례로 쌓다가, 아직 답하지 않은 질문에서 멈춘다. 답을 눌러야 다음 말이 나온다.
   const items: ReactNode[] = [];
@@ -169,13 +175,20 @@ export function KkachiChat(p: Props) {
 
   bot(<>
     <span className="kc-q">{p.answer.q}</span>
-    <span className={`kc-a kc-a--${p.band}`}>{p.answer[p.band].label}</span>
-    {p.answer[p.band].line}
+    <span className={`kc-a kc-a--${p.band}`}>{pick.label}</span>
+    {pick.line}
     <span className="kc-why">
       <b>근거</b> 오늘은 {meet.pillar} 날, {GROUP_WHY[p.read.todayGroup]}. {todayIntroOf(p.concernKey, p.read.todayGroup).do}
       <br />오늘 {p.concernLabel} 점수 {p.score}점{p.delta ? `, 어제보다 ${Math.abs(p.delta)}점 ${p.delta > 0 ? '올라갔어요' : '내려갔어요'}` : ''}.
     </span>
   </>, p.bird);
+
+  // 기억한 내 이야기 하나를 오늘 구간과 엮는다. 여럿이면 날마다 돌아가며 하나
+  if (known.length) {
+    const f = known[Number(p.dateKey.slice(8)) % known.length];
+    const line = FACT_LINE[p.concernKey]?.[f.id]?.[answers[f.id]!.split('|')[0]]?.[p.band];
+    if (line) bot(line, KKACHI.base);
+  }
 
   bot(<>
     <span className="kc-k">해볼 것</span> {p.read.todayDecision.do.action}<br />

@@ -31,20 +31,21 @@ await page.locator('.note-grid > *').first().click({ force: true }); await sleep
 await answerAll('d1');
 console.log('===== 첫날 =====\n' + (await chat()));
 console.log('아래 내용 열림:', await page.locator('.kk-more').count() > 0);
-// 하루 지난 것처럼: 오늘 날짜로 저장된 대화 기록을 어제로 옮긴다
-await page.evaluate(() => {
-  const t = new Date(); const y = new Date(Date.now() - 86400000);
-  const k = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-  const T = k(t), Y = k(y);
-  for (const key of Object.keys(localStorage)) {
-    if (!key.startsWith('tomorrowNoteTalk:')) continue;
-    const v = localStorage.getItem(key);
-    localStorage.removeItem(key);
-    localStorage.setItem(key.replace(T, Y), v.split(T).join(Y));
-  }
+// 하루 지난 것처럼: 대화 기록에 든 날짜를 전부 하루씩 앞으로 당긴다
+const shift = () => page.evaluate(() => {
+  const back = (k) => { const d = new Date(`${k}T12:00:00`); d.setDate(d.getDate() - 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+  const fix = (x) => x.replace(/\d{4}-\d{2}-\d{2}/g, back);
+  const rows = Object.keys(localStorage).filter((k) => k.startsWith('tomorrowNoteTalk:')).map((k) => [k, localStorage.getItem(k)]);
+  for (const [k] of rows) localStorage.removeItem(k);
+  for (const [k, v] of rows) localStorage.setItem(fix(k), fix(v));
 });
-await page.goto('http://localhost:5173/'); await sleep(1500);
-await page.getByRole('button', { name: /다시 보기/ }).first().click(); await sleep(2000);
-await answerAll('d2');
-console.log('\n===== 둘째 날 =====\n' + (await chat()));
+for (const day of [2, 3]) {
+  await shift();
+  await page.goto('http://localhost:5173/'); await sleep(1500);
+  await page.getByRole('button', { name: /다시 보기/ }).first().click(); await sleep(2000);
+  await answerAll(`d${day}`);
+  console.log(`
+===== ${day}일째 =====
+` + (await chat()));
+}
 await b.close();
