@@ -3729,20 +3729,16 @@ strong {
   font-weight: 700;
 }
 .kc-stop {
-  flex-basis: 100%;
-  min-height: 36px;
-  margin-top: 2px;
-  padding: 0 4px;
+  min-height: 44px;
+  padding: 0 16px;
   border: 0;
-  background: none;
+  border-radius: 999px;
+  background: var(--gray-100);
+  color: var(--gray-600);
+  white-space: nowrap;
   font-family: inherit;
-  font-size: 13px;
-  line-height: 19.5px;
-  font-weight: 500;
-  color: var(--gray-500);
-  text-align: right;
-  text-decoration: underline;
-  text-underline-offset: 3px;
+  font-size: 15px;
+  font-weight: 600;
 }
 .kc-typing {
   display: flex;

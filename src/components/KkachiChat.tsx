@@ -446,8 +446,14 @@ export function KkachiChat(p: Props) {
   useEffect(() => { if (finished) onDone?.(); }, [finished, onDone]);
   // 새 말풍선이 생기면 그 자리로 내려 준다
   const endRef = useRef<HTMLDivElement>(null);
+  // 오늘 이미 나눈 대화를 다시 열면 메신저처럼 대화 끝(멈춘 질문)으로 내려 준다(11-25: 맨 밑으로 가야지)
   useEffect(() => {
-    // 사용자가 버튼을 누른 뒤에만 따라 내려간다. 처음엔 쪽지를 끝까지 읽게 둔다
+    if (!resumed.current) return;
+    const t = window.setTimeout(() => endRef.current?.scrollIntoView({ block: 'end' }), 300);
+    return () => window.clearTimeout(t);
+  }, []);
+  // 사용자가 버튼을 누른 뒤에만 따라 내려간다. 처음엔 쪽지를 끝까지 읽게 둔다
+  useEffect(() => {
     if (!doneAtMount.current && acted.current && shown > 1) endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
   }, [shown]);
 

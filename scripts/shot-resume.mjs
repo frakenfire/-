@@ -18,10 +18,12 @@ await page.locator('.kc-pick').first().waitFor({ timeout: 20000 });
 const before = await page.evaluate(() => document.querySelector('.kc')?.innerText.length);
 console.log('나가기 전 대화 글자 수', before);
 await page.goto('http://localhost:5173/'); await sleep(1500);
-await page.getByRole('button', { name: /다시 보기/ }).first().click();
+await page.getByRole('button', { name: /이어 보기|다시 보기/ }).first().click();
 for (let i = 0; i < 6; i++) {
   await sleep(500);
   const n = await page.evaluate(() => document.querySelector('.kc')?.innerText.length ?? 0);
   console.log(`다시 보기 ${(i + 1) * 0.5}s 글자 수`, n, '버튼', await page.locator('.kc-pick').count());
 }
+console.log('scrollY', await page.evaluate(() => Math.round(window.scrollY)), '/', await page.evaluate(() => document.body.scrollHeight));
+await page.screenshot({ path: 'shots-journey2/resume.png' });
 await b.close();

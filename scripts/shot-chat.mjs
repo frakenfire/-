@@ -42,7 +42,7 @@ const shift = () => page.evaluate(() => {
 for (const day of [2, 3]) {
   await shift();
   await page.goto('http://localhost:5173/'); await sleep(1500);
-  await page.getByRole('button', { name: /다시 보기/ }).first().click(); await sleep(2000);
+  await page.getByRole('button', { name: /이어 보기|다시 보기/ }).first().click(); await sleep(2000);
   await answerAll(`d${day}`);
   console.log(`
 ===== ${day}일째 =====
