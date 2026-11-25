@@ -25,8 +25,8 @@ for (let n = 0; n < 60; n++) {
   if (await page.locator('.kk-more').count()) break;
   const labels = await page.locator('.kc-pick').allInnerTexts();
   if (labels.includes('내일은 어때?')) { sawTomorrow = true; await page.locator('.kc-pick', { hasText: '내일은 어때?' }).click(); continue; }
-  const p = page.locator('.kc-pick').filter({ hasNotText: '이제 됐어' });
-  if (await p.count()) await p.first().click();
+  const p = page.locator('.kc-pick').filter({ hasNotText: /이제 됐어|직접 물어볼래|광고 보고/ });
+  if (await p.count()) await p.first().click(); else if (await page.locator('.kc-pick', { hasText: '이제 됐어' }).count()) await page.locator('.kc-pick', { hasText: '이제 됐어' }).first().click();
 }
 check(sawTomorrow, "'내일은 어때?' 질문이 나온다");
 check(/내일 연애운은 \d+점/.test(await page.evaluate(() => document.querySelector('.kc')?.innerText ?? '')), '내일 점수를 말해 준다');

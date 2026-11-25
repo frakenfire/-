@@ -15,7 +15,7 @@ async function answerAll(tag) {
   for (let n = 0; n < 80; n++) {
     await sleep(800);
     if (await page.locator('.kk-more').count()) break;
-    const picks = page.locator('.kc-pick').filter({ hasNotText: '이제 됐어' });
+    const picks = page.locator('.kc-pick').filter({ hasNotText: /이제 됐어|직접 물어볼래|광고 보고/ });
     if (!(await picks.count())) continue;
     await page.screenshot({ path: `${out}/${tag}-q${q++}.png` });
     await picks.first().click();

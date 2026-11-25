@@ -1,0 +1,41 @@
+// 까치 AI 답변(11-25). 쪽지 아래 질문과 직접 묻기에 그 자리에서 새로 쓴 답을 받는다.
+// 앱은 AI 키를 갖지 않는다. 우리 서버(todaynote-ai.vercel.app)가 대신 묻고 하루 한도를 건다.
+// 실패하면 null 을 돌려주고, 화면은 미리 써 둔 답으로 대신한다(대화가 끊기지 않게).
+import { loadTalk, saveTalk } from './storage.ts';
+
+const AI_URL = 'https://todaynote-ai.vercel.app/api/ask';
+/** 고민 하나에 하루 무료로 물을 수 있는 수, 광고 한 번에 더해 주는 수 */
+export const AI_FREE = 3;
+export const AI_PER_AD = 2;
+
+export type AiTurn = { q: string; a: string };
+
+// 기기 하나를 가리키는 무작위 번호. 서버 하루 한도에만 쓴다(이름, 생일은 보내지 않는다)
+function deviceId(): string {
+  let id = loadTalk('did');
+  if (!id) {
+    id = Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, '0')).join('');
+    saveTalk('did', id);
+  }
+  return id;
+}
+
+export async function askKkachi(q: string, ctx: string, history: AiTurn[]): Promise<string | null> {
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), 15000);
+  try {
+    const r = await fetch(AI_URL, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ did: deviceId(), q, ctx, history: history.slice(-6) }),
+      signal: ctrl.signal,
+    });
+    if (!r.ok) return null;
+    const j = (await r.json()) as { a?: string };
+    return j.a && j.a.trim().length > 8 ? j.a.trim() : null;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(t);
+  }
+}

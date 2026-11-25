@@ -3740,6 +3740,38 @@ strong {
   font-size: 15px;
   font-weight: 600;
 }
+.kc-hint {
+  font-size: 13px;
+  line-height: 19.5px;
+  color: var(--gray-500);
+}
+/* 까치에게 직접 묻는 입력칸 */
+.kc-ask {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-left: 44px;
+  animation: kc-in 0.32s ease both;
+}
+.kc-ask__in {
+  width: 100%;
+  min-height: 48px;
+  padding: 0 16px;
+  border: 1px solid var(--gray-300);
+  border-radius: 14px;
+  background: var(--white);
+  font-family: inherit;
+  font-size: 16px;
+  line-height: 24px;
+  color: var(--gray-900);
+}
+.kc-ask__in:focus {
+  outline: none;
+  border-color: var(--brand);
+}
+.kc-pick:disabled {
+  opacity: 0.4;
+}
 .kc-typing {
   display: flex;
   gap: 4px;

@@ -28,8 +28,8 @@ for (let ci = 0; ci < 6; ci++) {
     for (let n = 0; n < 40; n++) {
       await sleep(700);
       if (await page.locator('.kk-more').count()) break;
-      const picks = page.locator('.kc-pick').filter({ hasNotText: '이제 됐어' });
-      if (await picks.count()) await picks.first().click();
+      const picks = page.locator('.kc-pick').filter({ hasNotText: /이제 됐어|직접 물어볼래|광고 보고/ });
+      if (await picks.count()) await picks.first().click(); else if (await page.locator('.kc-pick', { hasText: '이제 됐어' }).count()) await page.locator('.kc-pick', { hasText: '이제 됐어' }).first().click();
     }
     await sleep(800);
     log.push(`\n===== ${cn} / ${on}\n` + (await page.evaluate(() => document.querySelector('.kc')?.innerText.replace(/\n{2,}/g, '\n') ?? '(대화 없음)')));

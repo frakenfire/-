@@ -18,8 +18,8 @@ await page.locator('.note-grid > *').first().click({ force: true });
 for (let n = 0; n < 60; n++) {
   await sleep(800);
   if (await page.locator('.kk-more').count()) break;
-  const p = page.locator('.kc-pick').filter({ hasNotText: '이제 됐어' });
-  if (await p.count()) await p.first().tap();
+  const p = page.locator('.kc-pick').filter({ hasNotText: /이제 됐어|직접 물어볼래|광고 보고/ });
+  if (await p.count()) await p.first().tap(); else if (await page.locator('.kc-pick', { hasText: '이제 됐어' }).count()) await page.locator('.kc-pick', { hasText: '이제 됐어' }).first().tap();
 }
 // 하루 앞으로
 await page.evaluate(() => {

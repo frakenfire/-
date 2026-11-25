@@ -1,0 +1,74 @@
+// 까치 AI 답변 서버(11-25). 앱은 키를 갖지 않고 여기로 묻는다. 키는 Vercel 환경변수 GEMINI_API_KEY.
+// 한도: 기기마다 하루 15번, 서버 전체 하루 4000번(인스턴스마다 메모리로 센다).
+// ponytail: 메모리 카운터라 인스턴스가 여럿이면 느슨하다. 진짜 상한은 Gemini 쪽 할당량. 남용이 보이면 KV 로 옮긴다.
+const PER_DEVICE = 15;
+const GLOBAL = 4000;
+const used = new Map();
+let day = '';
+let total = 0;
+
+const SYSTEM = `너는 '오늘의 마음 한장' 앱의 까치 캐릭터다. 사주로 오늘을 풀어 주는 다정한 상담 친구.
+반드시 지킬 것:
+- 자연스러운 해요체 2~4문장. 친근하고 차분하게. 합쇼체(~습니다) 금지.
+- 질문에 첫 문장에서 바로 답한다. 그다음 이유(아래 '오늘 사주 자료'에서만), 마지막에 오늘 할 구체적 행동 하나(누구에게 무엇을).
+- 자료에 없는 사실, 숫자, 날짜를 지어내지 않는다. 점수와 날짜는 자료 그대로만.
+- 미래를 단정하지 말고 '~하기 쉬워요', '~할 수 있어요'는 한 번만. 명령조 '~하세요'로 끝내지 말고 '~해 보세요'.
+- 따옴표로 대사를 지어 주지 않는다. 가운뎃점, 줄임표, 이모지, 한자 금지. '기운', '흐름', '에너지', '운명' 같은 막연한 말 금지.
+- 사주 용어는 쓰더라도 일상 뜻을 같이 말한다. 의료 진단, 투자 수익 보장, 법률 판단은 하지 않고 전문가 확인을 권한다.
+- 이전 대화와 같은 문장을 되풀이하지 않는다. 사용자가 이미 말한 사정은 기억해서 이어 말한다.
+- 고민과 상관없는 질문이면 오늘 쪽지 고민으로 부드럽게 돌아온다.`;
+
+function bad(t) {
+  return !t || t.length < 8;
+}
+function clean(t) {
+  return t.replace(/["“”‘’]/g, '').replace(/[·…]/g, ' ').replace(/습니다/g, '어요').replace(/\s+\n/g, '\n').trim();
+}
+
+async function gemini(key, prompt, withThink) {
+  const body = {
+    systemInstruction: { parts: [{ text: SYSTEM }] },
+    contents: [{ role: 'user', parts: [{ text: prompt }] }],
+    generationConfig: { maxOutputTokens: 500, temperature: 0.9, ...(withThink ? { thinkingConfig: { thinkingBudget: 0 } } : {}) },
+  };
+  const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent', {
+    method: 'POST',
+    headers: { 'x-goog-api-key': key, 'content-type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  if (!r.ok) return { status: r.status, text: null };
+  const j = await r.json();
+  return { status: 200, text: j.candidates?.[0]?.content?.parts?.map((p) => p.text ?? '').join('') ?? null };
+}
+
+export default async function handler(req, res) {
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'content-type');
+  if (req.method === 'OPTIONS') return res.status(204).end();
+  if (req.method !== 'POST') return res.status(405).json({ error: 'method' });
+  const key = process.env.GEMINI_API_KEY;
+  if (!key) return res.status(500).json({ error: 'nokey' });
+
+  const b = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body ?? {};
+  const did = String(b.did ?? '').slice(0, 64);
+  const q = String(b.q ?? '').trim().slice(0, 120);
+  const ctx = String(b.ctx ?? '').slice(0, 3500);
+  const history = Array.isArray(b.history) ? b.history.slice(-6) : [];
+  if (!did || !q || !ctx) return res.status(400).json({ error: 'input' });
+
+  const today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+  if (today !== day) { day = today; total = 0; used.clear(); }
+  const n = used.get(did) ?? 0;
+  if (n >= PER_DEVICE) return res.status(429).json({ error: 'device' });
+  if (total >= GLOBAL) return res.status(429).json({ error: 'global' });
+  used.set(did, n + 1);
+  total++;
+
+  const past = history.map((h) => `사용자: ${String(h.q ?? '').slice(0, 120)}\n까치: ${String(h.a ?? '').slice(0, 400)}`).join('\n');
+  const prompt = `오늘 사주 자료(이 안에서만 근거를 댄다):\n${ctx}\n\n${past ? `오늘 이미 나눈 대화:\n${past}\n\n` : ''}사용자 질문: ${q}\n\n까치의 답:`;
+  let out = await gemini(key, prompt, true);
+  if (out.status === 400) out = await gemini(key, prompt, false);
+  if (!out.text || bad(out.text)) return res.status(502).json({ error: 'empty', status: out.status });
+  return res.status(200).json({ a: clean(out.text), left: PER_DEVICE - n - 1 });
+}

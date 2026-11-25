@@ -17,6 +17,8 @@ import { WHY_CHANGE } from '../data/whyChange.ts';
 import { SCENE_BY_OPTION } from '../data/sceneByOption.ts';
 import type { GodGroup } from '../lib/tenGods.ts';
 import { splitSentences } from '../lib/sentences.ts';
+import { askKkachi, AI_FREE, AI_PER_AD, type AiTurn } from '../lib/kkachiAI.ts';
+import { showRewardAd, isRewarded, isUnsupportedFreePass } from '../lib/ads.ts';
 
 // 까치랑 정한 날의 기록. 다음 날 결과까지 붙는다. '기억하고 있어요' 에 쓴다
 type LogRow = { d: string; c?: string; plan: string; how?: string };
@@ -116,6 +118,30 @@ function Note({ children }: { children: ReactNode }) {
   return <div className="kc-note">{children}</div>;
 }
 
+// 까치에게 직접 묻는 입력칸(11-25 사주핑처럼 묻고 싶은 걸 쓰게)
+function AskInput({ onSend, onCancel }: { onSend: (q: string) => void; onCancel: () => void }) {
+  const [v, setV] = useState('');
+  const send = () => { const q = v.trim(); if (q.length >= 2) onSend(q.slice(0, 120)); };
+  return (
+    <div className="kc-ask">
+      <input className="kc-ask__in" value={v} maxLength={120} placeholder="오늘 고민에 대해 물어보세요" onChange={(e) => setV(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') send(); }} autoFocus />
+      <div className="kc-picks">
+        <button type="button" className="kc-pick" onClick={send} disabled={v.trim().length < 2}>보내기</button>
+        <button type="button" className="kc-stop" onClick={onCancel}>안 물을래</button>
+      </div>
+    </div>
+  );
+}
+
+function Typing() {
+  return (
+    <div className="kc-row">
+      <Mascot src={KKACHI.base} size={36} className="kc-face" />
+      <div className="kc-bub kc-typing" aria-label="까치가 쓰는 중"><i /><i /><i /></div>
+    </div>
+  );
+}
+
 function Me({ text }: { text: string }) {
   return (
     <div className="kc-row kc-row--me">
@@ -148,6 +174,13 @@ export function KkachiChat(p: Props) {
   const lastWhen = lastKey === p.yesterdayKey ? '어제' : `${dayLabel(lastKey)}에`;
   const yPlan = loadTalk(`plan:${lastKey}:${ck}`);
   const [ended, setEnded] = useState(() => loadTalk(`end:${p.dateKey}:${ck}`) === '1');
+  // AI 답: 질문 열쇠 → 답. 직접 물은 질문 목록. 광고로 늘린 횟수. 기다리는 질문
+  const readJson = <T,>(k: string, d: T): T => { try { return (JSON.parse(loadTalk(k) ?? 'null') as T) ?? d; } catch { return d; } };
+  const [ai, setAi] = useState<Record<string, string>>(() => readJson(`ai:${p.dateKey}:${ck}`, {}));
+  const [frees, setFrees] = useState<string[]>(() => readJson(`aiq:${p.dateKey}:${ck}`, []));
+  const [bonus, setBonus] = useState(() => Number(loadTalk(`aibonus:${p.dateKey}:${ck}`) ?? 0));
+  const [pending, setPending] = useState<string | null>(null);
+  const [typing, setTyping] = useState(false);
   const [yHow, setYHow] = useState(() => loadTalk(`how:${lastKey}:${ck}`));
   // 내 이야기: '답|날짜' 로 둔다. 오늘 전에 답한 것만 기억 목록에 꺼낸다
   // 고른 상황과 겹치거나 맞지 않는 질문은 뺀다(사장님 11-24: 선택해 놓고 또 묻지 말 것)
@@ -323,20 +356,86 @@ export function KkachiChat(p: Props) {
   if (yPlan && yHow && yearTalk && promised) bot(<><span className="kc-s">지난번에 미뤄 둔 내년 이야기도 해 드릴게요.</span><Lines text={yearTalk} /></>, KKACHI.base);
 
 
-  // 3) 쪽지에서 궁금한 것: 두 개까지. 그 뒤엔 까치가 다음으로 넘어간다(대화가 끝없이 이어지지 않게)
-  bot(<>{p.name ? `${p.name}님, ` : ''}쪽지에서 더 궁금한 게 있으면 물어보세요.</>, p.bird);
-  const asked = turns.filter((x) => steps.includes(x.k)).sort((a, b) => steps.indexOf(a.k) - steps.indexOf(b.k));
-  for (const t of asked) { me(t.btn); bot(t.say); }
+  // 3) 쪽지에서 궁금한 것. 답은 AI가 그 자리에서 쓴다(같은 말 반복 방지, 11-25). 실패하면 미리 써 둔 답.
+  //    고민 하나에 하루 3번 무료, 광고 한 번에 2번 더(사주핑의 '핑' 자리를 보상형 광고가 맡는다).
+  const ctx = [
+    `고민: ${p.concernLabel}`,
+    `오늘 쪽지 질문: ${p.answer.q}`,
+    `쪽지 결론과 풀이: ${pick.line}`,
+    `오늘 ${luckName}: ${p.score}점(${bandWord.replace(/이에요$/, '')})${p.delta ? `, 어제보다 ${Math.abs(p.delta)}점 ${p.delta > 0 ? '상승' : '하락'}` : ''}`,
+    `오늘 날의 성격: ${GROUP_DAY[p.read.todayGroup]} 날${p.yGroup ? `(어제는 ${GROUP_DAY[p.yGroup]} 날)` : ''}`,
+    pillar ? `일주: ${pillar.name}, ${pillar.nick}` : '',
+    `오늘 생길 일: ${scene.head} ${scene.scene}`,
+    `오늘 할 일: ${doItems.map((x) => `${x.action}${x.why ? `(${x.why})` : ''}`).join(' / ')}`,
+    `하지 말아야 할 일: ${dontItems.map((x) => `${x.action}${x.why ? `(${x.why})` : ''}`).join(' / ')}`,
+    p.goods ? `행운의 아이템: ${p.goods.color} 소품, ${p.goods.direction} 방향` : '',
+    month ? `이번 달: ${month.v}` : '',
+    p.days.good.length === 2 ? `앞으로 한 달 좋은 날: ${dayLabel(p.days.good[0])}, ${dayLabel(p.days.good[1])}${p.days.bad ? `, 피할 날: ${dayLabel(p.days.bad)}` : ''}` : '',
+    p.tomorrowScore ? `내일 ${luckName}: ${p.tomorrowScore}점` : '',
+    yearTalk ? `내년: ${yearTalk}` : '',
+    known.length ? `사용자가 전에 알려 준 것: ${known.map((a) => `${a.k} ${answers[a.id]!.split('|')[0]}`).join(', ')}` : '',
+    yPlan ? `지난번 까치와 정한 일: ${didOf(yPlan)}${yHow ? `(결과: ${yHow})` : ''}` : '',
+  ].filter(Boolean).join('\n');
+  const FREE_Q = '직접 물어볼래';
+  const MORE = `광고 보고 ${AI_PER_AD}번 더 물어보기`;
+  const qOf = (k: string) => (k.startsWith('f') ? frees[Number(k.slice(1))] ?? '' : turns.find((x) => x.k === k)?.btn ?? '');
+  const history = (): AiTurn[] => steps.filter((k) => ai[k]).map((k) => ({ q: qOf(k), a: ai[k] }));
+  const askAI = async (k: string, q: string) => {
+    setPending(k);
+    const a = await askKkachi(q, ctx, history());
+    if (a) setAi((m) => { const nx = { ...m, [k]: a }; saveTalk(`ai:${p.dateKey}:${ck}`, JSON.stringify(nx)); return nx; });
+    setPending(null);
+  };
+  const pushStep = (k: string) => { const nx = [...steps, k]; saveTalk(`steps:${p.dateKey}:${ck}`, JSON.stringify(nx)); setSteps(nx); };
+
+  bot(<><span className="kc-s">{p.name ? `${p.name}님, ` : ''}쪽지에서 더 궁금한 게 있으면 물어보세요.</span><span className="kc-s kc-hint">답은 까치가 오늘 사주 자료로 그때그때 새로 써요.</span></>, p.bird);
+  const qSteps = steps.filter((k) => k !== 'done');
+  for (const k of qSteps) {
+    me(qOf(k));
+    if (pending === k) { if (!stopped) { items.push(<Typing />); stopped = true; } break; }
+    const t = turns.find((x) => x.k === k);
+    if (ai[k]) bot(<Lines text={ai[k]} />);
+    else if (t) bot(t.say);
+    else bot('지금은 답을 가져오지 못했어요. 잠시 뒤에 다시 물어봐 주세요.');
+  }
   if (steps.includes('done')) me(DONE);
+  // 답을 못 받은 직접 질문은 횟수에서 뺀다(서버가 실패했는데 한도만 깎이지 않게)
+  const used = qSteps.filter((k) => ai[k] || turns.some((x) => x.k === k)).length;
+  const limit = AI_FREE + bonus * AI_PER_AD;
   const left = turns.filter((x) => !steps.includes(x.k));
-  // 보여 줄 질문 세 개: 앞의 두 개 + '내일은 어때?' 는 늘 하나 남겨 둔다(앞날이 궁금한 사람이 묻게)
+  // 보여 줄 질문: 앞의 두 개 + '내일은 어때?' + 직접 물어볼래
   const fut = left.find((x) => x.k === 'tomorrow');
   const offer = [...left.filter((x) => x.k !== 'tomorrow').slice(0, fut ? 2 : 3), ...(fut ? [fut] : [])];
-  if (asked.length < 3 && left.length && !steps.includes('done')) ask([...offer.map((x) => x.btn), ...(asked.length ? [DONE] : [])], (v) => {
-    const nx = [...steps, v === DONE ? 'done' : turns.find((x) => x.btn === v)!.k];
-    saveTalk(`steps:${p.dateKey}:${ck}`, JSON.stringify(nx));
-    setSteps(nx);
-  });
+  if (!steps.includes('done') && !pending) {
+    if (used < limit) {
+      if (typing) {
+        if (!stopped) {
+          items.push(<AskInput onCancel={() => setTyping(false)} onSend={(q) => {
+            acted.current = true;
+            const k = `f${frees.length}`;
+            const nf = [...frees, q];
+            saveTalk(`aiq:${p.dateKey}:${ck}`, JSON.stringify(nf));
+            setFrees(nf); setTyping(false); pushStep(k); void askAI(k, q);
+          }} />);
+          stopped = true;
+        }
+      } else {
+        ask([...offer.map((x) => x.btn), FREE_Q, ...(used ? [DONE] : [])], (v) => {
+          if (v === DONE) return pushStep('done');
+          if (v === FREE_Q) return setTyping(true);
+          const t = turns.find((x) => x.btn === v)!;
+          pushStep(t.k); void askAI(t.k, t.btn);
+        });
+      }
+    } else {
+      bot(`${luckName} 질문은 오늘 ${limit}번을 다 썼어요. 광고를 하나 보면 ${AI_PER_AD}번 더 물어볼 수 있어요.`);
+      ask([MORE, DONE], async (v) => {
+        if (v === DONE) return pushStep('done');
+        const r = await showRewardAd('concern');
+        if (isRewarded(r) || isUnsupportedFreePass(r)) { const nb = bonus + 1; saveTalk(`aibonus:${p.dateKey}:${ck}`, String(nb)); setBonus(nb); }
+      });
+    }
+  }
 
   // 기억한 내 이야기 하나를 오늘 운과 엮는다. 여럿이면 날마다 돌아가며 하나
   if (known.length) {

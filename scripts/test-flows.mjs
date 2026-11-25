@@ -19,11 +19,11 @@ async function toResultFromConcern(ci, oi) {
   await page.locator('.kc-note__q').waitFor({ timeout: 20000 }); await sleep(800);
 }
 async function finishChat() {
-  for (let n = 0; n < 40; n++) {
+  for (let n = 0; n < 90; n++) {
     await sleep(700);
     if (await page.locator('.kk-more').count()) return;
-    const p = page.locator('.kc-pick').filter({ hasNotText: '이제 됐어' });
-    if (await p.count()) await p.first().click();
+    const p = page.locator('.kc-pick').filter({ hasNotText: /이제 됐어|직접 물어볼래|광고 보고/ });
+    if (await p.count()) await p.first().click(); else if (await page.locator('.kc-pick', { hasText: '이제 됐어' }).count()) await page.locator('.kc-pick', { hasText: '이제 됐어' }).first().click();
   }
 }
 async function goHome() { await page.goto('http://localhost:5173/'); await sleep(1500); }
@@ -39,6 +39,7 @@ await toResultFromConcern(2, 1);
 const q1 = await noteQ();
 check(/다가가도/.test(q1), `첫 쪽지 질문: ${q1}`);
 await finishChat();
+console.log('   대화 끝:', (await chatText()).split('\n').slice(-8).join(' | '));
 check(await page.locator('.kk-more').count() > 0, '대화를 끝내면 아래 내용이 열린다');
 
 console.log('2) 홈 → 오늘 쪽지 다시 보기');
@@ -103,11 +104,11 @@ if (await page.getByRole('button', { name: /정보로 볼게요/ }).count()) { a
 await toResultFromConcern(2, 2);
 await page.locator('.kc-pick').first().waitFor({ timeout: 20000 });
 check((await page.locator('.kc-bub--me').count()) === 0, '같은 고민 다른 상황도 미리 눌린 답이 없다');
-for (let n = 0; n < 40; n++) {
+for (let n = 0; n < 90; n++) {
   await sleep(700);
   if (await page.locator('.kk-more').count()) break;
   const before = await page.locator('.kc-bub--me').count();
-  const p = page.locator('.kc-pick').filter({ hasNotText: '이제 됐어' });
+  const p = page.locator('.kc-pick').filter({ hasNotText: /이제 됐어|직접 물어볼래|광고 보고/ });
   if (await p.count()) { await p.first().click(); await sleep(300); const after = await page.locator('.kc-bub--me').count(); if (after - before > 1) check(false, '한 번 눌렀는데 답이 두 개 생겼다'); }
 }
 const t7 = await chatText();
