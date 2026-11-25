@@ -13,6 +13,7 @@ import { KKACHI_TODAY } from '../data/kkachiToday.ts';
 import { KKACHI_TODAY_G } from '../data/kkachiTodayGemini.ts';
 import { KKACHI_CLOSE } from '../data/kkachiClose.ts';
 import { CONCERN_TODAY } from '../data/scoreWhyCopy.ts';
+import { WHY_CHANGE } from '../data/whyChange.ts';
 import type { GodGroup } from '../lib/tenGods.ts';
 import { splitSentences } from '../lib/sentences.ts';
 
@@ -71,6 +72,8 @@ type Props = {
   clash: { past: number[]; next: number } | null;
   days: { good: string[]; bad: string | null };
   /** 7일 출석을 채운 주에만 온다. 출석 선물 '까치의 한 주 정리' */
+  /** 어제 날의 성격. '어제보다 왜 올랐어?' 이유에 쓴다 */
+  yGroup?: GodGroup;
   week?: { best: { date: string; score: number } | null; next: string[] } | null;
   dateKey: string;
   yesterdayKey: string;
@@ -180,12 +183,33 @@ export function KkachiChat(p: Props) {
   const dontList = [dec.dont.action, ...(dec.more?.donts ?? []).map((x) => x.action)].slice(0, 3);
   const why = `${pillar0 ? `${pillar0.name}인 ${p.name ? `${p.name}님` : '나'}에게 ` : ''}오늘은 ${GROUP_DAY[p.read.todayGroup]} 날이에요. ${WHY_TAIL[p.band](luckName)}`;
 
+  // 어제보다 왜 오르고 떨어졌는지: 어제와 오늘 날의 성격을 대고, 그 성격이 이 고민에서 만드는 장면을 말한다.
+  // 장면 문장은 제미나이가 미리 여러 벌 뽑아 둔 것(whyChange.ts)을 날짜로 돌려 같은 말이 잘 안 겹친다(사장님 11-25)
+  // 같은 성격의 날이 이어졌는데 점수가 바뀐 건, 오늘 들어온 글자가 내 사주 글자와 맞거나 부딪혀서다. 그 자리를 이름으로 댄다
+  const sameWhy = (dir: 'up' | 'down') => {
+    const row = p.read.todayMeet.rows.find((r: { k: string; rel: string }) => (dir === 'up') === /잘 맞는|힘이 모이는/.test(r.rel)) ?? p.read.todayMeet.rows[0];
+    if (!row) return '';
+    const spot = row.k.replace(/[과와] 오늘$/, '');
+    return `다만 오늘은 내 사주의 ${spot} 글자와 ${row.rel.split(', ')[0]}이라 점수가 ${dir === 'up' ? '올랐어요' : '내려갔어요'}. ${row.v}`;
+  };
+  const changeWhy = (dir: 'up' | 'down') => {
+    const g = p.read.todayGroup;
+    const same = p.yGroup === g;
+    const pool = WHY_CHANGE[p.concernKey]?.[same ? 'same' : g]?.[dir] ?? [];
+    const line = pool.length ? pool[Number(p.dateKey.replace(/-/g, '')) % pool.length] : BAND_WHY[p.band];
+    const head = !p.yGroup ? `오늘은 ${GROUP_DAY[g]} 날이에요.`
+      : same ? `어제도 오늘도 ${GROUP_DAY[g]} 날이에요. ${sameWhy(dir)}`
+      : `어제는 ${GROUP_DAY[p.yGroup]} 날이었는데, 오늘은 ${GROUP_DAY[g]} 날로 바뀌었어요.`;
+    // 같은 날이 이어진 경우엔 맞고 부딪히는 자리 설명이 더 구체적이라 그걸로 끝낸다
+    return same && p.read.todayMeet.rows.length ? head : `${head} ${line}`;
+  };
+
   // 쪽지 아래 '이어서 물어보기 좋은 질문'. 사주핑처럼 답 내용에 붙은 구체적인 질문을 띄우고,
   // 사용자가 '이제 됐어' 를 누르거나 다 물으면 다음으로 넘어간다(사장님 11-24: '왜 그래/다른 건' 이 뭐냐).
   const turns: { k: string; btn: string; say: ReactNode }[] = [
     ...(p.delta && Math.abs(p.delta) >= 5 ? [{
       k: 'delta', btn: `어제보다 왜 ${p.delta > 0 ? '올랐어' : '떨어졌어'}?`,
-      say: <><span className="kc-s">어제보다 {Math.abs(p.delta)}점 {p.delta > 0 ? '올라서' : '내려가서'} 오늘 {luckName}은 {p.score}점으로 {bandWord}.</span><span className="kc-s">{BAND_WHY[p.band]}</span></>,
+      say: <Lines text={changeWhy(p.delta > 0 ? 'up' : 'down')} />,
     }] : [{
       k: 'delta', btn: `${p.score}점이면 괜찮은 거야?`,
       say: <><span className="kc-s">오늘 {luckName}은 {p.score}점으로 {bandWord}.</span><span className="kc-s">{BAND_WHY[p.band]}</span></>,

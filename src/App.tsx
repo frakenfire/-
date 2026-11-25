@@ -569,7 +569,10 @@ export default function App() {
     const days = Array.from({ length: 30 }, (_, n) => scoreOn(n));
     // 이번 주 7일을 다 채웠으면 출석 선물로 '까치의 한 주 정리' 를 준다
     const week = weekCount(stamps, dateKey) >= 7 ? weekReport([-6, -5, -4, -3, -2, -1, 0].map(scoreOn), days) : null;
-    return { clash: clashYears(pillars.year.branch, pillars.day.branch, Number(dateKey.slice(0, 4))), days: pickDays(days), week };
+    // 어제보다 왜 올랐는지 설명하려면 어제 날의 성격이 필요하다(11-25)
+    const yd = new Date(`${dateKey}T12:00:00`); yd.setDate(yd.getDate() - 1);
+    const yGroup = buildDeepRead(pillars, deep.timing, concernKey, concernOption, todayKey(yd), null).todayGroup;
+    return { clash: clashYears(pillars.year.branch, pillars.day.branch, Number(dateKey.slice(0, 4))), days: pickDays(days), week, yGroup };
   }, [deep, concernKey, concernOption, pillars, dateKey, stamps]);
 
   function handleConcern(key: ConcernKey) {
