@@ -425,7 +425,7 @@ export default function App() {
         const d: TodayDraw = {
           date: dateKey, noteId: picked.id, fortuneType, mood, concernKey, option: concernOption,
           summary: deep && concernKey
-            ? { score: deep.read.score.parts.find((p) => p.k === '오늘')?.score ?? deep.read.score.total, grade: BAND_LABEL[deep.read.todayAsk.band], persona: personaOf(concernKey, deep.read.todayGroup), concern: LUCK_NAME[concernKey], total: 5 }
+            ? { score: deep.read.score.parts.find((p) => p.k === '오늘')?.score ?? deep.read.score.total, grade: BAND_LABEL[deep.read.todayAsk.band], persona: personaOf(concernKey, deep.read.todayGroup), concern: LUCK_NAME[concernKey], total: 5, q: todayAnswerOf(concernKey, deep.read.optionKey).q }
             : { score: generated.luck.total, grade: GRADE_KO[generated.luck.grade] ?? generated.luck.grade, persona: null, concern: null, total: 5 },
         };
         saveTodayDraw(d);

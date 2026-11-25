@@ -11,6 +11,7 @@ import { findZodiac, type Zodiac } from '../data/zodiac.ts';
 import { type ConcernKey } from '../data/concerns.ts';
 import { personaKeyword } from '../data/todayPersona.ts';
 import { useState } from 'react';
+import { loadTalk } from '../lib/storage.ts';
 
 // 글자를 세 갈래로 묶는다. 같은 글자는 언제나 같은 색이 되도록, 점수가 아니라
 // 관계 자체로 가른다. 합(찰떡·짝꿍)은 파랑, 부딪히는 쪽은 진한 회색, 나머지는 회색.
@@ -55,7 +56,7 @@ type Props = {
   todayNoteName?: string | null;
   onReopen?: () => void;
   /** 오늘 받은 한 장 요약. 있으면 홈 맨 위가 '이어서 보기' 카드가 된다 */
-  today?: { score: number; grade: string; persona: string | null; concern: string | null; total: number; done: number } | null;
+  today?: { score: number; grade: string; persona: string | null; concern: string | null; total: number; done: number; q?: string } | null;
   /** 쪽지를 뽑은 날들 */
   stamps?: string[];
   /** 어제 해본 것 개수 */
@@ -87,6 +88,9 @@ export function HomeScreen({
   const [rankOpen, setRankOpen] = useState(false);
   // 홈 카드의 키워드 칩. 예전 저장분('~하는 사람')은 키워드가 없어 한 줄도 감춘다
   const todayKw = personaKeyword(today?.persona);
+  // 오늘 까치 대화를 끝냈는지(마무리 선택을 했거나 그만하기를 눌렀는지)
+  const dk = todayKey(new Date());
+  const talkDone = !!(loadTalk(`plan:${dk}`) || loadTalk(`end:${dk}`));
   // 순위는 그 띠와 오늘 날짜(일진)의 사이로 매긴다. '찰떡 사이' 만 적으면 누구와
   // 찰떡인지가 없다. 오늘 날의 띠는 순위에서 자기 자신(비화·자형)인 띠다.
   const dayAnimal = findZodiac(ranking.find((r) => r.relation === 'self' || r.relation === 'selfPunish')?.animal ?? '');
@@ -135,7 +139,6 @@ export function HomeScreen({
           <Mascot score={today.score} size={64} className="hx__orb hx__orb--done" />
           <div className="hx__top">
             <span className="hx__kw">{today.concern ? `오늘의 ${today.concern}` : '오늘의 운세'}</span>
-            <span className="hx__grade">{today.grade}</span>
           </div>
           <div className="hx__score">
             <span className="hx__ring" style={{ ['--p' as string]: `${today.score}%` }} aria-hidden>
@@ -144,16 +147,16 @@ export function HomeScreen({
             </span>
             <span className="hx__who">
               {todayKw ? <span className="hx__pre">키워드 <b>{todayKw}</b></span> : null}
-              <strong className="hx__persona">{todayKw && today.persona ? today.persona : '오늘 운세를 봤어요'}</strong>
+              <strong className="hx__persona">{today.q ? today.q.replace(/까\?$/, '까요?') : todayKw && today.persona ? today.persona : '오늘 운세를 봤어요'}</strong>
             </span>
           </div>
           {onReopen ? (
             <button type="button" className="btn btn--primary hx__cta" onClick={onReopen}>
-              오늘 운세 다시 보기
+              {talkDone ? '오늘 쪽지 다시 보기' : '오늘 쪽지 이어 보기'}
             </button>
           ) : null}
           <button type="button" className="btn btn--weak hx__cta hx__cta--sub" onClick={() => onStart()}>
-            새 쪽지 뽑기
+            다른 고민도 보기
           </button>
         </section>
       ) : (
@@ -163,7 +166,7 @@ export function HomeScreen({
           <p className="hx__line">{glue(zodiac && saju ? saju.title : vibe.head)}</p>
           <p className="hx__hint">{glue(zodiac && saju ? saju.headline.split(/(?<=\.)\s+/)[0] : vibe.line)}</p>
           <button type="button" className="btn btn--primary hx__cta" onClick={() => onStart()}>
-            {todayNoteName ? '새 쪽지 뽑기' : '오늘 쪽지 열기'}
+            {todayNoteName ? '다른 고민도 보기' : '오늘 쪽지 열기'}
           </button>
           {todayNoteName && onReopen ? (
             <button type="button" className="btn btn--weak hx__cta hx__cta--sub" onClick={onReopen}>

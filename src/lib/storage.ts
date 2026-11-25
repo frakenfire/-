@@ -356,7 +356,7 @@ export type TodayDraw = {
   concernKey: string | null;
   option: string | null;
   /** 처음 화면 카드에 다시 그리는 요약(리뉴얼). 없던 시절 저장본은 비어 있다 */
-  summary?: { score: number; grade: string; persona: string | null; concern: string | null; total: number };
+  summary?: { score: number; grade: string; persona: string | null; concern: string | null; total: number; q?: string };
 };
 
 // 고민마다 따로 남긴다. 하나만 두면 광고로 다른 고민을 열 때 처음 본 고민이 덮여서,

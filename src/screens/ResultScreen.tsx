@@ -301,7 +301,7 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
       {chatMode ? <p className="kk-more__head">더 자세히 보기</p> : null}
       <div className="kk-more">
         <details className="kk-fold">
-          <summary>오늘 할 일과 미룰 일</summary>
+          <summary>할 일 더 보기</summary>
           <TodayDecisionCard
             decision={decision}
             headInHero={!answer}

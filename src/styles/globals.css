@@ -3302,7 +3302,6 @@ strong {
 .hx__cta { width: 100%; margin-top: 16px; }
 .hx__cta--sub { margin-top: 8px; }
 .hx__top { display: flex; width: 100%; align-items: center; justify-content: space-between; }
-.hx__grade { padding: 2px 10px; border-radius: 999px; background: var(--white); border: 1px solid var(--brand); font-size: 13px; line-height: 19.5px; font-weight: 600; color: var(--brand-strong); }
 .hx__score { display: flex; align-items: center; gap: 16px; margin-top: 14px; width: 100%; }
 .hx__ring { position: relative; flex: none; display: flex; align-items: baseline; justify-content: center; width: 104px; height: 104px; padding-top: 28px; border-radius: 50%; background: conic-gradient(#3182f6 var(--p), #e5e8eb 0); }
 .hx__ring::before { content: ''; position: absolute; inset: 9px; border-radius: 50%; background: var(--white); }

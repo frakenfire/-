@@ -429,7 +429,9 @@ export function KkachiChat(p: Props) {
 
   // 이미 다 답한 날 다시 열면 한 번에 보여 준다. 처음이면 0.7초마다 한 칸씩.
   const doneAtMount = useRef(!stopped || cut);
-  const [shown, setShown] = useState(() => (doneAtMount.current ? items.length : 1));
+  // 오늘 이미 한 번이라도 답한 대화를 '다시 보기' 로 열면, 본 데까지는 바로 펼치고 멈춘 질문부터 잇는다(11-25)
+  const resumed = useRef(steps.length > 0 || !!plan || !!todayQ || !!askedToday || pastAskedToday || (!!yPlan && !!yHow));
+  const [shown, setShown] = useState(() => (doneAtMount.current || resumed.current ? items.length : 1));
   const total = items.length;
   // 다음 말풍선은 앞 말풍선 길이만큼 기다렸다가 올린다(읽을 틈 없이 '막 나온다' 는 지적, 11-25). 쪽지 다음은 가장 오래 기다린다
   const boxRef = useRef<HTMLElement>(null);
