@@ -212,6 +212,7 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
       {/* 고민을 골라 들어왔으면 까치가 먼저 말을 거는 대화로 연다(11-24). 아니면 예전 첫 화면 */}
       {chatMode ? (
         <KkachiChat
+          key={`${deep.concernKey}/${deep.read.optionKey ?? ''}/${todayKey()}`}
           name={userName}
           concernKey={deep.concernKey}
           concernLabel={concernLabel ?? ''}

@@ -740,7 +740,7 @@ export default function App() {
           onShareRanking={handleShareWeek}
           todayNoteName={todayDraw ? NOTES.find((x) => x.id === todayDraw.noteId)?.name ?? null : null}
           onReopen={() => reopenToday()}
-          today={todayDraw?.summary ? { ...todayDraw.summary, done: loadTodayChecks(dateKey, todayDraw.concernKey).done.length } : null}
+          today={todayDraw?.summary ? { ...todayDraw.summary, done: loadTodayChecks(dateKey, todayDraw.concernKey).done.length, ck: `${todayDraw.concernKey ?? ''}/${todayDraw.option ?? ''}` } : null}
           stamps={stamps}
           yesterdayDone={checksOn(yesterdayKey)}
           streak={streak}

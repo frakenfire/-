@@ -10,14 +10,17 @@ const sleep = (ms) => page.waitForTimeout(ms);
 const chat = () => page.evaluate(() => document.querySelector('.kc')?.innerText ?? '(대화 없음)');
 // 질문이 나올 때까지 기다렸다가 첫 번째 답을 누른다. 대화가 끝나면 멈춘다
 async function answerAll(tag) {
-  for (let n = 0; n < 16; n++) {
-    await sleep(5000);
-    const picks = page.locator(".kc-pick").filter({ hasNotText: "이제 됐어" });
-    if (!(await picks.count())) break;
-    await page.screenshot({ path: `${out}/${tag}-q${n}.png` });
+  // 말풍선 속도가 길이에 따라 달라서, 버튼이 뜰 때까지 기다렸다 누른다. 대화가 끝나면(아래 내용이 열리면) 멈춘다
+  let q = 0;
+  for (let n = 0; n < 80; n++) {
+    await sleep(800);
+    if (await page.locator('.kk-more').count()) break;
+    const picks = page.locator('.kc-pick').filter({ hasNotText: '이제 됐어' });
+    if (!(await picks.count())) continue;
+    await page.screenshot({ path: `${out}/${tag}-q${q++}.png` });
     await picks.first().click();
   }
-  await sleep(3000);
+  await sleep(1500);
 }
 await page.goto('http://localhost:5173/');
 await page.evaluate(() => localStorage.clear()); await page.reload(); await sleep(1200);
