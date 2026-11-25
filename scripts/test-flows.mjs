@@ -59,6 +59,7 @@ await sleep(4000);
 const t2 = await chatText();
 check(!/여기까지/.test(t2) && (await pickCount()) > 0, '다른 고민의 대화는 처음부터 새로');
 check(!/연애운/.test(t2), '앞 고민(연애)의 말이 섞이지 않는다');
+check((await page.locator('.kc-bub--me').count()) === 0, '다른 고민에서 아무것도 누르기 전에 미리 눌린 답이 없다');
 
 console.log('4) 결과 화면 → 다른 고민 보기(광고) → 일과 이직');
 await finishChat();
@@ -94,6 +95,23 @@ check(await page.getByRole('button', { name: /이어 보기/ }).count() > 0, '�
 await page.getByRole('button', { name: /이어 보기|다시 보기/ }).first().click(); await sleep(1200);
 check((await chatText()).length >= before - 5 && (await pickCount()) > 0, '이어 보기는 본 데까지 펼치고 멈춘 질문부터');
 check(await page.evaluate(() => window.scrollY) > 200, '이어 보기는 대화 끝으로 내려 준다');
+
+console.log('7) 같은 고민의 다른 상황(연애 → 만나는 사람이 있어요) 같은 날');
+await goHome();
+await page.getByRole('button', { name: /다른 고민도 보기/ }).first().click(); await sleep(800);
+if (await page.getByRole('button', { name: /정보로 볼게요/ }).count()) { await page.getByRole('button', { name: /정보로 볼게요/ }).first().click(); await sleep(800); }
+await toResultFromConcern(2, 2);
+await page.locator('.kc-pick').first().waitFor({ timeout: 20000 });
+check((await page.locator('.kc-bub--me').count()) === 0, '같은 고민 다른 상황도 미리 눌린 답이 없다');
+for (let n = 0; n < 40; n++) {
+  await sleep(700);
+  if (await page.locator('.kk-more').count()) break;
+  const before = await page.locator('.kc-bub--me').count();
+  const p = page.locator('.kc-pick').filter({ hasNotText: '이제 됐어' });
+  if (await p.count()) { await p.first().click(); await sleep(300); const after = await page.locator('.kc-bub--me').count(); if (after - before > 1) check(false, '한 번 눌렀는데 답이 두 개 생겼다'); }
+}
+const t7 = await chatText();
+check(!/맞혀 볼 수 있을 것 같아요/.test(t7), '과거 맞히기는 하루에 한 번만(다른 대화에서 이미 물었으면 안 물음)');
 
 check(errors.length === 0, `페이지 오류 ${errors.length}개 ${errors.slice(0, 2).join(' / ')}`);
 console.log(fails ? `\n실패 ${fails}개` : '\n모두 통과');

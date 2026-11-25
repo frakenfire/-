@@ -572,7 +572,7 @@ export default function App() {
     // 어제보다 왜 올랐는지 설명하려면 어제 날의 성격이 필요하다(11-25)
     const yd = new Date(`${dateKey}T12:00:00`); yd.setDate(yd.getDate() - 1);
     const yGroup = buildDeepRead(pillars, deep.timing, concernKey, concernOption, todayKey(yd), null).todayGroup;
-    return { clash: clashYears(pillars.year.branch, pillars.day.branch, Number(dateKey.slice(0, 4))), days: pickDays(days), week, yGroup };
+    return { clash: clashYears(pillars.year.branch, pillars.day.branch, Number(dateKey.slice(0, 4))), days: pickDays(days), week, yGroup, tomorrowScore: days[1]?.score };
   }, [deep, concernKey, concernOption, pillars, dateKey, stamps]);
 
   function handleConcern(key: ConcernKey) {

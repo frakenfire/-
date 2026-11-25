@@ -1,0 +1,53 @@
+// 하루 건너뛰고 와도 지난번에 정한 일을 묻는지, '내일은 어때?' 가 있는지 본다.
+//   node scripts/test-skip.mjs
+import { chromium } from 'playwright-core';
+const b = await chromium.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe' });
+const page = await b.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+const sleep = (ms) => page.waitForTimeout(ms);
+let fails = 0;
+const check = (ok, msg) => { console.log(ok ? '  통과' : '  실패', msg); if (!ok) fails++; };
+async function open(ci, oi) {
+  await page.locator('.concern-row').nth(ci).click(); await sleep(500);
+  await page.locator('.opt-row').nth(oi).click(); await sleep(1000);
+  await page.locator('.note-grid > *').first().click({ force: true });
+  await page.locator('.kc-note__q').waitFor({ timeout: 20000 });
+}
+await page.goto('http://localhost:5173/');
+await page.evaluate(() => localStorage.clear()); await page.reload(); await sleep(1000);
+await page.getByRole('button', { name: /쪽지 열기/ }).first().click(); await sleep(500);
+await page.getByPlaceholder('한글 이름').fill('김토스'); await page.locator('[role=listbox][aria-label="태어난 해"] [role=option][aria-selected=true]').click(); await page.getByRole('button', { name: /태어난 시각을 몰라요/ }).click();
+await page.getByRole('button', { name: '여자' }).first().click();
+await page.locator('button.btn--primary').click(); await sleep(700);
+await open(2, 1);
+let sawTomorrow = false;
+for (let n = 0; n < 60; n++) {
+  await sleep(800);
+  if (await page.locator('.kk-more').count()) break;
+  const labels = await page.locator('.kc-pick').allInnerTexts();
+  if (labels.includes('내일은 어때?')) { sawTomorrow = true; await page.locator('.kc-pick', { hasText: '내일은 어때?' }).click(); continue; }
+  const p = page.locator('.kc-pick').filter({ hasNotText: '이제 됐어' });
+  if (await p.count()) await p.first().click();
+}
+check(sawTomorrow, "'내일은 어때?' 질문이 나온다");
+check(/내일 연애운은 \d+점/.test(await page.evaluate(() => document.querySelector('.kc')?.innerText ?? '')), '내일 점수를 말해 준다');
+// 이틀 앞으로(하루 건너뛰기)
+await page.evaluate(() => {
+  const back = (k) => { const d = new Date(`${k}T12:00:00`); d.setDate(d.getDate() - 2); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+  const fix = (x) => x.replace(/\d{4}-\d{2}-\d{2}/g, back);
+  for (const store of [localStorage]) {
+    const rows = Object.keys(store).map((k) => [k, store.getItem(k)]);
+    for (const [k] of rows) store.removeItem(k);
+    for (const [k, v] of rows) store.setItem(fix(k), fix(v));
+  }
+});
+await page.goto('http://localhost:5173/'); await sleep(1500);
+await page.getByRole('button', { name: /쪽지 열기|다른 고민도 보기/ }).first().click(); await sleep(800);
+if (await page.getByRole('button', { name: /정보로 볼게요/ }).count()) { await page.getByRole('button', { name: /정보로 볼게요/ }).first().click(); await sleep(800); }
+await open(2, 1);
+await page.locator('.kc-pick').first().waitFor({ timeout: 20000 });
+const t = await page.evaluate(() => document.querySelector('.kc')?.innerText ?? '');
+const line = t.split('\n').find((l) => /했죠\. 해 보니/.test(l)) ?? '(없음)';
+check(/월 \d+일에 .*했죠/.test(line), `건너뛰고 와도 지난번 정한 일을 묻는다: ${line}`);
+console.log(fails ? `실패 ${fails}개` : '모두 통과');
+await b.close();
+process.exit(fails ? 1 : 0);

@@ -89,7 +89,7 @@ type Props = {
   checked?: number[];
   onToggleCheck?: (i: number) => void;
   /** 까치 대화에 쓰는 과거 맞히기 해와 앞으로 좋은 날 */
-  talk?: { yGroup?: GodGroup; clash: { past: number[]; next: number } | null; days: { good: string[]; bad: string | null }; week: { best: { date: string; score: number } | null; next: string[] } | null } | null;
+  talk?: { yGroup?: GodGroup; tomorrowScore?: number; clash: { past: number[]; next: number } | null; days: { good: string[]; bad: string | null }; week: { best: { date: string; score: number } | null; next: string[] } | null } | null;
   /** 그제, 어제 점수. 오늘 흐름 곡선에 쓴다 */
   flow?: number[] | null;
   onBack: () => void;
@@ -226,6 +226,7 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
           days={talk.days}
           week={talk.week}
           yGroup={talk.yGroup}
+          tomorrowScore={talk.tomorrowScore}
           dateKey={todayKey()}
           yesterdayKey={yesterdayKey ?? ''}
           bird={kkachiFor(headScore, todayBand, deep.concernKey)}

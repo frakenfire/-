@@ -87,6 +87,8 @@ type Props = {
   /** 7일 출석을 채운 주에만 온다. 출석 선물 '까치의 한 주 정리' */
   /** 어제 날의 성격. '어제보다 왜 올랐어?' 이유에 쓴다 */
   yGroup?: GodGroup;
+  /** 내일 같은 고민의 점수. '내일은 어때?' 에 쓴다 */
+  tomorrowScore?: number;
   week?: { best: { date: string; score: number } | null; next: string[] } | null;
   dateKey: string;
   yesterdayKey: string;
@@ -140,9 +142,13 @@ export function KkachiChat(p: Props) {
   const ck = `${p.concernKey}/${p.read.optionKey ?? ''}`;
   const [plan, setPlan] = useState(() => loadTalk(`plan:${p.dateKey}:${ck}`));
   const [steps, setSteps] = useState<string[]>(() => { try { return JSON.parse(loadTalk(`steps:${p.dateKey}:${ck}`) ?? '[]') as string[]; } catch { return []; } });
-  const yPlan = loadTalk(`plan:${p.yesterdayKey}:${ck}`);
+  // 어제만이 아니라 7일 안에 이 고민으로 정한 일 가운데 가장 최근 것을 묻는다(하루 건너뛰고 와도 이어지게, 11-25)
+  const lastRow = readLog().filter((r) => r.c === ck && r.d < p.dateKey && r.d >= weekAgo(p.dateKey)).sort((a, b) => (a.d < b.d ? 1 : -1))[0];
+  const lastKey = lastRow?.d ?? p.yesterdayKey;
+  const lastWhen = lastKey === p.yesterdayKey ? '어제' : `${dayLabel(lastKey)}에`;
+  const yPlan = loadTalk(`plan:${lastKey}:${ck}`);
   const [ended, setEnded] = useState(() => loadTalk(`end:${p.dateKey}:${ck}`) === '1');
-  const [yHow, setYHow] = useState(() => loadTalk(`how:${p.yesterdayKey}:${ck}`));
+  const [yHow, setYHow] = useState(() => loadTalk(`how:${lastKey}:${ck}`));
   // 내 이야기: '답|날짜' 로 둔다. 오늘 전에 답한 것만 기억 목록에 꺼낸다
   // 고른 상황과 겹치거나 맞지 않는 질문은 뺀다(사장님 11-24: 선택해 놓고 또 묻지 말 것)
   const opt = p.read.optionKey ?? '';
@@ -150,10 +156,13 @@ export function KkachiChat(p: Props) {
   const [todayQ, setTodayQ] = useState(() => loadTalk(`todayQ:${p.dateKey}:${ck}`));
   const [answers, setAnswers] = useState(() => Object.fromEntries(asks.map((a) => [a.id, loadTalk(`ask:${p.concernKey}:${a.id}`)])));
   const known = asks.filter((a) => answers[a.id] && answers[a.id]!.split('|')[1] < p.dateKey);
-  const askedToday = asks.find((a) => answers[a.id]?.split('|')[1] === p.dateKey);
+  // 답한 내용은 고민 전체에서 기억하지만, '이미 답한 질문' 으로 다시 보여 주는 건 그 질문을 받은 대화에서만 한다.
+  // 다른 상황이나 고민을 열었는데 앞에서 한 답이 미리 눌린 채로 나오던 문제(11-25 사장님: 저절로 친구가 눌러지냐)
+  const askedHere = loadTalk(`askedIn:${p.dateKey}:${ck}`);
+  const askedToday = asks.find((a) => a.id === askedHere && answers[a.id]?.split('|')[1] === p.dateKey);
   const nextAsk = asks.find((a) => !answers[a.id]);
   const log = readLog().filter((r) => r.d < p.dateKey);
-  const pastAskedToday = loadTalk('pastHitDate') === p.dateKey;
+  const pastAskedToday = loadTalk('pastHitDate') === p.dateKey && (loadTalk('pastHitCk') ?? ck) === ck;
   // 과거 맞히기와 일주 이름표는 처음 만난 날만 길게 한다. 다음 날부터는 '기억하고 있어요' 한 줄
   const firstDay = !log.length && (!past || pastAskedToday);
   const month = p.read.now.rows.find((r) => r.k === '이번 달' || r.k === '이번 달 운세');
@@ -260,6 +269,8 @@ export function KkachiChat(p: Props) {
     { k: 'dont', btn: '하지 말 일은 왜 그거야?', say: <>{dontItems.map((x) => <span key={x.action} className="kc-s kc-why"><span className="kc-k">{x.action}</span>{x.why}</span>)}</> },
     ...(p.days.good.length === 2 ? [{ k: 'when', btn: whenOpt?.[1] ?? WHEN_Q[p.concernKey], say: <><span className="kc-s">앞으로 한 달 사이에는 {dayLabel(p.days.good[0])}과 {dayLabel(p.days.good[1])}이 {whenOpt?.[0] ?? DAY_TITLE[p.concernKey]}이에요.</span>{p.days.bad ? <span className="kc-s">{dayLabel(p.days.bad)}은 피하는 게 좋아요.</span> : null}</> }] : []),
     ...(month ? [{ k: 'month', btn: `이번 달 ${luckName}은?`, say: <Lines text={month.v} /> }] : []),
+    // 앞날이 궁금할 때: 내일 점수와 내일 쪽지 예고(11-25 사장님: 앞으로가 더 궁금하면)
+    ...(p.tomorrowScore ? [{ k: 'tomorrow', btn: '내일은 어때?', say: <Lines text={`내일 ${luckName}은 ${p.tomorrowScore}점으로 ${p.tomorrowScore > p.score + 4 ? `오늘보다 ${p.tomorrowScore - p.score}점 높아요. 오늘 미뤄 둔 일이 있다면 내일 해 보기 좋아요.` : p.tomorrowScore < p.score - 4 ? `오늘보다 ${p.score - p.tomorrowScore}점 낮아요. 꼭 해야 할 일이 있다면 내일보다 오늘 해 두는 게 좋아요.` : '오늘과 비슷해요. 오늘 하던 걸 내일도 차분히 이어 가면 돼요.'} 내일 쪽지에서 더 자세히 알려 드릴게요.`} /> }] : []),
   ];
   const DONE = '이제 됐어';
 
@@ -293,13 +304,13 @@ export function KkachiChat(p: Props) {
   // 어느 질문에서든 '오늘은 그만할래' 로 끝낼 수 있다.
   // 쪽지 내용을 먼저 다 보여 주고, 묻는 건 그다음에 한다(사장님 11-24: 쪽지를 뽑았는데 질문부터 나오면 말이 안 된다)
   if (yPlan) {
-    bot(<>어제 {didOf(yPlan)} 했죠. 해 보니 어땠어요?</>, KKACHI.base);
+    bot(<>{lastWhen} {didOf(yPlan)} 했죠. 해 보니 어땠어요?</>, KKACHI.base);
     if (yHow) {
       me(yHow);
       bot(yHow === '잘 됐어'
         ? (p.band === 'hard' ? `잘하셨어요. 다만 오늘은 ${luckName}이 ${p.score}점으로 조금 약한 날이라, 어제보다 조금 가볍게 이어 가 보세요.` : `잘하셨어요. 오늘도 ${luckName}이 ${p.score}점이라 어제 하던 걸 그대로 이어 가 보세요.`)
         : (p.band === 'good' ? `괜찮아요. 오늘은 ${luckName}이 ${p.score}점으로 어제보다 나은 날이라, 같은 일을 한 번 더 해 보기 좋아요.` : `하루 만에 결과가 나오는 일은 아니에요. 오늘은 위에 적은 주의할 것부터 피해 가면서 천천히 다시 해 보세요.`));
-    } else ask(['잘 됐어', '별로였어'], (v) => { saveTalk(`how:${p.yesterdayKey}:${ck}`, v); writeLog(readLog().map((r) => (r.d === p.yesterdayKey && (r.c ?? ck) === ck ? { ...r, how: v } : r))); setYHow(v); });
+    } else ask(['잘 됐어', '별로였어'], (v) => { saveTalk(`how:${lastKey}:${ck}`, v); writeLog(readLog().map((r) => (r.d === lastKey && (r.c ?? ck) === ck ? { ...r, how: v } : r))); setYHow(v); });
   }
 
   const yearTalk = thisYear && nextYear
@@ -307,8 +318,9 @@ export function KkachiChat(p: Props) {
     : '';
   // 어제 끝에서 '내년 이야기는 내일' 이라고 한 날만 꺼낸다. 어제가 그런 날이었는지는 그제 기록이 없었는지로 안다
   const dayBefore = (() => { const d = new Date(`${p.yesterdayKey}T12:00:00`); d.setDate(d.getDate() - 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; })();
-  const promised = !readLog().some((r) => r.d === dayBefore && (r.c ?? ck) === ck);
-  if (yPlan && yHow && yearTalk && promised) bot(<><span className="kc-s">어제 미뤄 둔 내년 이야기도 해 드릴게요.</span><Lines text={yearTalk} /></>, KKACHI.base);
+  // 내년 이야기는 이 고민으로 처음 온 날 끝에 '내일' 로 미뤘다. 그 날이 지난번이었으면 지금 꺼낸다
+  const promised = !readLog().some((r) => r.c === ck && r.d < lastKey) && dayBefore.length > 0;
+  if (yPlan && yHow && yearTalk && promised) bot(<><span className="kc-s">지난번에 미뤄 둔 내년 이야기도 해 드릴게요.</span><Lines text={yearTalk} /></>, KKACHI.base);
 
 
   // 3) 쪽지에서 궁금한 것: 두 개까지. 그 뒤엔 까치가 다음으로 넘어간다(대화가 끝없이 이어지지 않게)
@@ -317,7 +329,10 @@ export function KkachiChat(p: Props) {
   for (const t of asked) { me(t.btn); bot(t.say); }
   if (steps.includes('done')) me(DONE);
   const left = turns.filter((x) => !steps.includes(x.k));
-  if (asked.length < 2 && left.length && !steps.includes('done')) ask([...left.slice(0, 3).map((x) => x.btn), ...(asked.length ? [DONE] : [])], (v) => {
+  // 보여 줄 질문 세 개: 앞의 두 개 + '내일은 어때?' 는 늘 하나 남겨 둔다(앞날이 궁금한 사람이 묻게)
+  const fut = left.find((x) => x.k === 'tomorrow');
+  const offer = [...left.filter((x) => x.k !== 'tomorrow').slice(0, fut ? 2 : 3), ...(fut ? [fut] : [])];
+  if (asked.length < 3 && left.length && !steps.includes('done')) ask([...offer.map((x) => x.btn), ...(asked.length ? [DONE] : [])], (v) => {
     const nx = [...steps, v === DONE ? 'done' : turns.find((x) => x.btn === v)!.k];
     saveTalk(`steps:${p.dateKey}:${ck}`, JSON.stringify(nx));
     setSteps(nx);
@@ -348,7 +363,7 @@ export function KkachiChat(p: Props) {
       bot(<Lines text={past === '맞아'
         ? `역시 그렇군요. 그 두 해에는 내 사주와 정면으로 부딪히는 글자가 들어와서 이사나 이직 같은 큰 변화가 생기기 쉬워요. 이런 해가 다시 돌아오는 건 ${p.clash.next}년이에요.`
         : `그렇다면 그해에는 겉으로 드러난 변화보다 마음속 결심이 크게 바뀌었을 수 있어요. 같은 글자가 다시 들어오는 해는 ${p.clash.next}년이에요.`} />);
-    } else ask(['맞아', '아니'], (v) => { saveTalk('pastHit', v); saveTalk('pastHitDate', p.dateKey); setPast(v); });
+    } else ask(['맞아', '아니'], (v) => { saveTalk('pastHit', v); saveTalk('pastHitDate', p.dateKey); saveTalk('pastHitCk', ck); setPast(v); });
   }
 
   // 하루에 하나씩 나에 대해 묻는다. 과거 맞히기를 한 날은 건너뛴다(질문이 몰리면 귀찮다)
@@ -366,6 +381,7 @@ export function KkachiChat(p: Props) {
       ask(today.options, (v) => {
         const val = `${v}|${p.dateKey}`;
         saveTalk(`ask:${p.concernKey}:${today.id}`, val);
+        saveTalk(`askedIn:${p.dateKey}:${ck}`, today.id);
         setAnswers((m) => ({ ...m, [today.id]: val }));
       });
     }
