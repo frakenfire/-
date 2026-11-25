@@ -34,3 +34,20 @@ test('오늘의 답 다른 벌이 상황과 밴드마다 네 개씩 있고 이�
     }
   }
 });
+
+// 11-25 사장님: 쪽지가 질문에 바로 답하고, 점수가 낮은 날 '오늘 할 일' 은 결론과 같은 쪽이어야 한다.
+// 앱은 hard 답의 마지막 행동 문장('~보세요/두세요/좋아요/괜찮아요')을 오늘 할 일로 꺼내 쓴다.
+import { ANSWER_ALT } from './todayAnswerAlt.ts';
+test('점수가 낮은 날 답은 모두 마지막에 오늘 할 행동이 있다', () => {
+  const missing: string[] = [];
+  for (const c of CONCERNS) {
+    for (const o of c.options) {
+      const all = [TODAY_ANSWER[c.key][o.key].hard, ...(ANSWER_ALT[c.key]?.[o.key]?.hard ?? [])];
+      for (const a of all) {
+        const last = a.line.split(/(?<=[.!?])\s+/).pop() ?? '';
+        if (!/(보세요|두세요|좋아요|괜찮아요)\.$/.test(last)) missing.push(`${c.key}/${o.key}: ${a.label}`);
+      }
+    }
+  }
+  assert.deepEqual(missing, []);
+});

@@ -3,6 +3,8 @@
 import { chromium } from 'playwright-core';
 import { writeFileSync } from 'node:fs';
 const out = process.argv[2] || 'audit.txt';
+// 다른 사람으로도 보려면 태어난 해를 준다(예: 1988). 날의 성격과 점수 구간이 달라진다
+const year = process.argv[3];
 const b = await chromium.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe' });
 const page = await b.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 const sleep = (ms) => page.waitForTimeout(ms);
@@ -12,7 +14,7 @@ for (let ci = 0; ci < 6; ci++) {
     await page.goto('http://localhost:5173/');
     await page.evaluate(() => localStorage.clear()); await page.reload(); await sleep(1000);
     await page.getByRole('button', { name: /쪽지 열기|운세 보기/ }).first().click(); await sleep(500);
-    await page.getByPlaceholder('한글 이름').fill('김토스'); await page.locator('[role=listbox][aria-label="태어난 해"] [role=option][aria-selected=true]').click(); await page.getByRole('button', { name: /태어난 시각을 몰라요/ }).click();
+    await page.getByPlaceholder('한글 이름').fill('김토스'); await (year ? page.locator('[role=listbox][aria-label="태어난 해"] [role=option]', { hasText: year }).first() : page.locator('[role=listbox][aria-label="태어난 해"] [role=option][aria-selected=true]')).click({ force: true }); await page.getByRole('button', { name: /태어난 시각을 몰라요/ }).click();
     await page.getByRole('button', { name: '여자' }).first().click();
     await page.locator('button.btn--primary').click(); await sleep(700);
     const c = page.locator('.concern-row').nth(ci);

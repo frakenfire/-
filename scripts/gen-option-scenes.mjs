@@ -1,6 +1,6 @@
 // 고민 단위로만 써 둔 '오늘 생길 일' 과 '왜 올랐어' 문장이 안 맞는 상황(혼자인데 '그 사람', 쉬는 중인데 '회의')만 따로 뽑는다(11-25 점검).
 //   node --env-file=.env.gemini scripts/gen-option-scenes.mjs
-import { writeFileSync } from 'node:fs';
+import { writeFileSync, readFileSync, existsSync } from 'node:fs';
 
 const MODEL = process.env.GEN_MODEL || 'gemini-3.5-flash';
 const key = process.env.GEMINI_API_KEY?.trim();
@@ -13,7 +13,11 @@ const TARGETS = {
   'work/rest': '일, 지금 회사를 쉬면서 다시 취업을 준비하는 사람(출근하지 않는다)',
   'work/start': '일, 첫 직장을 구하는 사람(아직 회사에 다닌 적이 없다)',
   'work/own': '일, 회사를 나와 내 일(창업, 프리랜서)을 해 보려는 사람',
+  'people/work': '사람 관계, 회사에서 같이 일하는 사람과의 관계가 고민인 사람(가족이나 오랜 친구 이야기는 아니다)',
+  'people/new': '사람 관계, 최근에 새로 알게 된 사람과 어떻게 가까워질지 고민인 사람(아직 가까운 사이가 아니다)',
 };
+// 인자로 키를 주면 그것만 다시 뽑고 나머지는 지금 파일 것을 둔다
+const only = process.argv.slice(2);
 const GROUP = {
   self: '내 생각과 고집이 강해지는 날',
   output: '하고 싶은 말과 표현이 많아지는 날',
@@ -41,7 +45,7 @@ ${Object.entries(GROUP).map(([k, v]) => `- ${k}: ${v}`).join('\n')}
 - act: 오늘 할 행동 한 문장, '~해 보세요'로 끝. 누구에게 무엇을 하는지 분명히.
 - up: 그 성격의 날이라 이 사용자의 운이 오른 이유 두 개(각 1~2문장, 서로 다르게 시작).
 - down: 그 성격의 날이라 운이 떨어진 이유 두 개.
-규칙: 이 사용자의 상황에 안 맞는 말 금지(혼자인 사람에게 그 사람, 데이트, 상대방. 출근 안 하는 사람에게 회의, 상사, 동료, 회사 업무). 숫자, 따옴표 대사, 사주 용어, '기운', '흐름', '기회', 합쇼체 금지. 미래 단정 대신 '~하기 쉬워요', '~할 수 있어요'는 한 칸에 한 번만.`;
+규칙: 이 사용자의 상황에 안 맞는 말 금지(혼자인 사람에게 그 사람, 데이트, 상대방. 출근 안 하는 사람에게 회의, 상사, 동료, 회사 업무. 새로 알게 된 사람에게 가까운 사람, 오랜 친구, 가족). 문장은 모두 '~요'로 끝나는 해요체(합쇼체 '~니다' 절대 금지). 숫자, 따옴표 대사, 사주 용어, '기운', '흐름', '기회', 합쇼체 금지. 미래 단정 대신 '~하기 쉬워요', '~할 수 있어요'는 한 칸에 한 번만.`;
 
 async function ask(who) {
   for (let tryNo = 1; tryNo <= 5; tryNo++) {
@@ -58,8 +62,9 @@ async function ask(who) {
   return null;
 }
 
-const out = {};
+const out = existsSync(OUT) ? JSON.parse(readFileSync(OUT, 'utf8').split('OptionScene>> = ')[1].replace(/;\s*$/, '')) : {};
 for (const [k, who] of Object.entries(TARGETS)) {
+  if (only.length && !only.includes(k)) continue;
   const raw = await ask(who);
   if (!raw) { console.log(k, '실패'); continue; }
   out[k] = {};

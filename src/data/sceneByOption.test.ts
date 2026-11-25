@@ -8,6 +8,7 @@ const NOT_FOR: Record<string, RegExp> = {
   'love/alone': /그 사람|상대|연인|데이트/,
   'work/rest': /회의|상사|팀장|동료|출근|회사 업무/,
   'work/start': /회의|상사|팀장|동료|출근|이직/,
+  'people/new': /가까운 사람|오랜 친구|가족/,
 };
 
 test('상황별 문장에 그 상황에 없는 사람이나 자리가 안 나온다', () => {

@@ -248,7 +248,7 @@ export function KkachiChat(p: Props) {
       say: <Lines text={changeWhy(p.delta > 0 ? 'up' : 'down')} />,
     }] : [{
       k: 'delta', btn: `${p.score}점이면 괜찮은 거야?`,
-      say: <><span className="kc-s">오늘 {luckName}은 {p.score}점으로 {bandWord}.</span><span className="kc-s">{BAND_WHY[p.band]}</span></>,
+      say: <><span className="kc-s">오늘 {luckName}은 {p.score}점으로 {bandWord}.</span><span className="kc-s">{restDay ? '이런 날은 무리하지 않고 쉬어 가는 게 좋아요.' : BAND_WHY[p.band]}</span></>,
     }]),
     // 쪽지에 적은 할 일·하지 말 일의 이유를 묻는다
     { k: 'do', btn: '할 일은 왜 그거야?', say: restDay
