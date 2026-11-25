@@ -3803,6 +3803,9 @@ strong {
 .kc-s .kc-k {
   display: block;
 }
+.kc-s.kc-why + .kc-s.kc-why {
+  margin-top: 12px;
+}
 /* 쪽지 한 장(11-24 사장님: 쪽지를 열면 쪽지부터, 대화는 그다음) */
 .kc-note {
   margin: var(--space-2) 0 var(--space-4);

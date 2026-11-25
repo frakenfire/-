@@ -179,18 +179,21 @@ export function KkachiChat(p: Props) {
   // 쪽지 세 덩이(사장님 11-24 선택: 오늘 생길 일 → 왜 → 오늘 할 일)
   const scene = CONCERN_TODAY[p.concernKey][p.read.todayGroup];
   const pillar0 = p.read.chart.dayPillar;
-  const doList = [dec.do.action, ...(dec.more?.dos ?? []).map((x) => x.action)].slice(0, 3);
-  const dontList = [dec.dont.action, ...(dec.more?.donts ?? []).map((x) => x.action)].slice(0, 3);
+  const doItems = [dec.do, ...(dec.more?.dos ?? [])].slice(0, 3);
+  const dontItems = [dec.dont, ...(dec.more?.donts ?? [])].slice(0, 3);
+  const doList = doItems.map((x) => x.action);
+  const dontList = dontItems.map((x) => x.action);
   const why = `${pillar0 ? `${pillar0.name}인 ${p.name ? `${p.name}님` : '나'}에게 ` : ''}오늘은 ${GROUP_DAY[p.read.todayGroup]} 날이에요. ${WHY_TAIL[p.band](luckName)}`;
 
   // 어제보다 왜 오르고 떨어졌는지: 어제와 오늘 날의 성격을 대고, 그 성격이 이 고민에서 만드는 장면을 말한다.
   // 장면 문장은 제미나이가 미리 여러 벌 뽑아 둔 것(whyChange.ts)을 날짜로 돌려 같은 말이 잘 안 겹친다(사장님 11-25)
   // 같은 성격의 날이 이어졌는데 점수가 바뀐 건, 오늘 들어온 글자가 내 사주 글자와 맞거나 부딪혀서다. 그 자리를 이름으로 댄다
   const sameWhy = (dir: 'up' | 'down') => {
-    const row = p.read.todayMeet.rows.find((r: { k: string; rel: string }) => (dir === 'up') === /잘 맞는|힘이 모이는/.test(r.rel)) ?? p.read.todayMeet.rows[0];
+    // 오른 날엔 잘 맞는 자리, 떨어진 날엔 부딪히는 자리만 댄다. 방향이 맞는 자리가 없으면 자리 얘기는 하지 않는다(11-25: '어긋나서 올랐어요' 사고)
+    const row = p.read.todayMeet.rows.find((r: { k: string; rel: string }) => (dir === 'up') === /잘 맞는|힘이 모이는/.test(r.rel));
     if (!row) return '';
     const spot = row.k.replace(/[과와] 오늘$/, '');
-    return `다만 오늘은 내 사주의 ${spot} 글자와 ${row.rel.split(', ')[0]}이라 점수가 ${dir === 'up' ? '올랐어요' : '내려갔어요'}. ${row.v}`;
+    return `다만 오늘은 내 사주의 ${spot} 글자와 ${row.rel.split(', ')[0]}이라 점수가 ${dir === 'up' ? '올랐어요' : '내려갔어요'}.`;
   };
   const changeWhy = (dir: 'up' | 'down') => {
     const g = p.read.todayGroup;
@@ -198,10 +201,14 @@ export function KkachiChat(p: Props) {
     const pool = WHY_CHANGE[p.concernKey]?.[same ? 'same' : g]?.[dir] ?? [];
     const line = pool.length ? pool[Number(p.dateKey.replace(/-/g, '')) % pool.length] : BAND_WHY[p.band];
     const head = !p.yGroup ? `오늘은 ${GROUP_DAY[g]} 날이에요.`
-      : same ? `어제도 오늘도 ${GROUP_DAY[g]} 날이에요. ${sameWhy(dir)}`
+      : same ? `어제도 오늘도 ${GROUP_DAY[g]} 날이에요.`
       : `어제는 ${GROUP_DAY[p.yGroup]} 날이었는데, 오늘은 ${GROUP_DAY[g]} 날로 바뀌었어요.`;
     // 같은 날이 이어진 경우엔 맞고 부딪히는 자리 설명이 더 구체적이라 그걸로 끝낸다
-    return same && p.read.todayMeet.rows.length ? head : `${head} ${line}`;
+    // 같은 성격이 이어진 날: 맞거나 부딪히는 자리를 대고, 장면은 이 고민에 맞는 문장으로(일반 문장 '답장은~' 이 돈 고민에 붙던 문제)
+    const spot = same ? sameWhy(dir) : '';
+    const scenePool = WHY_CHANGE[p.concernKey]?.[g]?.[dir] ?? [];
+    const sceneLine = scenePool.length ? scenePool[Number(p.dateKey.replace(/-/g, '')) % scenePool.length] : line;
+    return spot ? `${head} ${spot} ${sceneLine}` : `${head} ${line}`;
   };
 
   // 쪽지 아래 '이어서 물어보기 좋은 질문'. 사주핑처럼 답 내용에 붙은 구체적인 질문을 띄우고,
@@ -215,8 +222,8 @@ export function KkachiChat(p: Props) {
       say: <><span className="kc-s">오늘 {luckName}은 {p.score}점으로 {bandWord}.</span><span className="kc-s">{BAND_WHY[p.band]}</span></>,
     }]),
     // 쪽지에 적은 할 일·하지 말 일의 이유를 묻는다
-    { k: 'do', btn: '그걸 왜 해야 해?', say: <><span className="kc-s"><span className="kc-k">{dec.do.action}</span></span>{dec.do.why ? <Lines text={dec.do.why} /> : null}<Lines text={scene.act} /></> },
-    { k: 'dont', btn: '그건 왜 하면 안 돼?', say: <><span className="kc-s"><span className="kc-k">{dec.dont.action}</span></span>{dec.dont.why ? <Lines text={dec.dont.why} /> : null}</> },
+    { k: 'do', btn: '할 일은 왜 그거야?', say: <>{doItems.map((x) => <span key={x.action} className="kc-s kc-why"><span className="kc-k">{x.action}</span>{x.why}</span>)}</> },
+    { k: 'dont', btn: '하지 말 일은 왜 그거야?', say: <>{dontItems.map((x) => <span key={x.action} className="kc-s kc-why"><span className="kc-k">{x.action}</span>{x.why}</span>)}</> },
     ...(p.days.good.length === 2 ? [{ k: 'when', btn: WHEN_Q[p.concernKey], say: <><span className="kc-s">이번 달에는 {dayLabel(p.days.good[0])}과 {dayLabel(p.days.good[1])}이 {DAY_TITLE[p.concernKey]}이에요.</span>{p.days.bad ? <span className="kc-s">{dayLabel(p.days.bad)}은 피하는 게 좋아요.</span> : null}</> }] : []),
     ...(month ? [{ k: 'month', btn: `이번 달 ${luckName}은?`, say: <Lines text={month.v} /> }] : []),
   ];
