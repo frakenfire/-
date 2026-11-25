@@ -169,13 +169,14 @@ export function KkachiChat(p: Props) {
   const bot = (node: ReactNode, face: string = KKACHI.base) => { if (!stopped) items.push(<Bot face={face}>{node}</Bot>); };
   const note = (node: ReactNode) => { if (!stopped) items.push(<Note>{node}</Note>); };
   const me = (t: string) => { if (!stopped) items.push(<Me text={t} />); };
+  const acted = useRef(false);
   // 그만하기를 누른 날은 다음 질문 자리에서 대화를 끊고 인사로 끝낸다
   let cut = false;
   const stop = () => { saveTalk(`end:${p.dateKey}`, '1'); setEnded(true); };
   const ask = (options: string[], onPick: (v: string) => void) => {
     if (stopped) return;
     if (ended) { stopped = true; cut = true; return; }
-    items.push(<Pick options={options} onPick={onPick} onStop={stop} />);
+    items.push(<Pick options={options} onPick={(v) => { acted.current = true; onPick(v); }} onStop={() => { acted.current = true; stop(); }} />);
     stopped = true;
   };
 
@@ -430,9 +431,12 @@ export function KkachiChat(p: Props) {
   const doneAtMount = useRef(!stopped || cut);
   const [shown, setShown] = useState(() => (doneAtMount.current ? items.length : 1));
   const total = items.length;
+  // 다음 말풍선은 앞 말풍선 길이만큼 기다렸다가 올린다(읽을 틈 없이 '막 나온다' 는 지적, 11-25). 쪽지 다음은 가장 오래 기다린다
+  const boxRef = useRef<HTMLElement>(null);
   useEffect(() => {
     if (shown >= total) return;
-    const t = window.setTimeout(() => setShown((n) => n + 1), 700);
+    const last = boxRef.current?.querySelectorAll(':scope > div')[shown - 1]?.textContent?.length ?? 0;
+    const t = window.setTimeout(() => setShown((n) => n + 1), Math.min(2600, Math.max(900, 500 + last * 22)));
     return () => window.clearTimeout(t);
   }, [shown, total]);
   const finished = (!stopped || cut) && shown >= total;
@@ -441,11 +445,12 @@ export function KkachiChat(p: Props) {
   // 새 말풍선이 생기면 그 자리로 내려 준다
   const endRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (!doneAtMount.current && shown > 1) endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+    // 사용자가 버튼을 누른 뒤에만 따라 내려간다. 처음엔 쪽지를 끝까지 읽게 둔다
+    if (!doneAtMount.current && acted.current && shown > 1) endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
   }, [shown]);
 
   return (
-    <section className="kc" aria-label="까치가 전하는 오늘의 쪽지" aria-live="polite">
+    <section ref={boxRef} className="kc" aria-label="까치가 전하는 오늘의 쪽지" aria-live="polite">
       {items.slice(0, shown).map((node, k) => <div key={k}>{node}</div>)}
       {shown < total ? (
         <div className="kc-row">
