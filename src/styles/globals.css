@@ -3729,6 +3729,22 @@ strong {
   font-size: 15px;
   font-weight: 700;
 }
+.kc-stop {
+  flex-basis: 100%;
+  min-height: 36px;
+  margin-top: 2px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 19.5px;
+  font-weight: 500;
+  color: var(--gray-500);
+  text-align: right;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 .kc-typing {
   display: flex;
   gap: 4px;

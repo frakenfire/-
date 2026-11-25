@@ -14,6 +14,7 @@ import { KKACHI_TODAY_G } from '../data/kkachiTodayGemini.ts';
 import { KKACHI_CLOSE } from '../data/kkachiClose.ts';
 import { CONCERN_TODAY } from '../data/scoreWhyCopy.ts';
 import { WHY_CHANGE } from '../data/whyChange.ts';
+import { SCENE_BY_OPTION } from '../data/sceneByOption.ts';
 import type { GodGroup } from '../lib/tenGods.ts';
 import { splitSentences } from '../lib/sentences.ts';
 
@@ -36,7 +37,19 @@ const GROUP_DAY: Record<GodGroup, string> = {
 const WHY_TAIL: Record<'good' | 'ok' | 'hard', (luck: string) => string> = {
   good: (l) => `${l}도 좋은 편이라 마음먹은 일을 행동으로 옮겨 보기 좋아요.`,
   ok: (l) => `다만 ${l}은 무난한 편이라 서두르기보다 한 걸음씩 가는 게 좋아요.`,
-  hard: (l) => `다만 ${l}이 약한 편이라 오늘은 한 발 물러서서 지켜보는 게 좋아요.`,
+  hard: (l) => `다만 ${l}이 약한 편이라 아래 할 일도 한 번에 몰아서 하기보다 하나씩 가볍게 해 보는 게 좋아요.`,
+};
+// 상황마다 '좋은 날' 이 가리키는 일이 다르다(첫 직장을 찾는 사람에게 '이직 준비', 혼자인 사람에게 '마음을 전하기' 는 안 맞는다)
+const WHEN_OPT: Record<string, [string, string]> = {
+  'work/rest': ['지원서를 내기 좋은 날', '지원서는 언제 내면 좋아?'],
+  'work/start': ['지원서를 내기 좋은 날', '지원서는 언제 내면 좋아?'],
+  'work/own': ['내 일을 시작하기 좋은 날', '내 일은 언제 시작하면 좋아?'],
+  'love/alone': ['새로운 사람을 만나기 좋은 날', '새로운 사람은 언제 만나면 좋아?'],
+  'love/past': ['연락하기 좋은 날', '연락은 언제 하면 좋아?'],
+  'health/ache': ['몸을 챙기기 좋은 날', '몸은 언제 챙기면 좋아?'],
+  'health/sleep': ['생활 습관을 바꾸기 좋은 날', '습관은 언제 바꾸면 좋아?'],
+  'mind/burnt': ['다시 시작하기 좋은 날', '언제 다시 시작하면 좋아?'],
+  'mind/lonely': ['사람을 만나기 좋은 날', '사람은 언제 만나면 좋아?'],
 };
 const WHEN_Q: Record<ConcernKey, string> = {
   love: '마음을 전하기 좋은 날은 언제야?',
@@ -109,12 +122,14 @@ function Me({ text }: { text: string }) {
   );
 }
 
-function Pick({ options, onPick }: { options: string[]; onPick: (v: string) => void }) {
+// 고를 버튼과, 언제든 대화를 끝낼 수 있는 '오늘은 그만할래'(사장님 11-25: 그만하고 싶을 때 중단할 수 있어야)
+function Pick({ options, onPick, onStop }: { options: string[]; onPick: (v: string) => void; onStop: () => void }) {
   return (
     <div className="kc-picks">
       {options.map((o) => (
         <button key={o} type="button" className="kc-pick" onClick={() => onPick(o)}>{o}</button>
       ))}
+      <button type="button" className="kc-stop" onClick={onStop}>오늘은 그만할래</button>
     </div>
   );
 }
@@ -124,6 +139,7 @@ export function KkachiChat(p: Props) {
   const [plan, setPlan] = useState(() => loadTalk(`plan:${p.dateKey}`));
   const [steps, setSteps] = useState<string[]>(() => { try { return JSON.parse(loadTalk(`steps:${p.dateKey}`) ?? '[]') as string[]; } catch { return []; } });
   const yPlan = loadTalk(`plan:${p.yesterdayKey}`);
+  const [ended, setEnded] = useState(() => loadTalk(`end:${p.dateKey}`) === '1');
   const [yHow, setYHow] = useState(() => loadTalk(`how:${p.yesterdayKey}`));
   // 내 이야기: '답|날짜' 로 둔다. 오늘 전에 답한 것만 기억 목록에 꺼낸다
   // 고른 상황과 겹치거나 맞지 않는 질문은 뺀다(사장님 11-24: 선택해 놓고 또 묻지 말 것)
@@ -153,9 +169,13 @@ export function KkachiChat(p: Props) {
   const bot = (node: ReactNode, face: string = KKACHI.base) => { if (!stopped) items.push(<Bot face={face}>{node}</Bot>); };
   const note = (node: ReactNode) => { if (!stopped) items.push(<Note>{node}</Note>); };
   const me = (t: string) => { if (!stopped) items.push(<Me text={t} />); };
+  // 그만하기를 누른 날은 다음 질문 자리에서 대화를 끊고 인사로 끝낸다
+  let cut = false;
+  const stop = () => { saveTalk(`end:${p.dateKey}`, '1'); setEnded(true); };
   const ask = (options: string[], onPick: (v: string) => void) => {
     if (stopped) return;
-    items.push(<Pick options={options} onPick={onPick} />);
+    if (ended) { stopped = true; cut = true; return; }
+    items.push(<Pick options={options} onPick={onPick} onStop={stop} />);
     stopped = true;
   };
 
@@ -174,16 +194,23 @@ export function KkachiChat(p: Props) {
   const BAND_WHY = {
     good: '이런 날은 마음먹은 일을 행동으로 옮겨도 결과가 잘 따라오는 편이에요.',
     ok: '이런 날은 크게 움직이기보다 지금 하던 걸 차분히 이어 가는 게 안전해요.',
-    hard: '이런 날은 새로 시작하기보다 한 걸음 물러서서 지켜보는 게 좋아요.',
+    hard: '이런 날은 크게 벌이기보다 할 일을 하나씩 가볍게 해 보는 게 좋아요.',
   } as const;
   // 쪽지 세 덩이(사장님 11-24 선택: 오늘 생길 일 → 왜 → 오늘 할 일)
-  const scene = CONCERN_TODAY[p.concernKey][p.read.todayGroup];
+  // 상황에 따로 쓴 문장이 있으면 그걸 먼저(혼자인 사람에게 '그 사람', 쉬는 사람에게 '회의' 가 나가던 문제, 11-25 점검)
+  const optScene = SCENE_BY_OPTION[`${p.concernKey}/${opt}`]?.[p.read.todayGroup];
+  const base0 = CONCERN_TODAY[p.concernKey][p.read.todayGroup];
+  const scene = { head: optScene?.head ?? base0.head, scene: optScene?.scene ?? base0.scene, act: optScene?.act ?? base0.act };
   const pillar0 = p.read.chart.dayPillar;
-  const doItems = [dec.do, ...(dec.more?.dos ?? [])].slice(0, 3);
+  const ansSents = splitSentences(pick.line);
+  const ansActs = ansSents.slice(1).filter((t) => /(보세요|두세요|좋아요|괜찮아요)\.?$/.test(t));
+  const ansWhy = ansSents.slice(1).filter((t) => !ansActs.includes(t));
+  const restDay = p.band === 'hard' && ansActs.length > 0;
+  const doItems = restDay ? ansActs.map((t) => ({ action: t, why: '' })) : [dec.do, ...(dec.more?.dos ?? [])].slice(0, 3);
   const dontItems = [dec.dont, ...(dec.more?.donts ?? [])].slice(0, 3);
   const doList = doItems.map((x) => x.action);
   const dontList = dontItems.map((x) => x.action);
-  const why = `${pillar0 ? `${pillar0.name}인 ${p.name ? `${p.name}님` : '나'}에게 ` : ''}오늘은 ${GROUP_DAY[p.read.todayGroup]} 날이에요. ${WHY_TAIL[p.band](luckName)}`;
+  const why = `${pillar0 ? `${pillar0.name}인 ${p.name ? `${p.name}님` : '나'}에게 ` : ''}오늘은 ${GROUP_DAY[p.read.todayGroup]} 날이에요. ${restDay ? `다만 ${luckName}이 약한 편이라 오늘은 무리하지 않는 게 좋아요.` : WHY_TAIL[p.band](luckName)}`;
 
   // 어제보다 왜 오르고 떨어졌는지: 어제와 오늘 날의 성격을 대고, 그 성격이 이 고민에서 만드는 장면을 말한다.
   // 장면 문장은 제미나이가 미리 여러 벌 뽑아 둔 것(whyChange.ts)을 날짜로 돌려 같은 말이 잘 안 겹친다(사장님 11-25)
@@ -198,7 +225,8 @@ export function KkachiChat(p: Props) {
   const changeWhy = (dir: 'up' | 'down') => {
     const g = p.read.todayGroup;
     const same = p.yGroup === g;
-    const pool = WHY_CHANGE[p.concernKey]?.[same ? 'same' : g]?.[dir] ?? [];
+    const optPool = SCENE_BY_OPTION[`${p.concernKey}/${opt}`]?.[g]?.[dir] ?? [];
+    const pool = !same && optPool.length ? optPool : WHY_CHANGE[p.concernKey]?.[same ? 'same' : g]?.[dir] ?? [];
     const line = pool.length ? pool[Number(p.dateKey.replace(/-/g, '')) % pool.length] : BAND_WHY[p.band];
     const head = !p.yGroup ? `오늘은 ${GROUP_DAY[g]} 날이에요.`
       : same ? `어제도 오늘도 ${GROUP_DAY[g]} 날이에요.`
@@ -206,13 +234,14 @@ export function KkachiChat(p: Props) {
     // 같은 날이 이어진 경우엔 맞고 부딪히는 자리 설명이 더 구체적이라 그걸로 끝낸다
     // 같은 성격이 이어진 날: 맞거나 부딪히는 자리를 대고, 장면은 이 고민에 맞는 문장으로(일반 문장 '답장은~' 이 돈 고민에 붙던 문제)
     const spot = same ? sameWhy(dir) : '';
-    const scenePool = WHY_CHANGE[p.concernKey]?.[g]?.[dir] ?? [];
+    const scenePool = optPool.length ? optPool : WHY_CHANGE[p.concernKey]?.[g]?.[dir] ?? [];
     const sceneLine = scenePool.length ? scenePool[Number(p.dateKey.replace(/-/g, '')) % scenePool.length] : line;
     return spot ? `${head} ${spot} ${sceneLine}` : `${head} ${line}`;
   };
 
   // 쪽지 아래 '이어서 물어보기 좋은 질문'. 사주핑처럼 답 내용에 붙은 구체적인 질문을 띄우고,
   // 사용자가 '이제 됐어' 를 누르거나 다 물으면 다음으로 넘어간다(사장님 11-24: '왜 그래/다른 건' 이 뭐냐).
+  const whenOpt = WHEN_OPT[`${p.concernKey}/${opt}`];
   const turns: { k: string; btn: string; say: ReactNode }[] = [
     ...(p.delta && Math.abs(p.delta) >= 5 ? [{
       k: 'delta', btn: `어제보다 왜 ${p.delta > 0 ? '올랐어' : '떨어졌어'}?`,
@@ -222,9 +251,11 @@ export function KkachiChat(p: Props) {
       say: <><span className="kc-s">오늘 {luckName}은 {p.score}점으로 {bandWord}.</span><span className="kc-s">{BAND_WHY[p.band]}</span></>,
     }]),
     // 쪽지에 적은 할 일·하지 말 일의 이유를 묻는다
-    { k: 'do', btn: '할 일은 왜 그거야?', say: <>{doItems.map((x) => <span key={x.action} className="kc-s kc-why"><span className="kc-k">{x.action}</span>{x.why}</span>)}</> },
+    { k: 'do', btn: '할 일은 왜 그거야?', say: restDay
+      ? <><span className="kc-s">오늘 {luckName}이 {p.score}점으로 {bandWord}.</span><Lines text={[...ansWhy, '이런 날은 무리하지 않고 쉬어 가는 게 좋아요.'].join(' ')} /></>
+      : <>{doItems.map((x) => <span key={x.action} className="kc-s kc-why"><span className="kc-k">{x.action}</span>{x.why}</span>)}</> },
     { k: 'dont', btn: '하지 말 일은 왜 그거야?', say: <>{dontItems.map((x) => <span key={x.action} className="kc-s kc-why"><span className="kc-k">{x.action}</span>{x.why}</span>)}</> },
-    ...(p.days.good.length === 2 ? [{ k: 'when', btn: WHEN_Q[p.concernKey], say: <><span className="kc-s">이번 달에는 {dayLabel(p.days.good[0])}과 {dayLabel(p.days.good[1])}이 {DAY_TITLE[p.concernKey]}이에요.</span>{p.days.bad ? <span className="kc-s">{dayLabel(p.days.bad)}은 피하는 게 좋아요.</span> : null}</> }] : []),
+    ...(p.days.good.length === 2 ? [{ k: 'when', btn: whenOpt?.[1] ?? WHEN_Q[p.concernKey], say: <><span className="kc-s">앞으로 한 달 사이에는 {dayLabel(p.days.good[0])}과 {dayLabel(p.days.good[1])}이 {whenOpt?.[0] ?? DAY_TITLE[p.concernKey]}이에요.</span>{p.days.bad ? <span className="kc-s">{dayLabel(p.days.bad)}은 피하는 게 좋아요.</span> : null}</> }] : []),
     ...(month ? [{ k: 'month', btn: `이번 달 ${luckName}은?`, say: <Lines text={month.v} /> }] : []),
   ];
   const DONE = '이제 됐어';
@@ -255,12 +286,35 @@ export function KkachiChat(p: Props) {
     {p.goods ? <p className="kc-note__lucky">행운의 아이템 <b>{p.goods.color} 소품, {p.goods.direction === '가운데' ? '가운데 자리' : `${p.goods.direction} 방향의 자리`}</b></p> : null}
   </>);
 
-  // 2) 그다음 대화
+  // 하루 흐름(사장님 11-25: 서클을 짜라): 쪽지 → 어제 정한 일 확인 → 궁금한 것 두 개까지 → 까치 질문 하나 → 오늘 할 일 정하기 → 내일 보자.
+  // 어느 질문에서든 '오늘은 그만할래' 로 끝낼 수 있다.
+  // 쪽지 내용을 먼저 다 보여 주고, 묻는 건 그다음에 한다(사장님 11-24: 쪽지를 뽑았는데 질문부터 나오면 말이 안 된다)
+  if (yPlan) {
+    bot(<>어제 {didOf(yPlan)} 했죠. 해 보니 어땠어요?</>, KKACHI.base);
+    if (yHow) {
+      me(yHow);
+      bot(yHow === '잘 됐어'
+        ? (p.band === 'hard' ? `잘하셨어요. 다만 오늘은 ${luckName}이 ${p.score}점으로 조금 약한 날이라, 어제보다 조금 가볍게 이어 가 보세요.` : `잘하셨어요. 오늘도 ${luckName}이 ${p.score}점이라 어제 하던 걸 그대로 이어 가 보세요.`)
+        : (p.band === 'good' ? `괜찮아요. 오늘은 ${luckName}이 ${p.score}점으로 어제보다 나은 날이라, 같은 일을 한 번 더 해 보기 좋아요.` : `하루 만에 결과가 나오는 일은 아니에요. 오늘은 위에 적은 주의할 것부터 피해 가면서 천천히 다시 해 보세요.`));
+    } else ask(['잘 됐어', '별로였어'], (v) => { saveTalk(`how:${p.yesterdayKey}`, v); writeLog(readLog().map((r) => (r.d === p.yesterdayKey ? { ...r, how: v } : r))); setYHow(v); });
+  }
+
+  const yearTalk = thisYear && nextYear
+    ? `${nextYear.label} ${luckName}은 ${nextYear.score}점으로, ${nextYear.score > thisYear.score + 2 ? `올해 ${thisYear.score}점보다 높아져요. 올해 미뤄 둔 계획은 내년에 시작해도 늦지 않아요.` : nextYear.score < thisYear.score - 2 ? `올해 ${thisYear.score}점보다 조금 낮아져요. 올해 안에 마무리할 수 있는 일은 가급적 내년으로 미루지 않는 게 좋아요.` : `올해 ${thisYear.score}점과 비슷해요. 지금 세운 계획을 꾸준히 이어 가는 게 좋아요.`}`
+    : '';
+  // 어제 끝에서 '내년 이야기는 내일' 이라고 한 날만 꺼낸다. 어제가 그런 날이었는지는 그제 기록이 없었는지로 안다
+  const dayBefore = (() => { const d = new Date(`${p.yesterdayKey}T12:00:00`); d.setDate(d.getDate() - 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; })();
+  const promised = !readLog().some((r) => r.d === dayBefore);
+  if (yPlan && yHow && yearTalk && promised) bot(<><span className="kc-s">어제 미뤄 둔 내년 이야기도 해 드릴게요.</span><Lines text={yearTalk} /></>, KKACHI.base);
+
+
+  // 3) 쪽지에서 궁금한 것: 두 개까지. 그 뒤엔 까치가 다음으로 넘어간다(대화가 끝없이 이어지지 않게)
   bot(<>{p.name ? `${p.name}님, ` : ''}쪽지에서 더 궁금한 게 있으면 물어보세요.</>, p.bird);
-  for (const t of turns.filter((x) => steps.includes(x.k)).sort((a, b) => steps.indexOf(a.k) - steps.indexOf(b.k))) { me(t.btn); bot(t.say); }
+  const asked = turns.filter((x) => steps.includes(x.k)).sort((a, b) => steps.indexOf(a.k) - steps.indexOf(b.k));
+  for (const t of asked) { me(t.btn); bot(t.say); }
   if (steps.includes('done')) me(DONE);
   const left = turns.filter((x) => !steps.includes(x.k));
-  if (left.length && !steps.includes('done')) ask([...left.slice(0, 3).map((x) => x.btn), ...(steps.length ? [DONE] : [])], (v) => {
+  if (asked.length < 2 && left.length && !steps.includes('done')) ask([...left.slice(0, 3).map((x) => x.btn), ...(asked.length ? [DONE] : [])], (v) => {
     const nx = [...steps, v === DONE ? 'done' : turns.find((x) => x.btn === v)!.k];
     saveTalk(`steps:${p.dateKey}`, JSON.stringify(nx));
     setSteps(nx);
@@ -283,26 +337,6 @@ export function KkachiChat(p: Props) {
       {p.week.next.length === 2 ? <span className="kc-s"><span className="kc-k">다음 주 좋은 날</span> {dayLabel(p.week.next[0])}, {dayLabel(p.week.next[1])}</span> : null}
     </>, KKACHI.happy);
   }
-
-  // 쪽지 내용을 먼저 다 보여 주고, 묻는 건 그다음에 한다(사장님 11-24: 쪽지를 뽑았는데 질문부터 나오면 말이 안 된다)
-  if (yPlan) {
-    bot(<>어제 {didOf(yPlan)} 했죠. 해 보니 어땠어요?</>, KKACHI.base);
-    if (yHow) {
-      me(yHow);
-      bot(yHow === '잘 됐어'
-        ? (p.band === 'hard' ? `잘하셨어요. 다만 오늘은 ${luckName}이 ${p.score}점으로 조금 약한 날이라, 어제처럼 밀고 나가기보다 오늘은 한 박자 쉬어 가는 게 좋아요.` : `잘하셨어요. 오늘도 ${luckName}이 ${p.score}점이라 어제 하던 걸 그대로 이어 가 보세요.`)
-        : (p.band === 'good' ? `괜찮아요. 오늘은 ${luckName}이 ${p.score}점으로 어제보다 나은 날이라, 같은 일을 한 번 더 해 보기 좋아요.` : `하루 만에 결과가 나오는 일은 아니에요. 오늘은 위에 적은 주의할 것부터 피해 가면서 천천히 다시 해 보세요.`));
-    } else ask(['잘 됐어', '별로였어'], (v) => { saveTalk(`how:${p.yesterdayKey}`, v); writeLog(readLog().map((r) => (r.d === p.yesterdayKey ? { ...r, how: v } : r))); setYHow(v); });
-  }
-
-  const yearTalk = thisYear && nextYear
-    ? `${nextYear.label} ${luckName}은 ${nextYear.score}점으로, ${nextYear.score > thisYear.score + 2 ? `올해 ${thisYear.score}점보다 높아져요. 올해 미뤄 둔 계획은 내년에 시작해도 늦지 않아요.` : nextYear.score < thisYear.score - 2 ? `올해 ${thisYear.score}점보다 조금 낮아져요. 올해 안에 마무리할 수 있는 일은 가급적 내년으로 미루지 않는 게 좋아요.` : `올해 ${thisYear.score}점과 비슷해요. 지금 세운 계획을 꾸준히 이어 가는 게 좋아요.`}`
-    : '';
-  // 어제 끝에서 '내년 이야기는 내일' 이라고 한 날만 꺼낸다. 어제가 그런 날이었는지는 그제 기록이 없었는지로 안다
-  const dayBefore = (() => { const d = new Date(`${p.yesterdayKey}T12:00:00`); d.setDate(d.getDate() - 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; })();
-  const promised = !readLog().some((r) => r.d === dayBefore);
-  if (yPlan && yHow && yearTalk && promised) bot(<><span className="kc-s">어제 미뤄 둔 내년 이야기도 해 드릴게요.</span><Lines text={yearTalk} /></>, KKACHI.base);
-
 
   if (firstDay && p.clash && p.clash.past.length) {
     bot(<>그런데 사주를 보다 보니 하나 맞혀 볼 수 있을 것 같아요.<br />{p.clash.past.join('년이나 ')}년에 이사나 이직, 이별처럼 삶의 자리가 크게 바뀐 일이 있었죠?</>);
@@ -362,11 +396,17 @@ export function KkachiChat(p: Props) {
   if (plan) {
     me(btnOf(plan));
     const k = closeOpts.findIndex((o) => o.btn === btnOf(plan));
-    const then = (closeOpts[k]?.then ?? '').replace(/^좋아요\.\s*/, '');
+    // 쪽지 결론이 정말로 '미루라/하지 말라' 일 때만 반대 선택에 짚어 준다('짐작하는 시간을 줄이라' 는 연락과 안 부딪힌다)
+    const holdBack = /미루|않는 편|하지 않|쉬는 편|지켜보|기다리|닫아 두|서두르지|꺼내 보지/.test(ansSents[0]);
+    // 쪽지 결론 첫 문장을 '~라고 했어요' 로 돌려 말한다
+    const noteSaid = ansSents[0].endsWith('좋아요.') ? ansSents[0].replace(/좋아요\.$/, '좋다고 했어요.')
+      : /(이에요|예요)\.$/.test(ansSents[0]) ? ansSents[0].replace(/이에요\.$/, '이라고 했어요.').replace(/예요\.$/, '라고 했어요.')
+      : '오늘은 서두르지 않는 게 좋다고 했어요.';
+    const then = (closeOpts[k]?.then ?? '').replace(/^좋아요\.\s*/, '').replace(/^오늘은\s*/, '');
     // 고른 쪽이 오늘 운과 맞는지 한마디 붙인다. 0 은 적극적인 쪽, 1 은 조심하는 쪽
     const fit = k === 0
-      ? (p.band === 'hard' ? `좋아요. 오늘은 ${luckName}이 ${p.score}점으로 조금 약한 날이라 작게 시작하는 게 좋아요.` : p.band === 'good' ? `좋아요. 오늘은 ${luckName}이 ${p.score}점이라 해 볼 만한 날이에요.` : `좋아요. 오늘은 무리하지 않는 선에서 해 보면 좋아요.`)
-      : (p.band === 'good' ? `좋아요. 오늘은 ${luckName}이 ${p.score}점으로 좋은 날이라 아쉽지만, 서두르지 않는 것도 괜찮은 선택이에요.` : `좋아요. 오늘 같은 날엔 잘 고르셨어요.`);
+      ? (holdBack ? `쪽지에서는 ${noteSaid} 그래도 하기로 했다면 이렇게 해 보세요.` : p.band === 'hard' ? `좋아요. 오늘은 가볍게 해 보는 정도가 좋아요.` : p.band === 'good' ? `좋아요. 오늘은 ${luckName}이 ${p.score}점이라 해 볼 만한 날이에요.` : `좋아요. 무리하지 않는 선에서 해 보세요.`)
+      : (p.band === 'good' ? `좋아요. 오늘은 ${luckName}이 ${p.score}점으로 좋은 날이라 아쉽지만, 서두르지 않는 것도 괜찮은 선택이에요.` : `좋아요. 쪽지에서 말한 대로 오늘은 그게 맞아요.`);
     if (then) bot(<Lines text={`${fit} ${then}`} />, KKACHI.happy);
     // 내년 이야기는 아직 안 한 날만 내일로 미룬다(오늘 이미 했으면 또 미루지 않는다)
     const yearDone = !!yPlan; // 어제 기록이 없는 날(처음이거나 쉬었다 온 날)만 내년 이야기를 내일로 미룬다
@@ -379,8 +419,15 @@ export function KkachiChat(p: Props) {
     setPlan(val);
   });
 
+  if (cut) {
+    stopped = false;
+    me('오늘은 그만할래');
+    bot(<Lines text={`알겠어요. 오늘은 여기까지 할게요. 쪽지에 적은 할 일 하나만 기억해 두세요. 내일 새 쪽지로 다시 만나요.`} />, KKACHI.happy);
+    stopped = true;
+  }
+
   // 이미 다 답한 날 다시 열면 한 번에 보여 준다. 처음이면 0.7초마다 한 칸씩.
-  const doneAtMount = useRef(!stopped);
+  const doneAtMount = useRef(!stopped || cut);
   const [shown, setShown] = useState(() => (doneAtMount.current ? items.length : 1));
   const total = items.length;
   useEffect(() => {
@@ -388,7 +435,7 @@ export function KkachiChat(p: Props) {
     const t = window.setTimeout(() => setShown((n) => n + 1), 700);
     return () => window.clearTimeout(t);
   }, [shown, total]);
-  const finished = !stopped && shown >= total;
+  const finished = (!stopped || cut) && shown >= total;
   const { onDone } = p;
   useEffect(() => { if (finished) onDone?.(); }, [finished, onDone]);
   // 새 말풍선이 생기면 그 자리로 내려 준다
