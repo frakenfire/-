@@ -16,7 +16,11 @@ async function answerAll(tag) {
     await sleep(800);
     if (await page.locator('.kk-more').count()) break;
     const picks = page.locator('.kc-pick').filter({ hasNotText: /이제 됐어|직접 물어볼래|광고 보고/ });
-    if (!(await picks.count())) continue;
+    if (!(await picks.count())) {
+      const done = page.locator('.kc-pick', { hasText: '이제 됐어' });
+      if (await done.count()) await done.first().click();
+      continue;
+    }
     await page.screenshot({ path: `${out}/${tag}-q${q++}.png` });
     await picks.first().click();
   }

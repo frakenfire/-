@@ -146,7 +146,7 @@ export function HomeScreen({
               <i>점</i>
             </span>
             <span className="hx__who">
-              {todayKw ? <span className="hx__pre">키워드 <b>{todayKw}</b></span> : null}
+              {today.q ? <span className="hx__pre">오늘 쪽지</span> : todayKw ? <span className="hx__pre">키워드 <b>{todayKw}</b></span> : null}
               <strong className="hx__persona">{today.q ? today.q.replace(/까\?$/, '까요?') : todayKw && today.persona ? today.persona : '오늘 운세를 봤어요'}</strong>
             </span>
           </div>

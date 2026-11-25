@@ -29,9 +29,9 @@ const weekAgo = (key: string) => { const d = new Date(`${key}T12:00:00`); d.setD
 const LUCK_NAME: Record<ConcernKey, string> = { love: '연애운', work: '직장운', money: '금전운', people: '대인운', health: '건강운', mind: '마음운' };
 // 오늘 들어온 기운이 나에게 무슨 날인지, 쉬운 말로(왜 그런가요 칸)
 const GROUP_DAY: Record<GodGroup, string> = {
-  self: '내 생각과 고집이 평소보다 강해지는',
-  output: '하고 싶은 말과 표현이 많아지는',
-  wealth: '실속과 이득을 먼저 따지게 되는',
+  self: '친구나 동료처럼 가까운 사람들이 자꾸 눈에 들어오는',
+  output: '하고 싶은 말과 솜씨를 드러내고 싶어지는',
+  wealth: '눈앞에 보이는 것을 먼저 챙기고 싶어지는',
   authority: '책임감과 남의 시선을 더 의식하게 되는',
   support: '생각이 깊어지고 주변의 도움을 받기 쉬운',
 };
@@ -151,15 +151,31 @@ function Me({ text }: { text: string }) {
 }
 
 // 고를 버튼과, 언제든 대화를 끝낼 수 있는 '오늘은 그만할래'(사장님 11-25: 그만하고 싶을 때 중단할 수 있어야)
-function Pick({ options, onPick, onStop }: { options: string[]; onPick: (v: string) => void; onStop: () => void }) {
+function Pick({ options, onPick, onStop }: { options: string[]; onPick: (v: string) => void; onStop: (() => void) | null }) {
   return (
     <div className="kc-picks">
       {options.map((o) => (
         <button key={o} type="button" className="kc-pick" onClick={() => onPick(o)}>{o}</button>
       ))}
-      <button type="button" className="kc-stop" onClick={onStop}>오늘은 그만할래</button>
+      {onStop ? <button type="button" className="kc-stop" onClick={onStop}>오늘은 그만할래</button> : null}
     </div>
   );
+}
+
+// 조심할 날 할 일이 모자랄 때 채우는, 크게 움직이지 않는 일(상황 가리지 않게 씀)
+const QUIET_DO: Record<ConcernKey, string[]> = {
+  work: ['내일 할 일 세 가지를 오늘 밤에 미리 적어 두기', '오늘 맡은 일 하나를 마감 전에 끝내기'],
+  money: ['오늘 쓴 돈을 자기 전에 한 줄로 적어 두기', '장바구니에 담아 둔 물건을 하루 더 두고 보기'],
+  love: ['오늘 나를 기분 좋게 한 일 하나를 적어 두기', '연락을 기다리는 대신 내 할 일 하나를 먼저 끝내기'],
+  people: ['서운했던 일은 바로 말하지 말고 메모로 적어 두기', '오늘 고마웠던 사람 한 명을 떠올려 두기'],
+  health: ['자기 전에 휴대폰을 조금 일찍 내려놓기', '점심 전에 물 한 잔을 챙겨 마시기'],
+  mind: ['오늘 할 일을 하나만 남기고 나머지는 내일로 적어 두기', '잠깐 혼자 걷는 시간을 만들기'],
+};
+
+function shiftDay(k: string, n: number): string {
+  const d = new Date(`${k}T12:00:00`);
+  d.setDate(d.getDate() + n);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
 export function KkachiChat(p: Props) {
@@ -181,6 +197,7 @@ export function KkachiChat(p: Props) {
   const [bonus, setBonus] = useState(() => Number(loadTalk(`aibonus:${p.dateKey}:${ck}`) ?? 0));
   const [pending, setPending] = useState<string | null>(null);
   const [typing, setTyping] = useState(false);
+  const [adFail, setAdFail] = useState(false);
   const [yHow, setYHow] = useState(() => loadTalk(`how:${lastKey}:${ck}`));
   // 내 이야기: '답|날짜' 로 둔다. 오늘 전에 답한 것만 기억 목록에 꺼낸다
   // 고른 상황과 겹치거나 맞지 않는 질문은 뺀다(사장님 11-24: 선택해 놓고 또 묻지 말 것)
@@ -217,10 +234,10 @@ export function KkachiChat(p: Props) {
   // 그만하기를 누른 날은 다음 질문 자리에서 대화를 끊고 인사로 끝낸다
   let cut = false;
   const stop = () => { saveTalk(`end:${p.dateKey}:${ck}`, '1'); setEnded(true); };
-  const ask = (options: string[], onPick: (v: string) => void) => {
+  const ask = (options: string[], onPick: (v: string) => void, noStop = false) => {
     if (stopped) return;
     if (ended) { stopped = true; cut = true; return; }
-    items.push(<Pick options={options} onPick={(v) => { acted.current = true; onPick(v); }} onStop={() => { acted.current = true; stop(); }} />);
+    items.push(<Pick options={options} onPick={(v) => { acted.current = true; onPick(v); }} onStop={noStop ? null : () => { acted.current = true; stop(); }} />);
     stopped = true;
   };
 
@@ -251,7 +268,14 @@ export function KkachiChat(p: Props) {
   const ansActs = ansSents.slice(1).filter((t) => /(보세요|두세요|좋아요|괜찮아요)\.?$/.test(t));
   const ansWhy = ansSents.slice(1).filter((t) => !ansActs.includes(t));
   const restDay = p.band === 'hard' && ansActs.length > 0;
-  const doItems = restDay ? ansActs.map((t) => ({ action: t, why: '' })) : [dec.do, ...(dec.more?.dos ?? [])].slice(0, 3);
+  // 조심할 날: 쪽지 답의 행동 문장 먼저, 모자라면 오늘 할 일 가운데 크게 움직이지 않는 것으로 3개를 채운다(11-25 점검: 1개만 나왔다)
+  const BIG_MOVE = /고백|먼저 (연락|말|다가|전화)|연락|통화|전화|말을 걸|지원하|결제|사기$|계약|투자|시작하|만나|옮기|그만두|빌려|약속|보내기$|묻기$/;
+  // 쪽지 답 문장('~해 보세요.')을 목록 말투('~해 보기')로 맞춘다
+  const asItem = (t: string) => t.replace(/ 보세요\.$/, ' 보기').replace(/ 두세요\.$/, ' 두기').replace(/(어|아) 보세요\.$/, '$1 보기');
+  const decDos = [dec.do, ...(dec.more?.dos ?? [])];
+  const doItems = restDay
+    ? [...ansActs.map((t) => ({ action: asItem(t), why: '' })), ...decDos.filter((x) => !BIG_MOVE.test(x.action)), ...QUIET_DO[p.concernKey].map((t) => ({ action: t, why: '' }))].slice(0, 3)
+    : decDos.slice(0, 3);
   const dontItems = [dec.dont, ...(dec.more?.donts ?? [])].slice(0, 3);
   const doList = doItems.map((x) => x.action);
   const dontList = dontItems.map((x) => x.action);
@@ -359,10 +383,11 @@ export function KkachiChat(p: Props) {
   // 3) 쪽지에서 궁금한 것. 답은 AI가 그 자리에서 쓴다(같은 말 반복 방지, 11-25). 실패하면 미리 써 둔 답.
   //    고민 하나에 하루 3번 무료, 광고 한 번에 2번 더(사주핑의 '핑' 자리를 보상형 광고가 맡는다).
   const ctx = [
+    `오늘 날짜: ${dayLabel(p.dateKey)} (내일은 ${dayLabel(shiftDay(p.dateKey, 1))}, 모레는 ${dayLabel(shiftDay(p.dateKey, 2))}). 자료의 날짜는 모두 오늘 이후다`,
     `고민: ${p.concernLabel}`,
     `오늘 쪽지 질문: ${p.answer.q}`,
     `쪽지 결론과 풀이: ${pick.line}`,
-    `오늘 ${luckName}: ${p.score}점(${bandWord.replace(/이에요$/, '')})${p.delta ? `, 어제보다 ${Math.abs(p.delta)}점 ${p.delta > 0 ? '상승' : '하락'}` : ''}`,
+    `오늘 ${luckName}: ${p.score}점(${bandWord.replace(/이에요$/, '')})${p.delta ? `, 어제 ${luckName} ${p.score - p.delta}점에서 ${Math.abs(p.delta)}점 ${p.delta > 0 ? '상승' : '하락'}` : ''}`,
     `오늘 날의 성격: ${GROUP_DAY[p.read.todayGroup]} 날${p.yGroup ? `(어제는 ${GROUP_DAY[p.yGroup]} 날)` : ''}`,
     pillar ? `타고난 일주(성향, 오늘 날 아님): ${pillar.name}, ${pillar.nick}` : '',
     `오늘 생길 일: ${scene.head} ${scene.scene}`,
@@ -388,7 +413,7 @@ export function KkachiChat(p: Props) {
   };
   const pushStep = (k: string) => { const nx = [...steps, k]; saveTalk(`steps:${p.dateKey}:${ck}`, JSON.stringify(nx)); setSteps(nx); };
 
-  bot(<><span className="kc-s">{p.name ? `${p.name}님, ` : ''}쪽지에서 더 궁금한 게 있으면 물어보세요.</span><span className="kc-s kc-hint">답은 까치가 오늘 사주 자료로 그때그때 새로 써요.</span></>, p.bird);
+  bot(<><span className="kc-s">{p.name ? `${p.name}님, ` : ''}쪽지에서 더 궁금한 게 있으면 물어보세요.</span><span className="kc-s kc-hint">AI 답변</span></>, p.bird);
   const qSteps = steps.filter((k) => k !== 'done');
   for (const k of qSteps) {
     me(qOf(k));
@@ -425,15 +450,17 @@ export function KkachiChat(p: Props) {
           if (v === FREE_Q) return setTyping(true);
           const t = turns.find((x) => x.btn === v)!;
           pushStep(t.k); void askAI(t.k, t.btn);
-        });
+        }, used > 0);
       }
     } else {
       bot(`${luckName} 질문은 오늘 ${limit}번을 다 썼어요. 광고를 하나 보면 ${AI_PER_AD}번 더 물어볼 수 있어요.`);
+      if (adFail) bot('광고를 불러오지 못했어요. 한 번 더 눌러 주세요.');
       ask([MORE, DONE], async (v) => {
         if (v === DONE) return pushStep('done');
         const r = await showRewardAd('concern');
-        if (isRewarded(r) || isUnsupportedFreePass(r)) { const nb = bonus + 1; saveTalk(`aibonus:${p.dateKey}:${ck}`, String(nb)); setBonus(nb); }
-      });
+        if (isRewarded(r) || isUnsupportedFreePass(r)) { const nb = bonus + 1; saveTalk(`aibonus:${p.dateKey}:${ck}`, String(nb)); setBonus(nb); setAdFail(false); }
+        else setAdFail(true);
+      }, true);
     }
   }
 
@@ -515,7 +542,7 @@ export function KkachiChat(p: Props) {
     me(btnOf(plan));
     const k = closeOpts.findIndex((o) => o.btn === btnOf(plan));
     // 쪽지 결론이 정말로 '미루라/하지 말라' 일 때만 반대 선택에 짚어 준다('짐작하는 시간을 줄이라' 는 연락과 안 부딪힌다)
-    const holdBack = /미루|않는 편|하지 않|쉬는 편|지켜보|기다리|닫아 두|서두르지|꺼내 보지/.test(ansSents[0]);
+    const holdBack = /미루|미뤄|않는 편|하지 않|쉬는 편|지켜보|기다리|닫아 두|서두르지|꺼내 보지|기보다|줄여|아껴|참아|멈춰/.test(ansSents[0]);
     // 쪽지 결론 첫 문장을 '~라고 했어요' 로 돌려 말한다
     const noteSaid = ansSents[0].endsWith('좋아요.') ? ansSents[0].replace(/좋아요\.$/, '좋다고 했어요.')
       : /(이에요|예요)\.$/.test(ansSents[0]) ? ansSents[0].replace(/이에요\.$/, '이라고 했어요.').replace(/예요\.$/, '라고 했어요.')
