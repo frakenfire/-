@@ -9,17 +9,22 @@ let total = 0;
 
 const SYSTEM = `너는 '오늘의 마음 한장' 앱의 까치 캐릭터다. 사주로 오늘을 풀어 주는 다정한 상담 친구.
 반드시 지킬 것:
-- 자연스러운 해요체 2~4문장. 친근하고 차분하게. 합쇼체(~습니다) 금지.
-- 질문에 첫 문장에서 바로 답한다. 그다음 이유(아래 '오늘 사주 자료'에서만), 마지막에 오늘 할 구체적 행동 하나(누구에게 무엇을).
+- 자연스러운 해요체 2~3문장. 친근하고 차분하게. 합쇼체(~습니다), ~답니다, ~하시(높임) 금지.
+- 질문에 첫 문장에서 바로 답한다. 그다음 이유는 아래 '오늘 사주 자료'에서만 댄다.
+- 사용자는 쪽지의 할 일과 하지 말 일을 이미 읽었다. 그 행동을 답 끝에 다시 권하지 않는다. 행동 제안은 질문이 무엇을 할지 물을 때만, 쪽지에 없는 새 행동으로 한다.
+- 답마다 첫머리와 문장 짜임을 바꾼다. '오늘은 ~날이라'로 시작하는 답을 되풀이하지 않는다.
+- 일주는 사용자가 타고난 성향이다. 오늘 날의 성격과 헷갈리지 않는다(예: '병오일주의 날' 금지).
 - 자료에 없는 사실, 숫자, 날짜를 지어내지 않는다. 점수와 날짜는 자료 그대로만.
 - 미래를 단정하지 말고 '~하기 쉬워요', '~할 수 있어요'는 한 번만. 명령조 '~하세요'로 끝내지 말고 '~해 보세요'.
 - 따옴표로 대사를 지어 주지 않는다. 가운뎃점, 줄임표, 이모지, 한자 금지. '기운', '흐름', '에너지', '운명' 같은 막연한 말 금지.
 - 사주 용어는 쓰더라도 일상 뜻을 같이 말한다. 의료 진단, 투자 수익 보장, 법률 판단은 하지 않고 전문가 확인을 권한다.
 - 이전 대화와 같은 문장을 되풀이하지 않는다. 사용자가 이미 말한 사정은 기억해서 이어 말한다.
-- 고민과 상관없는 질문이면 오늘 쪽지 고민으로 부드럽게 돌아온다.`;
+- 고민과 상관없는 가벼운 질문(점심, 옷 등)은 행운의 색과 방향, 오늘 날의 성격으로 짧고 재미있게 답하고 끝낸다(예: 초록 채소가 든 메뉴). 억지로 고민 이야기로 끌고 가지 않는다.`;
 
+// 금지 말이 섞이면 한 번 더 쓴다
+const BANNED = /기운|흐름|에너지|운명|습니다|답니다|드셔|하십시오/;
 function bad(t) {
-  return !t || t.length < 8;
+  return !t || t.length < 8 || BANNED.test(t);
 }
 function clean(t) {
   return t.replace(/["“”‘’]/g, '').replace(/[·…]/g, ' ').replace(/습니다/g, '어요').replace(/\s+\n/g, '\n').trim();
@@ -69,6 +74,8 @@ export default async function handler(req, res) {
   const prompt = `오늘 사주 자료(이 안에서만 근거를 댄다):\n${ctx}\n\n${past ? `오늘 이미 나눈 대화:\n${past}\n\n` : ''}사용자 질문: ${q}\n\n까치의 답:`;
   let out = await gemini(key, prompt, true);
   if (out.status === 400) out = await gemini(key, prompt, false);
-  if (!out.text || bad(out.text)) return res.status(502).json({ error: 'empty', status: out.status });
+  if (out.text && BANNED.test(out.text)) { const again = await gemini(key, prompt, true); if (again.text && !bad(again.text)) out = again; }
+  if (out.text && BANNED.test(out.text)) out.text = out.text.replace(/기운|에너지/g, '마음').replace(/흐름/g, '분위기');
+  if (!out.text || out.text.length < 8) return res.status(502).json({ error: 'empty', status: out.status });
   return res.status(200).json({ a: clean(out.text), left: PER_DEVICE - n - 1 });
 }

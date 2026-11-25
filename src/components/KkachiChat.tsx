@@ -364,7 +364,7 @@ export function KkachiChat(p: Props) {
     `쪽지 결론과 풀이: ${pick.line}`,
     `오늘 ${luckName}: ${p.score}점(${bandWord.replace(/이에요$/, '')})${p.delta ? `, 어제보다 ${Math.abs(p.delta)}점 ${p.delta > 0 ? '상승' : '하락'}` : ''}`,
     `오늘 날의 성격: ${GROUP_DAY[p.read.todayGroup]} 날${p.yGroup ? `(어제는 ${GROUP_DAY[p.yGroup]} 날)` : ''}`,
-    pillar ? `일주: ${pillar.name}, ${pillar.nick}` : '',
+    pillar ? `타고난 일주(성향, 오늘 날 아님): ${pillar.name}, ${pillar.nick}` : '',
     `오늘 생길 일: ${scene.head} ${scene.scene}`,
     `오늘 할 일: ${doItems.map((x) => `${x.action}${x.why ? `(${x.why})` : ''}`).join(' / ')}`,
     `하지 말아야 할 일: ${dontItems.map((x) => `${x.action}${x.why ? `(${x.why})` : ''}`).join(' / ')}`,
