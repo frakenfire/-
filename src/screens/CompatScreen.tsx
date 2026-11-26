@@ -206,7 +206,7 @@ export function CompatScreen({
     if (busy || !myLabel || !friendLabel) return;
     setBusy(true);
     try {
-      const invite = `[오늘의 마음 한장] 궁합\n${myLabel.label} × ${friendLabel.label}, 오늘 우리 ${modeLabel} 궁합은 몇 점일까요?\n나도 보러가기`;
+      const invite = `[까치 운세] 궁합\n${myLabel.label} × ${friendLabel.label}, 오늘 우리 ${modeLabel} 궁합은 몇 점일까요?\n나도 보러가기`;
       const ok = await onShare(invite);
       if (ok) {
         markUnlocked();
@@ -225,7 +225,7 @@ export function CompatScreen({
     const ohaeng = result.elements
       ? `\n${result.elements.aKo} × ${result.elements.bKo}, ${result.elements.flowKo}`
       : '';
-    return `[오늘의 마음 한장] 궁합\n${myLabel.label} × ${friendLabel.label} ${result.score}점, ${result.archetype}${ohaeng}\n"${result.headline}"\n\n나도 궁합 보러가기`;
+    return `[까치 운세] 궁합\n${myLabel.label} × ${friendLabel.label} ${result.score}점, ${result.archetype}${ohaeng}\n"${result.headline}"\n\n나도 궁합 보러가기`;
   }
 
   async function brag() {

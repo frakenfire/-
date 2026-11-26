@@ -1,6 +1,6 @@
 // 앱 이름과 말줄임 문자를 지킨다.
 //
-// 콘솔에 올린 이름은 '오늘의 마음 한장' 인데, 카카오로 보내지는 공유 글과
+// 콘솔에 올린 이름은 '까치 운세' 인데, 카카오로 보내지는 공유 글과
 // 궁합 초대 글에는 옛 이름 '오늘쪽지' 가 그대로 남아 있었다. 화면에는 안
 // 뜨는 글자라 화면 점검(design-audit)으로는 한 번도 안 걸렸다. 심사에서
 // 이름이 다르면 반려 사유가 되고, 받는 사람도 무슨 앱인지 모른다.
@@ -12,9 +12,9 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path/posix';
 
-const NAME = '오늘의 마음 한장';
+const NAME = '까치 운세';
 // 화면·공유 글에 쓰이는 옛 이름들. 'today-note' 는 npm 꾸러미 이름이라 여기 없다.
-const OLD = ['오늘쪽지', '오늘 쪽지 뽑기'];
+const OLD = ['오늘쪽지', '오늘 쪽지 뽑기', '오늘의 마음 한장'];
 
 function walk(dir) {
   const out = [];

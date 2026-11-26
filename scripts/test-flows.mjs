@@ -22,7 +22,7 @@ async function finishChat() {
   for (let n = 0; n < 90; n++) {
     await sleep(700);
     if (await page.locator('.kk-more').count()) return;
-    const p = page.locator('.kc-pick').filter({ hasNotText: /이제 됐어|직접 물어볼래|광고 보고/ });
+    const p = page.locator('.kc-pick').filter({ hasNotText: /이제 됐어|직접 물어볼래|2번 더 물어보기/ });
     if (await p.count()) await p.first().click(); else if (await page.locator('.kc-pick', { hasText: '이제 됐어' }).count()) await page.locator('.kc-pick', { hasText: '이제 됐어' }).first().click();
   }
 }
@@ -56,7 +56,7 @@ if (await page.getByRole('button', { name: /정보로 볼게요/ }).count()) { a
 await toResultFromConcern(1, 0);
 const q2 = await noteQ();
 check(q2 !== q1 && /아껴야|써도/.test(q2), `다른 고민은 다른 쪽지: ${q2}`);
-await sleep(4000);
+await page.locator('.kc-pick').first().waitFor({ timeout: 20000 }).catch(() => {});
 const t2 = await chatText();
 check(!/여기까지/.test(t2) && (await pickCount()) > 0, '다른 고민의 대화는 처음부터 새로');
 check(!/연애운/.test(t2), '앞 고민(연애)의 말이 섞이지 않는다');
@@ -108,7 +108,7 @@ for (let n = 0; n < 90; n++) {
   await sleep(700);
   if (await page.locator('.kk-more').count()) break;
   const before = await page.locator('.kc-bub--me').count();
-  const p = page.locator('.kc-pick').filter({ hasNotText: /이제 됐어|직접 물어볼래|광고 보고/ });
+  const p = page.locator('.kc-pick').filter({ hasNotText: /이제 됐어|직접 물어볼래|2번 더 물어보기/ });
   if (await p.count()) { await p.first().click(); await sleep(300); const after = await page.locator('.kc-bub--me').count(); if (after - before > 1) check(false, '한 번 눌렀는데 답이 두 개 생겼다'); }
 }
 const t7 = await chatText();

@@ -3869,6 +3869,23 @@ strong {
 .kc-s + .kc-s {
   margin-top: 6px;
 }
+/* 새로 받은 AI 답은 한 문장씩 나타난다(대화하는 느낌, 11-26) */
+.kc-s--late {
+  animation: kc-in 0.4s ease both;
+}
+/* 남은 질문 수. 버튼 바로 위 오른쪽 */
+.kc-left {
+  margin: 4px 0 -2px;
+  font-size: 13px;
+  line-height: 19.5px;
+  font-weight: 500;
+  color: var(--gray-600);
+  text-align: right;
+}
+.kc-left b {
+  font-weight: 700;
+  color: var(--brand-strong);
+}
 .kc-s .kc-k {
   display: block;
 }

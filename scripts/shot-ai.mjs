@@ -37,7 +37,7 @@ for (const [ci, oi, name] of CASES) {
     const c = (await labels()).find((x) => !/직접 물어볼래|이제 됐어/.test(x));
     if (!c) break;
     await page.locator('.kc-pick', { hasText: c }).first().click();
-    await page.locator('.kc-pick', { hasText: /직접 물어볼래|광고 보고/ }).first().waitFor({ timeout: 30000 });
+    await page.locator('.kc-pick', { hasText: /직접 물어볼래|2번 더 물어보기/ }).first().waitFor({ timeout: 30000 });
   }
   if ((await labels()).includes('직접 물어볼래')) {
     await page.locator('.kc-pick', { hasText: '직접 물어볼래' }).click();
@@ -54,7 +54,7 @@ for (const [ci, oi, name] of CASES) {
     if (await page.locator('.kk-more').count()) break;
     const l = await labels();
     if (l.includes('이제 됐어')) { await page.locator('.kc-pick', { hasText: '이제 됐어' }).first().click(); continue; }
-    const p = page.locator('.kc-pick').filter({ hasNotText: /직접 물어볼래|광고 보고/ });
+    const p = page.locator('.kc-pick').filter({ hasNotText: /직접 물어볼래|2번 더 물어보기/ });
     if (await p.count()) await p.first().click();
   }
   await sleep(1000);

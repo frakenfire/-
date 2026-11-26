@@ -20,7 +20,8 @@ function deviceId(): string {
   return id;
 }
 
-export async function askKkachi(q: string, ctx: string, history: AiTurn[]): Promise<string | null> {
+/** 답과, 까치가 제안하는 다음 질문 두 개 */
+export async function askKkachi(q: string, ctx: string, history: AiTurn[]): Promise<{ a: string; next: string[] } | null> {
   const ctrl = new AbortController();
   const t = setTimeout(() => ctrl.abort(), 15000);
   try {
@@ -31,8 +32,10 @@ export async function askKkachi(q: string, ctx: string, history: AiTurn[]): Prom
       signal: ctrl.signal,
     });
     if (!r.ok) return null;
-    const j = (await r.json()) as { a?: string };
-    return j.a && j.a.trim().length > 8 ? j.a.trim() : null;
+    const j = (await r.json()) as { a?: string; next?: string[] };
+    if (!j.a || j.a.trim().length <= 8) return null;
+    const next = Array.isArray(j.next) ? j.next.filter((x) => typeof x === 'string' && x.length >= 4 && x.length <= 24).slice(0, 2) : [];
+    return { a: j.a.trim(), next };
   } catch {
     return null;
   } finally {

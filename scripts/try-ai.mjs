@@ -22,6 +22,7 @@ for (const q of qs) {
     const res = { code: 200, setHeader() {}, status(c) { this.code = c; return this; }, json(j) { done({ code: this.code, ...j }); }, end() { done({ code: this.code }); } };
     handler({ method: 'POST', body: { did: 'local-try', q, ctx, history } }, res);
   });
-  console.log(`\n사용자: ${q}\n까치(${out.code}): ${out.a ?? out.error}`);
+  console.log(`\n사용자: ${q}\n까치(${out.code}): ${out.a ?? out.error}
+  다음 제안: ${(out.next ?? []).join(' | ')}`);
   if (out.a) history.push({ q, a: out.a });
 }

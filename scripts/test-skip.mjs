@@ -25,11 +25,11 @@ for (let n = 0; n < 60; n++) {
   if (await page.locator('.kk-more').count()) break;
   const labels = await page.locator('.kc-pick').allInnerTexts();
   if (labels.includes('내일은 어때?')) { sawTomorrow = true; await page.locator('.kc-pick', { hasText: '내일은 어때?' }).click(); continue; }
-  const p = page.locator('.kc-pick').filter({ hasNotText: /이제 됐어|직접 물어볼래|광고 보고/ });
+  const p = page.locator('.kc-pick').filter({ hasNotText: /이제 됐어|직접 물어볼래|2번 더 물어보기/ });
   if (await p.count()) await p.first().click(); else if (await page.locator('.kc-pick', { hasText: '이제 됐어' }).count()) await page.locator('.kc-pick', { hasText: '이제 됐어' }).first().click();
 }
 check(sawTomorrow, "'내일은 어때?' 질문이 나온다");
-check(/내일 연애운은 \d+점/.test(await page.evaluate(() => document.querySelector('.kc')?.innerText ?? '')), '내일 점수를 말해 준다');
+check(/내일[^\n]{0,30}\d+점/.test(await page.evaluate(() => document.querySelector('.kc')?.innerText ?? '')), '내일 점수를 말해 준다');
 // 이틀 앞으로(하루 건너뛰기)
 await page.evaluate(() => {
   const back = (k) => { const d = new Date(`${k}T12:00:00`); d.setDate(d.getDate() - 2); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };

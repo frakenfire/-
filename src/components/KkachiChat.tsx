@@ -19,6 +19,7 @@ import type { GodGroup } from '../lib/tenGods.ts';
 import { splitSentences } from '../lib/sentences.ts';
 import { askKkachi, AI_FREE, AI_PER_AD, type AiTurn } from '../lib/kkachiAI.ts';
 import { showRewardAd, isRewarded, isUnsupportedFreePass } from '../lib/ads.ts';
+import { AdBadge } from './AdNotice.tsx';
 
 // 까치랑 정한 날의 기록. 다음 날 결과까지 붙는다. '기억하고 있어요' 에 쓴다
 type LogRow = { d: string; c?: string; plan: string; how?: string };
@@ -109,8 +110,8 @@ function Bot({ children, face }: { children: ReactNode; face?: string }) {
 }
 
 // 문장마다 줄을 바꾼다
-function Lines({ text }: { text: string }) {
-  return <>{splitSentences(text).map((l) => <span key={l} className="kc-s">{l}</span>)}</>;
+function Lines({ text, stagger = false }: { text: string; stagger?: boolean }) {
+  return <>{splitSentences(text).map((l, i) => <span key={l} className={stagger ? 'kc-s kc-s--late' : 'kc-s'} style={stagger ? { animationDelay: `${i * 0.7}s` } : undefined}>{l}</span>)}</>;
 }
 // 쪽지 한 장. 쪽지를 열면 이것부터 보이고, 대화는 그 아래에서 한다
 // (사장님 11-24: 쪽지를 열어 보면 쪽지를 알려 주고 그다음에 대화를 해야지)
@@ -151,11 +152,16 @@ function Me({ text }: { text: string }) {
 }
 
 // 고를 버튼과, 언제든 대화를 끝낼 수 있는 '오늘은 그만할래'(사장님 11-25: 그만하고 싶을 때 중단할 수 있어야)
+// 이 글자로 시작하는 버튼은 광고를 보는 버튼이다(버튼에 '광고' 표시를 단다)
+const AD_MARK = '광고 보고 ';
+
 function Pick({ options, onPick, onStop }: { options: string[]; onPick: (v: string) => void; onStop: (() => void) | null }) {
   return (
     <div className="kc-picks">
       {options.map((o) => (
-        <button key={o} type="button" className="kc-pick" onClick={() => onPick(o)}>{o}</button>
+        <button key={o} type="button" className="kc-pick" onClick={() => onPick(o)}>
+          {o.startsWith(AD_MARK) ? <><AdBadge label="광고" /> {o.slice(AD_MARK.length)}</> : o}
+        </button>
       ))}
       {onStop ? <button type="button" className="kc-stop" onClick={onStop}>오늘은 그만할래</button> : null}
     </div>
@@ -198,6 +204,8 @@ export function KkachiChat(p: Props) {
   const [pending, setPending] = useState<string | null>(null);
   const [typing, setTyping] = useState(false);
   const [adFail, setAdFail] = useState(false);
+  const [nexts, setNexts] = useState<string[]>(() => readJson(`ainext:${p.dateKey}:${ck}`, []));
+  const fresh = useRef(new Set<string>());
   const [yHow, setYHow] = useState(() => loadTalk(`how:${lastKey}:${ck}`));
   // 내 이야기: '답|날짜' 로 둔다. 오늘 전에 답한 것만 기억 목록에 꺼낸다
   // 고른 상황과 겹치거나 맞지 않는 질문은 뺀다(사장님 11-24: 선택해 놓고 또 묻지 말 것)
@@ -382,6 +390,12 @@ export function KkachiChat(p: Props) {
 
   // 3) 쪽지에서 궁금한 것. 답은 AI가 그 자리에서 쓴다(같은 말 반복 방지, 11-25). 실패하면 미리 써 둔 답.
   //    고민 하나에 하루 3번 무료, 광고 한 번에 2번 더(사주핑의 '핑' 자리를 보상형 광고가 맡는다).
+  const yKey = shiftDay(p.dateKey, -1);
+  const yFrees = readJson<string[]>(`aiq:${yKey}:${ck}`, []);
+  const yAsked = readJson<string[]>(`steps:${yKey}:${ck}`, [])
+    .filter((k) => k !== 'done')
+    .map((k) => (k.startsWith('f') ? yFrees[Number(k.slice(1))] ?? '' : turns.find((x) => x.k === k)?.btn ?? ''))
+    .filter(Boolean);
   const ctx = [
     `오늘 날짜: ${dayLabel(p.dateKey)} (내일은 ${dayLabel(shiftDay(p.dateKey, 1))}, 모레는 ${dayLabel(shiftDay(p.dateKey, 2))}). 자료의 날짜는 모두 오늘 이후다`,
     `고민: ${p.concernLabel}`,
@@ -400,26 +414,33 @@ export function KkachiChat(p: Props) {
     yearTalk ? `내년: ${yearTalk}` : '',
     known.length ? `사용자가 전에 알려 준 것: ${known.map((a) => `${a.k} ${answers[a.id]!.split('|')[0]}`).join(', ')}` : '',
     yPlan ? `지난번 까치와 정한 일: ${didOf(yPlan)}${yHow ? `(결과: ${yHow})` : ''}` : '',
+    yAsked.length ? `어제 사용자가 까치에게 물었던 것: ${yAsked.join(' / ')}` : '',
   ].filter(Boolean).join('\n');
   const FREE_Q = '직접 물어볼래';
-  const MORE = `광고 보고 ${AI_PER_AD}번 더 물어보기`;
+  const MORE = `${AD_MARK}${AI_PER_AD}번 더 물어보기`;
+  const MAX_ADS = 1;
   const qOf = (k: string) => (k.startsWith('f') ? frees[Number(k.slice(1))] ?? '' : turns.find((x) => x.k === k)?.btn ?? '');
   const history = (): AiTurn[] => steps.filter((k) => ai[k]).map((k) => ({ q: qOf(k), a: ai[k] }));
   const askAI = async (k: string, q: string) => {
     setPending(k);
-    const a = await askKkachi(q, ctx, history());
-    if (a) setAi((m) => { const nx = { ...m, [k]: a }; saveTalk(`ai:${p.dateKey}:${ck}`, JSON.stringify(nx)); return nx; });
+    const r = await askKkachi(q, ctx, history());
+    if (r) {
+      fresh.current.add(k);
+      setAi((m) => { const nx = { ...m, [k]: r.a }; saveTalk(`ai:${p.dateKey}:${ck}`, JSON.stringify(nx)); return nx; });
+      saveTalk(`ainext:${p.dateKey}:${ck}`, JSON.stringify(r.next));
+      setNexts(r.next);
+    }
     setPending(null);
   };
   const pushStep = (k: string) => { const nx = [...steps, k]; saveTalk(`steps:${p.dateKey}:${ck}`, JSON.stringify(nx)); setSteps(nx); };
 
-  bot(<><span className="kc-s">{p.name ? `${p.name}님, ` : ''}쪽지에서 더 궁금한 게 있으면 물어보세요.</span><span className="kc-s kc-hint">AI 답변</span></>, p.bird);
+  bot(<><span className="kc-s">{p.name ? `${p.name}님, ` : ''}쪽지 보고 더 궁금한 거 있어요?</span><span className="kc-s">아래 질문을 누르거나 직접 써서 물어보세요.</span><span className="kc-s">하루 {AI_FREE}번은 무료이고, 그다음엔 짧은 광고를 보면 {AI_PER_AD}번 더 물어볼 수 있어요.</span><span className="kc-s kc-hint">AI 답변</span></>, p.bird);
   const qSteps = steps.filter((k) => k !== 'done');
   for (const k of qSteps) {
     me(qOf(k));
     if (pending === k) { if (!stopped) { items.push(<Typing />); stopped = true; } break; }
     const t = turns.find((x) => x.k === k);
-    if (ai[k]) bot(<Lines text={ai[k]} />);
+    if (ai[k]) bot(<Lines text={ai[k]} stagger={fresh.current.has(k)} />);
     else if (t) bot(t.say);
     else bot('지금은 답을 가져오지 못했어요. 잠시 뒤에 다시 물어봐 주세요.');
   }
@@ -430,30 +451,38 @@ export function KkachiChat(p: Props) {
   const left = turns.filter((x) => !steps.includes(x.k));
   // 보여 줄 질문: 앞의 두 개 + '내일은 어때?' + 직접 물어볼래
   const fut = left.find((x) => x.k === 'tomorrow');
-  const offer = [...left.filter((x) => x.k !== 'tomorrow').slice(0, fut ? 2 : 3), ...(fut ? [fut] : [])];
+  // '내일은 어때?' 버튼이 있으면 내일 묻는 제안은 겹치니 뺀다
+  const aiNext = nexts.filter((q) => !frees.includes(q) && !turns.some((x) => x.btn === q) && !(fut && /내일/.test(q))).slice(0, 2);
+  const offer = [...left.filter((x) => x.k !== 'tomorrow').slice(0, Math.max(0, (fut ? 2 : 3) - aiNext.length)), ...(fut ? [fut] : [])];
+  const askFree = (q: string) => {
+    acted.current = true;
+    const k = `f${frees.length}`;
+    const nf = [...frees, q];
+    saveTalk(`aiq:${p.dateKey}:${ck}`, JSON.stringify(nf));
+    setFrees(nf); setTyping(false); pushStep(k); void askAI(k, q);
+  };
   if (!steps.includes('done') && !pending) {
     if (used < limit) {
       if (typing) {
         if (!stopped) {
-          items.push(<AskInput onCancel={() => setTyping(false)} onSend={(q) => {
-            acted.current = true;
-            const k = `f${frees.length}`;
-            const nf = [...frees, q];
-            saveTalk(`aiq:${p.dateKey}:${ck}`, JSON.stringify(nf));
-            setFrees(nf); setTyping(false); pushStep(k); void askAI(k, q);
-          }} />);
+          items.push(<AskInput onCancel={() => setTyping(false)} onSend={askFree} />);
           stopped = true;
         }
       } else {
-        ask([...offer.map((x) => x.btn), FREE_Q, ...(used ? [DONE] : [])], (v) => {
+        if (used && !stopped && !ended) items.push(<p className="kc-left">남은 질문 <b className="num">{limit - used}</b>번</p>);
+        ask([...aiNext, ...offer.map((x) => x.btn), FREE_Q, ...(used ? [DONE] : [])], (v) => {
           if (v === DONE) return pushStep('done');
           if (v === FREE_Q) return setTyping(true);
+          if (aiNext.includes(v)) return askFree(v);
           const t = turns.find((x) => x.btn === v)!;
           pushStep(t.k); void askAI(t.k, t.btn);
         }, used > 0);
       }
+    } else if (bonus >= MAX_ADS) {
+      bot(<><span className="kc-s">오늘 {luckName} 질문은 여기까지예요.</span><span className="kc-s">내일 새 쪽지가 오면 다시 {AI_FREE}번 무료로 물어볼 수 있어요.</span></>);
+      ask([DONE], () => pushStep('done'), true);
     } else {
-      bot(`${luckName} 질문은 오늘 ${limit}번을 다 썼어요. 광고를 하나 보면 ${AI_PER_AD}번 더 물어볼 수 있어요.`);
+      bot(<><span className="kc-s">오늘 무료 질문 {limit}번을 다 썼어요.</span><span className="kc-s">짧은 광고를 끝까지 보면 {AI_PER_AD}번 더 물어볼 수 있어요.</span><span className="kc-s">광고를 안 봐도 쪽지와 대화는 그대로 이어져요.</span></>);
       if (adFail) bot('광고를 불러오지 못했어요. 한 번 더 눌러 주세요.');
       ask([MORE, DONE], async (v) => {
         if (v === DONE) return pushStep('done');
