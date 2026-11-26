@@ -1,7 +1,7 @@
 import { AppLayout } from '../components/AppLayout.tsx';
 import { StampCard } from '../components/StampCard.tsx';
 import { FeedbackCard } from '../components/FeedbackCard.tsx';
-import { Mascot, KKACHI } from '../components/Mascot.tsx';
+import { KKACHI } from '../components/Mascot.tsx';
 import { todayVibe } from '../lib/dayVibe.ts';
 import { todayKey } from '../lib/dateSeed.ts';
 import { sajuToday, dailyZodiacRanking } from '../lib/saju.ts';
@@ -136,12 +136,16 @@ export function HomeScreen({
           문장은 억지 줄바꿈(softBreak 14자)을 걷고 글자 폭에 맞춰 고르게 나눈다.
           '오늘은 손에 / 익은 방식대로' 처럼 낱말 중간이 갈라졌다(사장님 2026-10-22). */}
       {today ? (
-        <section className="hx hx--done">
-          <Mascot score={today.score} size={64} className="hx__orb hx__orb--done" />
-          <div className="hx__top">
-            <span className="hx__kw">{today.concern ? `오늘의 ${today.concern}` : '오늘의 운세'}</span>
+        // 오늘 쪽지를 이미 본 사람의 첫 화면도 같은 하늘빛 카드와 둥실 까치로(11-26: 다시 온 사람은 옛 디자인이 그대로였다)
+        <section className="ih ih--done">
+          <div className="ih__stage ih__stage--done" aria-hidden>
+            <i className="ih__star ih__star--1" /><i className="ih__star ih__star--3" /><i className="ih__star ih__star--2" />
+            <span className="ih__bubble">{talkDone ? '내일 또 올게요!' : '이야기 남았어요!'}</span>
+            <span className="ih__fly"><img className="ih__bird" src={today.score >= 73 ? KKACHI.happy : KKACHI.base} alt="" width={120} height={120} /></span>
+            <i className="ih__shadow" />
           </div>
-          <div className="hx__score">
+          <span className="ih__kw">{today.concern ? `오늘의 ${today.concern}` : '오늘의 운세'}</span>
+          <div className="hx__score ih__score">
             <span className="hx__ring" style={{ ['--p' as string]: `${today.score}%` }} aria-hidden>
               <b className="num">{today.score}</b>
               <i>점</i>

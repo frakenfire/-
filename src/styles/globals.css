@@ -3294,12 +3294,9 @@ strong {
 
 /* 리뉴얼 5: 메인. 점신처럼 위는 둥근 입체 그림과 큰 글, 아래는 고민 칩과 바로가기 */
 .hx { position: relative; display: flex; flex-direction: column; align-items: flex-start; margin-bottom: 20px; padding: 24px 20px 20px; border-radius: 20px; border: 1.5px solid var(--gray-900); background: var(--white); }
-.hx__orb { position: absolute; top: 14px; right: 14px; animation: hx-float 3.2s ease-in-out infinite; }
 @keyframes hx-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
-.hx__kw { font-size: 13px; line-height: 19.5px; font-weight: 600; color: var(--brand-strong); }
 .hx__cta { width: 100%; margin-top: 16px; }
 .hx__cta--sub { margin-top: 8px; }
-.hx__top { display: flex; width: 100%; align-items: center; justify-content: space-between; }
 .hx__score { display: flex; align-items: center; gap: 16px; margin-top: 14px; width: 100%; }
 .hx__ring { position: relative; flex: none; display: flex; align-items: baseline; justify-content: center; width: 104px; height: 104px; padding-top: 28px; border-radius: 50%; background: conic-gradient(#3182f6 var(--p), #e5e8eb 0); }
 .hx__ring::before { content: ''; position: absolute; inset: 9px; border-radius: 50%; background: var(--white); }
@@ -3325,12 +3322,9 @@ strong {
 .rk__me { margin: 14px 0 0; text-align: center; font-size: 15px; line-height: 22.5px; font-weight: 500; color: var(--gray-700); }
 .rk__me b { font-weight: 700; color: var(--brand-strong); }
 .rk__all { width: 100%; margin-top: 14px; }
-@media (prefers-reduced-motion: reduce) { .hx__orb { animation: none; } }
 
 /* 리뉴얼 6: 입체 그림 */
 .art { display: block; flex: none; object-fit: contain; user-select: none; }
-.hx--done .hx__top { padding-right: 76px; }
-.hx__orb--done { top: 16px; right: 16px; }
 /* 첫 화면 인트로(11-26). 하늘빛 바탕에 까치가 날아 들어와 둥실 뜨고, 말풍선이 톡 튄다 */
 .ih { position: relative; display: flex; flex-direction: column; align-items: center; margin-bottom: 20px; padding: 8px 20px 20px; border-radius: 24px; border: 1px solid var(--gray-100); background: linear-gradient(180deg, var(--brand-soft) 0%, var(--brand-soft) 38%, var(--white) 82%); overflow: hidden; text-align: center; }
 .ih__stage { position: relative; width: 100%; height: 196px; }
@@ -3356,6 +3350,12 @@ strong {
 @keyframes ih-pop { 0% { transform: scale(0); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
 @keyframes ih-twinkle { 0%, 100% { transform: scale(0.6); opacity: 0.35; } 50% { transform: scale(1.15); opacity: 1; } }
 @keyframes ih-up { 0% { transform: translateY(10px); opacity: 0; } 100% { transform: none; opacity: 1; } }
+/* 다시 온 사람: 까치 무대를 조금 낮게, 점수와 오늘 쪽지 질문은 가운데 한 줄로 */
+.ih__stage--done { height: 150px; }
+.ih__stage--done .ih__fly { top: 18px; width: 120px; margin-left: -60px; }
+.ih__stage--done .ih__bird { width: 120px; height: 120px; }
+.ih__stage--done .ih__bubble { margin-left: 22px; }
+.ih__score { justify-content: center; margin-top: 10px; text-align: left; animation: ih-up 0.5s ease 0.45s both; }
 @media (prefers-reduced-motion: reduce) {
   .ih * { animation: none !important; }
 }
