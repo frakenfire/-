@@ -90,7 +90,8 @@ export function HomeScreen({
   const todayKw = personaKeyword(today?.persona);
   // 오늘 까치 대화를 끝냈는지(마무리 선택을 했거나 그만하기를 눌렀는지)
   const dk = todayKey(new Date());
-  const talkDone = !!(loadTalk(`plan:${dk}:${today?.ck ?? ''}`) || loadTalk(`end:${dk}:${today?.ck ?? ''}`));
+  // 끝까지 갔는지: 궁금한 것까지 '이제 됐어' 를 눌렀거나 그만하기를 눌렀는지(할 일만 정한 건 아직 덜 끝난 것)
+  const talkDone = !!((loadTalk(`steps:${dk}:${today?.ck ?? ''}`) ?? '').includes('"done"') || loadTalk(`end:${dk}:${today?.ck ?? ''}`));
   // 순위는 그 띠와 오늘 날짜(일진)의 사이로 매긴다. '찰떡 사이' 만 적으면 누구와
   // 찰떡인지가 없다. 오늘 날의 띠는 순위에서 자기 자신(비화·자형)인 띠다.
   const dayAnimal = findZodiac(ranking.find((r) => r.relation === 'self' || r.relation === 'selfPunish')?.animal ?? '');
