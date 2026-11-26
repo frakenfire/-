@@ -30,7 +30,7 @@ function bad(t) {
   return !t || t.length < 8 || BANNED.test(t);
 }
 function clean(t) {
-  return t.replace(/["“”‘’]/g, '').replace(/[·…]/g, ' ').replace(/습니다/g, '어요').replace(/\s+\n/g, '\n').trim();
+  return t.replace(/["“”‘’]/g, '').replace(/[·…]/g, ' ').replace(/습니다/g, '어요').replace(/그렇답니다/g, '그래요').replace(/답니다/g, '대요').replace(/이유에요/g, '이유예요').replace(/\s+\n/g, '\n').trim();
 }
 
 async function gemini(key, prompt, withThink) {

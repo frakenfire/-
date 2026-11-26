@@ -1,7 +1,7 @@
 import { AppLayout } from '../components/AppLayout.tsx';
 import { StampCard } from '../components/StampCard.tsx';
 import { FeedbackCard } from '../components/FeedbackCard.tsx';
-import { Mascot } from '../components/Mascot.tsx';
+import { Mascot, KKACHI } from '../components/Mascot.tsx';
 import { todayVibe } from '../lib/dayVibe.ts';
 import { todayKey } from '../lib/dateSeed.ts';
 import { sajuToday, dailyZodiacRanking } from '../lib/saju.ts';
@@ -160,14 +160,27 @@ export function HomeScreen({
           </button>
         </section>
       ) : (
-        <section className="hx">
-          <Mascot size={84} className="hx__orb" />
-          <span className="hx__kw">{zodiac && saju ? `오늘의 ${zodiac.label} 운세` : '까치가 물고 온 오늘의 한마디'}</span>
-          <p className="hx__line">{glue(zodiac && saju ? saju.title : vibe.head)}</p>
-          <p className="hx__hint">{glue(zodiac && saju ? saju.headline.split(/(?<=\.)\s+/)[0] : vibe.line)}</p>
-          <button type="button" className="btn btn--primary hx__cta" onClick={() => onStart()}>
+        // 첫 화면(11-26 사장님: 세련되고 귀엽게, 모션도). 까치가 쪽지를 물고 날아와 둥실 떠 있고, 말풍선이 톡 튄다
+        <section className="ih">
+          <div className="ih__stage" aria-hidden>
+            <i className="ih__star ih__star--1" /><i className="ih__star ih__star--2" /><i className="ih__star ih__star--3" /><i className="ih__star ih__star--4" />
+            <span className="ih__bubble">오늘 쪽지 왔어요!</span>
+            <span className="ih__fly"><img className="ih__bird" src={KKACHI.happy} alt="" width={148} height={148} /></span>
+            <i className="ih__shadow" />
+          </div>
+          <span className="ih__kw">{zodiac && saju ? `오늘의 ${zodiac.label} 운세` : '까치가 물고 온 오늘의 한마디'}</span>
+          <p className="ih__line">{glue(zodiac && saju ? saju.title : vibe.head)}</p>
+          <p className="ih__hint">{glue(zodiac && saju ? saju.headline.split(/(?<=\.)\s+/)[0] : vibe.line)}</p>
+          <button type="button" className="btn btn--primary hx__cta ih__cta" onClick={() => onStart()}>
             {todayNoteName ? '다른 고민도 보기' : '오늘 쪽지 열기'}
           </button>
+          {!todayNoteName ? (
+            <ol className="ih__steps">
+              <li><b>1</b>생일 넣기</li>
+              <li><b>2</b>고민 고르기</li>
+              <li><b>3</b>까치랑 이야기</li>
+            </ol>
+          ) : null}
           {todayNoteName && onReopen ? (
             <button type="button" className="btn btn--weak hx__cta hx__cta--sub" onClick={onReopen}>
               오늘 뽑은 {todayNoteName} 쪽지 다시 보기

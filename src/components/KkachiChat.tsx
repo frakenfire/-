@@ -275,7 +275,7 @@ export function KkachiChat(p: Props) {
   const decDos = [dec.do, ...(dec.more?.dos ?? [])];
   const doItems = restDay
     ? [...ansActs.map((t) => ({ action: asItem(t), why: '' })), ...decDos.filter((x) => !BIG_MOVE.test(x.action)), ...QUIET_DO[p.concernKey].map((t) => ({ action: t, why: '' }))].slice(0, 3)
-    : decDos.slice(0, 3);
+    : [...decDos, ...QUIET_DO[p.concernKey].map((t) => ({ action: t, why: '' }))].slice(0, 3); // 보통 날도 3개(11-26 점검: 이직 2개)
   const dontItems = [dec.dont, ...(dec.more?.donts ?? [])].slice(0, 3);
   const doList = doItems.map((x) => x.action);
   const dontList = dontItems.map((x) => x.action);
