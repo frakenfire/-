@@ -257,7 +257,7 @@ export async function saveResultCard(input: SaveInput): Promise<boolean> {
     // 워터마크
     ctx.fillStyle = '#8b95a1';
     ctx.font = 'bold 24px ' + CARD_FONT;
-    ctx.fillText('까치 운세 · 까치가 물어다 준 오늘의 운세', cx, H - 92);
+    ctx.fillText('까치가 물어다 준 운세 · 매일 오는 사주 쪽지', cx, H - 92);
 
     const dataUrl = canvas.toDataURL('image/png');
     // 저장할 때마다 파일명이 겹치지 않게 날짜+시각을 붙인다.

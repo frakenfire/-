@@ -37,10 +37,19 @@ const GROUP_DAY: Record<GodGroup, string> = {
   support: '생각이 깊어지고 주변의 도움을 받기 쉬운',
 };
 // '왜 그런가요' 끝 문장. 점수 구간으로 결론과 같은 쪽을 가리킨다(숫자는 아래 점수 줄에 있으니 말로만)
-const WHY_TAIL: Record<'good' | 'ok' | 'hard', (luck: string) => string> = {
-  good: (l) => `${l}도 좋은 편이라 마음먹은 일을 행동으로 옮겨 보기 좋아요.`,
-  ok: (l) => `다만 ${l}은 무난한 편이라 서두르기보다 한 걸음씩 가는 게 좋아요.`,
-  hard: (l) => `다만 ${l}이 약한 편이라 아래 할 일도 한 번에 몰아서 하기보다 하나씩 가볍게 해 보는 게 좋아요.`,
+// '왜 그런가요'(11-26 사장님: '무오일주인 ○○님에게 책임감과 남의 시선을…' 은 무슨 말인지 모르겠다).
+// 일주 이름 같은 용어 대신, 오늘 들어온 글자가 무슨 자리인지 → 그래서 오늘 어떤지 → 점수 순서로 쉬운 말로 쓴다.
+const GROUP_WHY: Record<GodGroup, [string, string]> = {
+  self: ['친구와 경쟁자', '주변 사람이 자꾸 눈에 들어오기 쉬워요'],
+  output: ['나를 표현하는 힘', '마음먹은 걸 밖으로 드러내고 싶어지기 쉬워요'],
+  wealth: ['돈과 실속', '눈앞의 것을 먼저 챙기고 싶어지기 쉬워요'],
+  authority: ['일과 책임', '해야 할 일이 평소보다 무겁게 느껴지기 쉬워요'],
+  support: ['도움과 쉼', '잠시 기대고 쉬고 싶어지기 쉬워요'],
+};
+const WHY_TAIL: Record<'good' | 'ok' | 'hard', string> = {
+  good: '좋은 편이라 마음먹은 일을 해 보기 좋아요.',
+  ok: '무난한 편이라 하던 일을 차분히 이어 가면 충분해요.',
+  hard: '조금 약한 편이라 오늘은 무리하지 않는 게 좋아요.',
 };
 // 상황마다 '좋은 날' 이 가리키는 일이 다르다(첫 직장을 찾는 사람에게 '이직 준비', 혼자인 사람에게 '마음을 전하기' 는 안 맞는다)
 const WHEN_OPT: Record<string, [string, string]> = {
@@ -271,7 +280,6 @@ export function KkachiChat(p: Props) {
   const optScene = SCENE_BY_OPTION[`${p.concernKey}/${opt}`]?.[p.read.todayGroup];
   const base0 = CONCERN_TODAY[p.concernKey][p.read.todayGroup];
   const scene = { head: optScene?.head ?? base0.head, scene: optScene?.scene ?? base0.scene, act: optScene?.act ?? base0.act };
-  const pillar0 = p.read.chart.dayPillar;
   const ansSents = splitSentences(pick.line);
   const ansActs = ansSents.slice(1).filter((t) => /(보세요|두세요|좋아요|괜찮아요)\.?$/.test(t));
   const ansWhy = ansSents.slice(1).filter((t) => !ansActs.includes(t));
@@ -287,7 +295,8 @@ export function KkachiChat(p: Props) {
   const dontItems = [dec.dont, ...(dec.more?.donts ?? [])].slice(0, 3);
   const doList = doItems.map((x) => x.action);
   const dontList = dontItems.map((x) => x.action);
-  const why = `${pillar0 ? `${pillar0.name}인 ${p.name ? `${p.name}님` : '나'}에게 ` : ''}오늘은 ${GROUP_DAY[p.read.todayGroup]} 날이에요. ${restDay ? `다만 ${luckName}이 약한 편이라 오늘은 무리하지 않는 게 좋아요.` : WHY_TAIL[p.band](luckName)}`;
+  const [whyRole, whyEffect] = GROUP_WHY[p.read.todayGroup];
+  const why = `오늘은 사주로 보면 ${withJosa(whyRole, '이가')} 들어오는 날이에요. 그래서 ${whyEffect}. ${withJosa(luckName, '은는')} ${p.score}점으로 ${WHY_TAIL[p.band]}`;
 
   // 어제보다 왜 오르고 떨어졌는지: 어제와 오늘 날의 성격을 대고, 그 성격이 이 고민에서 만드는 장면을 말한다.
   // 장면 문장은 제미나이가 미리 여러 벌 뽑아 둔 것(whyChange.ts)을 날짜로 돌려 같은 말이 잘 안 겹친다(사장님 11-25)

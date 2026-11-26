@@ -3866,7 +3866,11 @@ strong {
 .kc-s {
   display: block;
 }
+/* 문장 사이와 한 문장 안의 줄바꿈 간격을 같게(11-26: 줄 간격이 들쭉날쭉) */
 .kc-s + .kc-s {
+  margin-top: 0;
+}
+.kc-s + .kc-hint {
   margin-top: 6px;
 }
 /* 새로 받은 AI 답은 한 문장씩 나타난다(대화하는 느낌, 11-26) */

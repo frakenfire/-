@@ -175,7 +175,7 @@ export async function saveCompatCard(input: CompatCardInput): Promise<boolean> {
     ctx.fillText('나도 궁합 보러가기', cx, cardY + cardH - 120);
     ctx.fillStyle = '#8b95a1';
     ctx.font = `bold 34px ${CARD_FONT}`;
-    ctx.fillText('[까치 운세] 궁합', cx, cardY + cardH - 60);
+    ctx.fillText('[까치가 물어다 준 운세] 궁합', cx, cardY + cardH - 60);
 
     const dataUrl = canvas.toDataURL('image/png');
     const now = new Date();

@@ -31,14 +31,14 @@ export function buildShareText(b: ShareBriefing): string {
   // 남에게 시키는 말이 된다(실기기에서 받아본 사용자 지적). 생년월일과
   // 명식은 절대 넣지 않는다 - 단톡방에 던져지는 글이다.
   const head = b.topic
-    ? `[까치 운세] ${b.topic} ${b.score}점`
+    ? `[까치가 물어다 준 운세] ${b.topic} ${b.score}점`
     : b.brag
-      ? `[까치 운세] ${b.title}, 오늘 점수 ${b.score}점 (${b.brag})`
-      : `[까치 운세] ${b.title}, 오늘 점수 ${b.score}점`;
+      ? `[까치가 물어다 준 운세] ${b.title}, 오늘 점수 ${b.score}점 (${b.brag})`
+      : `[까치가 물어다 준 운세] ${b.title}, 오늘 점수 ${b.score}점`;
   const quote = !b.topic && b.pinpoint ? b.pinpoint : b.headline;
   if (b.persona) {
     // 카톡 목록에는 첫 줄만 보인다. 20자 안쪽으로 점수부터(조사 2026-10-19).
-    const top = b.topic ? `[까치 운세] ${b.topic} ${b.score}점` : `[까치 운세] 오늘 ${b.score}점`;
+    const top = b.topic ? `[까치가 물어다 준 운세] ${b.topic} ${b.score}점` : `[까치가 물어다 준 운세] 오늘 ${b.score}점`;
     return [top, b.persona, ``, `"${quote}"`, ``, `나도 보러가기`].join('\n');
   }
   return [head, ``, `"${quote}"`, ``, `나도 보러가기`].join('\n');
@@ -121,7 +121,7 @@ export async function shareMessage(text: string, path = '/'): Promise<ShareOutco
   };
   if (typeof nav.share === 'function') {
     try {
-      await nav.share({ title: '까치 운세', text });
+      await nav.share({ title: '까치가 물어다 준 운세', text });
       return 'shared';
     } catch (e) {
       if (isAbort(e)) return 'cancelled'; // 사용자가 취소 복사로 넘어가지 않는다
