@@ -93,7 +93,13 @@ export function ResultScreen({ result, note, busy, onShare, userName, spin = 0, 
       if (p < 1) raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
+    // 웹뷰가 가려진 동안엔 requestAnimationFrame 이 안 돈다. 그러면 점수가
+    // 0점에 멈춘 채 남는다. 시간이 지나면 차오르기와 상관없이 최종 점수를 박는다.
+    const done = window.setTimeout(() => setShownTotal(headScore), dur + 150);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.clearTimeout(done);
+    };
   }, [headScore]);
 
   const RING = 2 * Math.PI * 54;

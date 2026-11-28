@@ -2189,9 +2189,13 @@ strong {
 .note--tint1 { background: #fff9e7; border-color: #ffefbf; }
 .note--tint2 { background: #ffeeee; border-color: #ffd4d6; }
 
+/* 들어오는 움직임에 투명도는 쓰지 않는다. 토스 웹뷰는 광고가 덮는 동안이나
+   화면이 가려진 동안 애니메이션을 멈추는데, opacity 0 에서 시작하면 결과 화면
+   전체(고민 더 보기까지)가 투명한 채로 갇혀 '쪽지 다음에 아무것도 안 뜬다'가 된다.
+   위치만 움직이면 멈춰도 내용은 보인다. (봉투와 같은 규칙) */
 @keyframes rise-in {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: translateY(0); }
+  from { transform: translateY(8px); }
+  to { transform: translateY(0); }
 }
 .app__body > * {
   animation: rise-in 0.22s ease-out both;
@@ -2268,16 +2272,16 @@ strong {
 .note--idle:nth-child(2) { animation-delay: 80ms, 1.2s; }
 .note--idle:nth-child(3) { animation-delay: 160ms, 1.9s; }
 @keyframes note-in {
-  from { opacity: 0; transform: translateY(12px); }
-  to { opacity: 1; transform: translateY(0); }
+  from { transform: translateY(12px); }
+  to { transform: translateY(0); }
 }
 
 /* ── 결과 위 한 줄 ── */
 
 /* ── 화면 전환: 오른쪽에서 밀려 들어온다 ── */
 @keyframes screen-in {
-  from { opacity: 0; transform: translateX(18px); }
-  to { opacity: 1; transform: translateX(0); }
+  from { transform: translateX(18px); }
+  to { transform: translateX(0); }
 }
 .app__body {
   animation: screen-in 0.24s ease-out both;
@@ -2385,8 +2389,8 @@ strong {
   animation: faq-in 0.32s ease-out both;
 }
 @keyframes faq-in {
-  from { opacity: 0; transform: translateX(14px); }
-  to { opacity: 1; transform: translateX(0); }
+  from { transform: translateX(14px); }
+  to { transform: translateX(0); }
 }
 .faq__dots {
   display: flex;
