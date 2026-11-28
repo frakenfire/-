@@ -1,0 +1,21 @@
+/* 까치랑 이야기 — 대화방과 홈 입구.
+   말풍선·버튼은 기존 kc-* 를 그대로 쓴다. 여기는 방 머리와 기억 카드, 홈 카드만.
+   들어올 때 투명도는 쓰지 않는다. 멈춘 웹뷰에서 글이 투명한 채로 갇힌다. */
+.kkt-hero{margin-bottom:16px}
+.kkt-hero__sub{margin:6px 0 0;font-size:15px;line-height:22.5px;font-weight:500;color:var(--gray-700);word-break:keep-all}
+.kkt-mem{margin:0 0 16px;padding:16px 18px;border-radius:16px;background:var(--gray-50)}
+.kkt-mem__head{margin:0 0 8px;font-size:13px;line-height:19.5px;font-weight:700;color:var(--gray-600)}
+.kkt-mem__list{margin:0;padding:0;list-style:none}
+.kkt-mem__list li{font-size:15px;line-height:22.5px;color:var(--gray-800);word-break:keep-all}
+.kkt-mem__list li+li{margin-top:4px}
+.kkt-mem__list b{font-weight:700;color:var(--gray-900)}
+.kkt-mem__list li.kkt-mem__q{font-size:13px;line-height:19.5px;color:var(--gray-600)}
+.kkt .kc-bub .kc-s+.kc-s.kc-why,.kkt .kc-bub .kc-s.kc-why+.kc-s{margin-top:12px}
+.kkt .kc-bub .kc-why .kc-s+.kc-s{margin-top:0}
+.kkt-home__row{display:flex;align-items:center;gap:12px}
+.kkt-home__bird{flex:none;width:48px;height:48px}
+.kkt-home__line{margin:0;font-size:16px;line-height:24px;color:var(--gray-800);word-break:keep-all}
+.kkt-home__cta{margin-top:14px}
+.kkt-home__sub{margin:10px 0 0;font-size:13px;line-height:19.5px;font-weight:500;color:var(--gray-600);text-align:center}
+.kkt-home--locked .kkt-home__line{color:var(--gray-700)}
+.kkt-home--result{margin-bottom:8px}
