@@ -293,8 +293,27 @@ const __KK = (function (React, D) {
     ];
   }
 
+  // 엔진의 여러 칸이 같은 문장을 돌려줄 때가 있다(예: 오늘 기운과 태어난 자리 관계가
+  // 같은 풀이로 떨어질 때). 한 답 안에서 같은 문장은 처음 한 번만 말한다.
   function answerOf(q) {
-    return clean(q.build().map((b) => b.filter((p) => (typeof p === 'string' ? p && p.trim() : p && (p.k || (p.v && p.v.length))))));
+    const seen = new Set();
+    const fresh = (line) => {
+      const key = String(line).trim();
+      if (key.length <= 12) return true;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    };
+    const bubbles = q.build().map((b) =>
+      b
+        .map((p) => {
+          if (typeof p === 'string') return sents(p).filter(fresh).join(' ');
+          if (!p) return p;
+          return { k: p.k, v: (p.v || []).filter(fresh) };
+        })
+        .filter((p) => (typeof p === 'string' ? p && p.trim() : p && (p.k ? p.v.length : p.v && p.v.length))),
+    );
+    return clean(bubbles);
   }
 
   // 직접 쓴 질문은 서버의 AI 가 답한다. 내 사주에서 계산한 것만 자료로 넘긴다.

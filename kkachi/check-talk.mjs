@@ -11,6 +11,10 @@
 //  4. 기억: 새로고침 뒤 대화가 남는지, 다음 날 지난 질문을 기억하는지, 지우면 사라지는지
 //  5. 직접 물어보기: AI 답이 오면 붙고, 못 오면 질문 횟수를 안 쓰는지
 //  6. 쪽지와 숫자가 같은지, 뒤로가기, 그만하기와 다시 하기, 저장이 막힌 웹뷰
+//  7. 퍼널: 대화방은 오늘 쪽지(광고)를 연 뒤에만 열린다. 쪽지 전에는 홈 카드가
+//     쪽지로 보내고, 쪽지 결과 화면이 정문이며, 날이 바뀌면 다시 잠긴다.
+//
+// 오늘 쪽지는 처음에 한 번 실제로 뽑아 두고(DRAW), 다른 점검은 그 기록을 심어서 시작한다.
 //
 // 서버(AI)는 가짜 응답으로 바꿔 돌린다. 점검 때문에 진짜 서버에 질문이 나가지 않는다.
 
@@ -54,7 +58,9 @@ const browser = await chromium.launch({
 const kstToday = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
 const kstDay = (off) => new Date(Date.now() + 9 * 3600e3 + off * 86400e3).toISOString().slice(0, 10);
 
-async function open({ frozen = false, birth = BIRTH, seed = {}, storage = 'ok', ai = 'ok' } = {}) {
+let DRAW = null;
+async function open({ frozen = false, birth = BIRTH, seed = {}, storage = 'ok', ai = 'ok', draw = true } = {}) {
+  if (draw && DRAW) seed = { tomorrowNoteTodayDraw: DRAW, ...seed };
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, locale: 'ko-KR', timezoneId: 'Asia/Seoul' });
   if (storage === 'blocked') {
     await ctx.addInitScript(() => {
@@ -155,7 +161,13 @@ async function verify(p, where) {
   check(d.faded.length === 0, `${where} 투명하게 갇힌 글 없음`, d.faded.slice(0, 4).join(','));
   check(d.broken.length === 0, `${where} 깨진 글자 없음`, d.broken.join(' / '));
   check(!d.ox, `${where} 가로 스크롤 없음`);
-  check(d.small.length === 0, `${where} 버튼이 44px 이상`, d.small.join(','));
+  // 버튼이 막 그려지는 순간에 재면 크기가 덜 잡힌다. 작게 나오면 한 프레임 뒤 다시 잰다.
+  let small = d.small;
+  if (small.length) {
+    await p.waitForTimeout(300);
+    small = (await probe(p)).small;
+  }
+  check(small.length === 0, `${where} 버튼이 44px 이상`, small.join(','));
   check(p.errs.length === 0, `${where} 콘솔 에러 없음`, p.errs.join(' | '));
   p.errs.length = 0;
   return d;
@@ -177,11 +189,85 @@ async function settle(p, ms = 16000) {
 }
 
 async function enter(p) {
-  await tap(p, '까치한테 물어보기');
+  await tap(p, '까치랑 더 이야기하기');
   return settle(p);
 }
 
 const lsGet = (p, k) => p.evaluate((key) => { try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch { return null; } }, k);
+
+// ── 0. 퍼널 — 오늘 쪽지를 실제로 뽑고, 그 기록을 다른 점검에 쓴다 ──
+async function waitFor(p, test, ms = 20000) {
+  const t0 = Date.now();
+  let d = await probe(p);
+  while (Date.now() - t0 < ms) {
+    d = await probe(p);
+    if (test(d)) return d;
+    await p.waitForTimeout(300);
+  }
+  return d;
+}
+
+async function funnel(frozen) {
+  const tag = `[퍼널${frozen ? '/정지' : ''}]`;
+  const p = await open({ frozen, draw: false });
+  try {
+    let d = await verify(p, `${tag} 쪽지 전 홈`);
+    check(d.btns.includes('오늘 쪽지 먼저 열기') && !d.btns.includes('까치랑 더 이야기하기'), `${tag} 쪽지 전에는 홈에서 대화방으로 못 간다`, d.btns.join('/'));
+    check(d.btns.includes('오늘 쪽지 열기'), `${tag} 오늘 쪽지 열기 버튼은 그대로다`);
+    check(d.t.includes('까치랑 이야기는 오늘 쪽지를 연 뒤에 열려요'), `${tag} 왜 잠겼는지 말해 준다`);
+    await tapExact(p, '오늘 쪽지 먼저 열기');
+    await p.waitForTimeout(600);
+    d = await probe(p);
+    check(d.btns.some((x) => /정보로 볼게요/.test(x)), `${tag} 잠긴 카드를 누르면 쪽지 여는 길로 간다`, d.btns.join('/'));
+    await tap(p, '정보로 볼게요');
+    await p.waitForTimeout(600);
+    await tap(p, '연애');
+    await p.waitForTimeout(600);
+    await tap(p, '썸을');
+    await p.waitForTimeout(800);
+    d = await verify(p, `${tag} 쪽지 고르기`);
+    check(d.t.includes('광고 뒤에 열려요'), `${tag} 쪽지는 여전히 광고 뒤에 열린다`, d.t.slice(0, 120).replace(/\n/g, ' '));
+    await p.locator('button.note').first().click({ force: true });
+    d = await waitFor(p, (x) => /오늘의 쪽지/.test(x.t) && x.btns.some((b) => /그만/.test(b)));
+    check(!d.btns.includes('까치한테 더 물어보기'), `${tag} 쪽지 첫 대화 중에는 대화방 버튼이 없다`, d.btns.join('/'));
+    await tapExact(p, '오늘은 그만할래');
+    d = await waitFor(p, (x) => x.btns.includes('까치한테 더 물어보기'));
+    check(d.btns.includes('까치한테 더 물어보기'), `${tag} 첫 대화가 끝나면 결과 화면에 대화방 정문이 뜬다`, d.btns.join('/').slice(0, 120));
+    check(d.btns.some((x) => /광고$/.test(x)), `${tag} 다른 고민(광고) 버튼도 그대로다`);
+    await verify(p, `${tag} 결과 화면 정문`);
+    if (!frozen && !DRAW) DRAW = await p.evaluate(() => localStorage.getItem('tomorrowNoteTodayDraw'));
+    await tapExact(p, '까치한테 더 물어보기');
+    d = await settle(p);
+    check(d.t.includes('까치랑 이야기') && d.btns.includes('나에 대해'), `${tag} 정문으로 들어가면 대화방`, d.btns.join('/'));
+    await verify(p, `${tag} 대화방`);
+    await p.locator('#tn-navbar button').first().click({ force: true });
+    await p.waitForTimeout(700);
+    d = await probe(p);
+    check(d.btns.includes('까치한테 더 물어보기'), `${tag} 대화방에서 뒤로가면 쪽지 결과로`, d.btns.join('/').slice(0, 80));
+    await p.reload();
+    await p.waitForTimeout(1500);
+    d = await verify(p, `${tag} 쪽지 뒤 홈`);
+    check(d.btns.includes('까치랑 더 이야기하기') && !d.btns.includes('오늘 쪽지 먼저 열기'), `${tag} 쪽지를 연 날엔 홈 카드가 열린다`, d.btns.join('/'));
+  } catch (e) {
+    check(false, `${tag} 흐름 완주`, e.message.split('\n')[0]);
+  }
+  await p.context().close();
+}
+
+// 어제 연 쪽지로는 오늘 대화방이 안 열린다
+async function nextDay() {
+  const old = JSON.parse(DRAW);
+  old.date = kstDay(-1);
+  for (const k of Object.keys(old.by || {})) if (old.by[k] && typeof old.by[k] === 'object' && 'date' in old.by[k]) old.by[k].date = old.date;
+  const p = await open({ draw: false, seed: { tomorrowNoteTodayDraw: old, [`${PRE}kk:talk:${old.date}`]: { log: [{ k: ['어제 대화'] }], used: 2, bonus: 0 } } });
+  try {
+    const d = await verify(p, '[다음 날] 홈');
+    check(d.btns.includes('오늘 쪽지 먼저 열기') && !d.btns.includes('까치랑 더 이야기하기'), '[다음 날] 어제 쪽지로는 대화방이 다시 잠긴다', d.btns.join('/'));
+  } catch (e) {
+    check(false, '[다음 날] 흐름 완주', e.message.split('\n')[0]);
+  }
+  await p.context().close();
+}
 
 // ── 1. 답 전수 ──────────────────────────────────────────
 async function dataSweep() {
@@ -427,7 +513,7 @@ async function memory() {
     const left = await p.evaluate((pre) => Object.keys(localStorage).filter((k) => k.startsWith(pre)), PRE);
     check(left.length === 0, '[지우기] 정보를 지우면 대화와 기억도 지워진다', left.join(','));
     d = await verify(p, '[지우기] 지운 뒤 홈');
-    check(d.btns.includes('생일 넣고 시작하기'), '[지우기] 홈 카드가 생일 넣기로 바뀐다', d.btns.join('/'));
+    check(d.btns.includes('오늘 쪽지 먼저 열기'), '[지우기] 홈 카드가 다시 잠긴다', d.btns.join('/'));
   } catch (e) {
     check(false, '[기억] 흐름 완주', e.message.split('\n')[0]);
   }
@@ -437,8 +523,8 @@ async function memory() {
   p = await open({ birth: null });
   try {
     let d = await verify(p, '[처음] 홈');
-    check(d.btns.includes('생일 넣고 시작하기') && !d.btns.includes('까치한테 물어보기'), '[처음] 생일이 없으면 생일 넣기 버튼', d.btns.join('/'));
-    await tapExact(p, '생일 넣고 시작하기');
+    check(d.btns.includes('오늘 쪽지 먼저 열기') && !d.btns.includes('까치랑 더 이야기하기'), '[처음] 생일이 없으면 쪽지 먼저', d.btns.join('/'));
+    await tapExact(p, '오늘 쪽지 먼저 열기');
     await p.waitForTimeout(700);
     d = await probe(p);
     check(d.t.includes('언제 태어났나요'), '[처음] 누르면 생년월일 화면', d.t.slice(0, 60).replace(/\n/g, ' '));
@@ -502,7 +588,7 @@ async function freeForm() {
 
 // ── 6. 쪽지와 숫자가 같은가, 저장이 막힌 웹뷰 ───────────
 async function consistency() {
-  const p = await open();
+  const p = await open({ draw: false });
   try {
     await tap(p, '오늘 쪽지 열기');
     await p.waitForTimeout(500);
@@ -541,7 +627,7 @@ async function consistency() {
   const b = await open({ storage: 'blocked', frozen: true, birth: null });
   try {
     const d = await verify(b, '[저장 막힘] 홈');
-    check(d.btns.includes('생일 넣고 시작하기'), '[저장 막힘] 홈 카드가 뜬다', d.btns.join('/'));
+    check(d.btns.includes('오늘 쪽지 먼저 열기'), '[저장 막힘] 홈 카드가 뜬다', d.btns.join('/'));
   } catch (e) {
     check(false, '[저장 막힘] 흐름 완주', e.message.split('\n')[0]);
   }
@@ -549,6 +635,11 @@ async function consistency() {
 }
 
 const t00 = Date.now();
+await funnel(false);
+if (!DRAW) {
+  console.log('X 오늘 쪽지를 뽑지 못해 나머지 점검을 할 수 없어요.');
+  process.exit(1);
+}
 const sweep = await dataSweep();
 const lanes = [
   () => askEverything(false, PEOPLE[0]),
@@ -559,6 +650,8 @@ const lanes = [
   memory,
   freeForm,
   consistency,
+  () => funnel(true),
+  nextDay,
 ];
 let li = 0;
 await Promise.all(Array.from({ length: 4 }, async () => {
