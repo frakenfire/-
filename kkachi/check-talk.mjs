@@ -139,17 +139,17 @@ const probe = (p) =>
       }
       if (op < 0.9) faded.push(own.slice(0, 14));
     }
-    const t = document.body.innerText;
+    const t = document.body.innerText.replace(/\u00a0/g, ' ');
     const small = [...document.querySelectorAll('.kkt button, .kkt-home button')].filter((b) => {
       const r = b.getBoundingClientRect();
       return r.width > 0 && (r.height < 44 || r.width < 44);
-    }).map((b) => b.innerText.slice(0, 10));
+    }).map((b) => b.innerText.replace(/\u00a0/g, ' ').slice(0, 10));
     return {
       t,
       faded,
       small,
       broken: [...new Set(t.match(/[^\n]{0,10}(undefined|NaN|\bnull\b|\[object|Infinity|\$\{)[^\n]{0,10}/g) || [])],
-      btns: [...document.querySelectorAll('button')].map((x) => x.innerText.trim().replace(/\s+/g, ' ')).filter(Boolean),
+      btns: [...document.querySelectorAll('button')].map((x) => x.innerText.replace(/\u00a0/g, ' ').trim().replace(/\s+/g, ' ')).filter(Boolean),
       ox: document.documentElement.scrollWidth > document.documentElement.clientWidth + 1,
       typing: document.querySelectorAll('.kc-typing').length,
       bubbles: document.querySelectorAll('.kkt .kc-bub').length,
@@ -437,22 +437,26 @@ async function quota(frozen) {
     for (let i = 0; i < 3; i += 1) await askOne();
     d = await settle(p);
     check(/오늘 무료 질문을 다 썼어요/.test(d.t), `${tag} 3번 쓰면 무료가 끝났다고 말한다`, d.t.slice(-160).replace(/\n/g, ' '));
-    check(d.btns.some((x) => /3번 더 물어보기/.test(x)), `${tag} 광고 버튼이 뜬다`, d.btns.join('/'));
+    check(d.btns.some((x) => /2번 더 물어보기/.test(x)), `${tag} 광고 버튼이 뜬다`, d.btns.join('/'));
+    check(/오늘은 광고로 2번 더 받을 수 있어요/.test(d.t), `${tag} 광고로 몇 번 더 받을 수 있는지 말한다`);
+    check(/오늘 남은 질문 0번/.test(d.t), `${tag} 방 위에 남은 질문이 0번으로 보인다`, (d.t.match(/오늘 남은 질문[^\n]*/) || [''])[0]);
     check(!d.btns.includes('나에 대해'), `${tag} 한도 뒤엔 질문 버튼이 안 뜬다`);
     await verify(p, `${tag} 한도 안내`);
-    for (let ad = 1; ad <= 4; ad += 1) {
-      await tap(p, '3번 더 물어보기');
+    for (let ad = 1; ad <= 2; ad += 1) {
+      await tap(p, '2번 더 물어보기');
       d = await settle(p);
       check(d.btns.includes('나에 대해') || d.btns.includes('다른 주제 보기'), `${tag} 광고 ${ad}번째 뒤 다시 물어볼 수 있다`, d.btns.join('/').slice(0, 80));
-      for (let i = 0; i < 3; i += 1) await askOne();
+      check(/고마워요![\s\S]*질문 2번이 더 생겼어요/.test(d.t), `${tag} 광고 ${ad}번째 뒤 까치가 고맙다고 하고 몇 번 생겼는지 말한다`, d.t.slice(-160).replace(/\n/g, ' '));
+      check(ad === 2 ? /이게 마지막이에요/.test(d.t) : /오늘은 광고로 1번 더 받을 수 있어요/.test(d.t), `${tag} 광고 ${ad}번째 뒤 남은 광고 횟수를 말한다`);
+      for (let i = 0; i < 2; i += 1) await askOne();
       d = await settle(p);
     }
-    check(used === 15, `${tag} 하루에 15번까지 물어봤다`, String(used));
-    check(/오늘 질문은 여기까지예요/.test(d.t), `${tag} 광고 4번 뒤엔 오늘은 끝이라고 말한다`, d.t.slice(-160).replace(/\n/g, ' '));
+    check(used === 7, `${tag} 하루에 7번까지 물어봤다(무료 3 + 광고 2번 × 2)`, String(used));
+    check(/오늘 질문은 여기까지예요/.test(d.t), `${tag} 광고 2번 뒤엔 오늘은 끝이라고 말한다`, d.t.slice(-160).replace(/\n/g, ' '));
     check(!d.btns.some((x) => /더 물어보기/.test(x)), `${tag} 한도 뒤엔 광고 버튼도 없다`, d.btns.join('/'));
     await verify(p, `${tag} 하루 끝`);
     const st = await lsGet(p, `${PRE}kk:talk:${kstToday()}`);
-    check(st && st.used === 15 && st.bonus === 4, `${tag} 쓴 횟수가 저장된다`, JSON.stringify({ used: st?.used, bonus: st?.bonus }));
+    check(st && st.used === 7 && st.bonus === 2, `${tag} 쓴 횟수가 저장된다`, JSON.stringify({ used: st?.used, bonus: st?.bonus }));
     // 홈 카드도 같은 말을 한다
     await p.locator('#tn-navbar button').first().click({ force: true });
     await p.waitForTimeout(600);

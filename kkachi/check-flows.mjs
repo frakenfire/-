@@ -38,8 +38,8 @@ const probe = (p) => p.evaluate(() => {
     while (n && n !== document.documentElement) { const cs = getComputedStyle(n); op *= parseFloat(cs.opacity); if (/matrix\(0, 0, 0, 0/.test(cs.transform)) sc = true; n = n.parentElement; }
     if (op < 0.9 || sc) faded.push(own.slice(0, 14));
   }
-  const t = document.body.innerText;
-  return { t, faded, broken: [...new Set(t.match(/[^\n]{0,10}(undefined|NaN|\bnull\b|\[object|Infinity|\$\{)[^\n]{0,10}/g) || [])], btns: [...document.querySelectorAll('button')].map(x => x.innerText.trim().replace(/\s+/g, ' ')).filter(Boolean), ox: document.documentElement.scrollWidth > document.documentElement.clientWidth + 1 };
+  const t = document.body.innerText.replace(/\u00a0/g, ' ');
+  return { t, faded, broken: [...new Set(t.match(/[^\n]{0,10}(undefined|NaN|\bnull\b|\[object|Infinity|\$\{)[^\n]{0,10}/g) || [])], btns: [...document.querySelectorAll('button')].map(x => x.innerText.replace(/\u00a0/g, ' ').trim().replace(/\s+/g, ' ')).filter(Boolean), ox: document.documentElement.scrollWidth > document.documentElement.clientWidth + 1 };
 });
 async function verify(p, where) {
   const d = await probe(p);

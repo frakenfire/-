@@ -116,7 +116,7 @@ const tap = async (p, text) => {
   try {
     return await p.locator('button', { hasText: plain }).first().click({ force: true, timeout: 4000 });
   } catch (e) {
-    const have = await p.evaluate(() => [...document.querySelectorAll('button')].map((b) => b.innerText.trim().replace(/\s+/g, ' ')).filter(Boolean).join(' / '));
+    const have = await p.evaluate(() => [...document.querySelectorAll('button')].map((b) => b.innerText.replace(/\u00a0/g, ' ').trim().replace(/\s+/g, ' ')).filter(Boolean).join(' / '));
     throw new Error(`"${text}" 버튼이 없음. 있는 버튼: ${have.slice(0, 200)}`);
   }
 };
@@ -124,27 +124,27 @@ const tap = async (p, text) => {
 // 쪽지 속 대화의 지금 모습
 const READ = () => {
   const kc = document.querySelector('section.kc[aria-label="까치가 전하는 오늘의 쪽지"]');
-  const t = document.body.innerText;
+  const t = document.body.innerText.replace(/\u00a0/g, ' ');
   if (!kc) return { kc: false, t };
   const rows = [...kc.children].map((el) => {
     const me = el.querySelector('.kc-bub--me');
     const bub = el.querySelector('.kc-bub:not(.kc-bub--me)');
     if (el.querySelector('.kc-typing')) return { typing: true };
-    if (me) return { me: me.innerText.trim() };
-    if (el.querySelector('.kc-note')) return { note: el.innerText.trim() };
-    if (bub) return { bird: [...bub.querySelectorAll('.kc-s, :scope > *')].length ? bub.innerText.trim() : bub.innerText.trim() };
-    if (el.querySelector('.kc-picks')) return { picks: [...el.querySelectorAll('button')].map((b) => b.innerText.trim().replace(/\s+/g, ' ')) };
+    if (me) return { me: me.innerText.replace(/\u00a0/g, ' ').trim() };
+    if (el.querySelector('.kc-note')) return { note: el.innerText.replace(/\u00a0/g, ' ').trim() };
+    if (bub) return { bird: [...bub.querySelectorAll('.kc-s, :scope > *')].length ? bub.innerText.replace(/\u00a0/g, ' ').trim() : bub.innerText.replace(/\u00a0/g, ' ').trim() };
+    if (el.querySelector('.kc-picks')) return { picks: [...el.querySelectorAll('button')].map((b) => b.innerText.replace(/\u00a0/g, ' ').trim().replace(/\s+/g, ' ')) };
     if (el.querySelector('.kc-ask')) return { ask: true };
-    const txt = el.innerText.trim();
+    const txt = el.innerText.replace(/\u00a0/g, ' ').trim();
     return txt ? { other: txt } : null;
   }).filter(Boolean);
   const picksEl = kc.querySelector('.kc-picks');
-  const buttons = picksEl ? [...picksEl.querySelectorAll('button')].map((b) => b.innerText.trim().replace(/\s+/g, ' ')) : [];
+  const buttons = picksEl ? [...picksEl.querySelectorAll('button')].map((b) => b.innerText.replace(/\u00a0/g, ' ').trim().replace(/\s+/g, ' ')) : [];
   const small = picksEl
     ? [...picksEl.querySelectorAll('button')].filter((b) => {
         const r = b.getBoundingClientRect();
         return r.width > 0 && (r.height < 44 || r.width < 44);
-      }).map((b) => b.innerText.trim())
+      }).map((b) => b.innerText.replace(/\u00a0/g, ' ').trim())
     : [];
   const faded = [];
   for (const el of kc.querySelectorAll('*')) {
@@ -167,10 +167,22 @@ const READ = () => {
     faded,
     typing: !!kc.querySelector('.kc-typing'),
     askBox: !!kc.querySelector('.kc-ask'),
-    left: kc.querySelector('.kc-left')?.innerText.trim() ?? null,
+    left: kc.querySelector('.kc-left')?.innerText.replace(/\u00a0/g, ' ').trim() ?? null,
     resultCard: !!document.querySelector('#result-talk'),
     more: t.includes('더 자세히 보기'),
-    score: Number((t.match(/연애운|직장운|금전운|대인운|건강운|마음운/) && kc.querySelector('.kc-note__score b')?.innerText.replace(/\D/g, '')) || 0),
+    score: Number((t.match(/연애운|직장운|금전운|대인운|건강운|마음운/) && kc.querySelector('.kc-note__score b')?.innerText.replace(/\u00a0/g, ' ').replace(/\D/g, '')) || 0),
+    // 글자가 말풍선·쪽지 카드·버튼 밖으로 넘치는가
+    over: [...kc.querySelectorAll('.kc-bub, .kc-note, .kc-pick, .kc-stop')].filter((el) => el.scrollWidth > el.clientWidth + 1).map((el) => el.innerText.slice(0, 24)),
+    // 까치 얼굴과 움직임
+    faces: [...kc.querySelectorAll('img.kc-face')].map((img) => img.getAttribute('src').slice(-40)),
+    noteBirdAnim: kc.querySelector('.kc-note__bird img') ? getComputedStyle(kc.querySelector('.kc-note__bird img')).animationName : undefined,
+    talkingAnim: (() => {
+      const rows = [...kc.children];
+      const pi = rows.findIndex((r) => r.querySelector('.kc-picks, .kc-ask'));
+      if (pi < 1) return null;
+      const face = rows[pi - 1].querySelector('img.kc-face');
+      return face ? getComputedStyle(face).animationName : 'no-face';
+    })(),
   };
 };
 
@@ -220,12 +232,16 @@ function textChecks(tag, s, dateKey) {
   const small = s.small2 ?? s.small;
   check(small.length === 0, `${tag} 대화 버튼이 44px 이상`, small.join(','));
   check(s.faded.length === 0, `${tag} 투명하게 갇힌 글 없음`, s.faded.join(','));
+  check(!s.over || s.over.length === 0, `${tag} 글자가 말풍선·버튼 밖으로 넘치지 않음`, (s.over || []).join(' / '));
+  // 까치가 움직인다: 쪽지 위 까치는 둥실, 지금 말하는 까치는 갸웃
+  if (s.noteBirdAnim !== undefined) check(/kk-bob/.test(s.noteBirdAnim), `${tag} 쪽지 위 까치가 움직인다`, s.noteBirdAnim);
+  if (s.talkingAnim && s.talkingAnim !== 'no-face') check(/kk-idle/.test(s.talkingAnim), `${tag} 지금 말하는 까치가 움직인다`, s.talkingAnim);
 }
 
 // ── 쪽지 열기 ───────────────────────────────────────────
 const CONCERNS = ['일과 이직', '돈', '연애', '사람 관계', '몸과 컨디션', '마음'];
 async function openNote(p, concern, optionIndex, noteIndex = 0) {
-  const home = await p.evaluate(() => document.body.innerText);
+  const home = await p.evaluate(() => document.body.innerText.replace(/\u00a0/g, ' '));
   if (/오늘 쪽지 (다시 보기|이어 보기)/.test(home) && !concern) {
     await tap(p, /오늘 쪽지 (다시 보기|이어 보기)/);
     await run(p, 1200);
@@ -287,6 +303,7 @@ async function explore(ci, oi, person, frozenNote = 0) {
     const dateKey = today(START);
     const stack = [{ path: [], snap: await snapshot(p) }];
     const seenAi = new Set();
+    const faceKinds = new Set();
     while (stack.length) {
       const { path, snap } = stack.pop();
       s = path.length ? await restore(p, snap) : await restore(p, snap);
@@ -294,6 +311,7 @@ async function explore(ci, oi, person, frozenNote = 0) {
       nodes += 1;
       check(!s.typing, `${tag} 까치가 말을 끝낸다(멈춤 없음)`);
       textChecks(tag, s, dateKey);
+      for (const fsrc of s.faces || []) faceKinds.add(fsrc);
       check(p.errs.length === 0, `${tag} 콘솔 에러 없음`, p.errs.join(' | '));
       p.errs.length = 0;
       const ended = /오늘은 여기까지 할게요|내일 새 쪽지로 다시 만나요/.test(s.rows.map((r) => r.bird || '').join(' '));
@@ -358,8 +376,8 @@ async function explore(ci, oi, person, frozenNote = 0) {
           const want = {
             'good/true': /해 볼 만한 날/,
             'good/false': /아쉽지만/,
-            'ok/true': /무리하지 않는 선에서/,
-            'ok/false': /작게라도 해 보는 쪽을 권했지만/,
+            'ok/true': /쪽지에서는[\s\S]+그 선을 지키면서 해 보세요/,
+            'ok/false': /그렇게 해도 괜찮아요\.\s*쪽지에서는[\s\S]+고 했어요/,
             'hard/true': /그래도 하기로 했다면/,
             'hard/false': /쪽지에서 말한 대로 오늘은 그게 맞아요/,
           }[`${band}/${active}`];
@@ -375,6 +393,8 @@ async function explore(ci, oi, person, frozenNote = 0) {
         stack.push({ path: [...path, b], snap: await snapshot(p) });
       }
     }
+    // 까치 표정이 대화 내내 한 가지가 아니었는가 — 끝까지 간 대화들에서 본 얼굴 수
+    check(faceKinds.size >= 3, `${tag0} 까치 표정이 세 가지 이상 나온다`, `${faceKinds.size}가지`);
     // AI 자리 한 줄: 무료 3번 → 광고 → 2번 → 하루 끝 → 이제 됐어
     s = await restore(p, stack.length ? stack[0].snap : await snapshot(p));
   } catch (e) {
@@ -449,7 +469,7 @@ async function daily(person, concern, picks) {
       await p.reload();
       await run(p, 1500);
       const tag = `${tag0} ${day + 1}일째`;
-      const home = await p.evaluate(() => document.body.innerText);
+      const home = await p.evaluate(() => document.body.innerText.replace(/\u00a0/g, ' '));
       check(home.includes('오늘 쪽지 열기'), `${tag} 홈에 새 쪽지가 와 있다`, home.slice(0, 80).replace(/\n/g, ' '));
       check(home.includes('오늘 쪽지 먼저 열기'), `${tag} 까치랑 이야기는 다시 잠겨 있다`);
       let s = await openNote(p, concern, day % 4, day % 6);

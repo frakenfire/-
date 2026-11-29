@@ -22,9 +22,13 @@ const __KK = (function (React, D) {
   const h = React.createElement;
   const { useState, useEffect, useRef, useMemo } = React;
 
+  // 한도 — 계속 채팅하는 방이 아니다. 하루 무료 3번, 그다음은 사용자가 '▷광고' 버튼을
+  // 눌러 광고를 끝까지 봐야 2번씩 열린다. 광고는 하루 2번까지(최대 7번). 쪽지 속 대화의
+  // 원래 규칙(무료 3번 + 광고 1번에 2번)과 같은 결로 맞췄다.
   const FREE = 3;
-  const PER_AD = 3;
-  const MAX_ADS = 4;
+  const PER_AD = 2;
+  const MAX_ADS = 2;
+  const DAY_MAX = FREE + PER_AD * MAX_ADS;
   const SCREEN = 'kktalk';
   const LUCK = { love: '연애운', work: '직장운', money: '금전운', people: '대인운', health: '건강운', mind: '마음운' };
   const BAND = { good: '좋은 편이에요', ok: '무난한 편이에요', hard: '조심할 때예요' };
@@ -39,6 +43,153 @@ const __KK = (function (React, D) {
   const STOP = '오늘은 그만할래';
   const FAIL = '지금은 답을 가져오지 못했어요. 잠시 뒤에 다시 물어봐 주세요.';
   const DISCLAIMER = '사주를 바탕으로 재미로 풀어 본 내용이에요.\n이직이나 투자, 건강처럼 중요한 결정은 실제 상황과 조건을 함께 확인한 뒤에 내리는 게 좋아요.';
+
+  // ── 까치 표정 ──────────────────────────────────────────
+  // 그림은 여섯 가지다: 기본, 기쁨, 차분, 걱정, 하트, 지침. 전에는 대화 내내 거의
+  // 기본 얼굴 하나였다. 까치가 하는 말에 맞춰 얼굴을 고른다. 쪽지 속 대화(p5)도
+  // 이 함수를 쓴다(build.mjs 가 말풍선 그리는 자리에서 부른다).
+  const FACES = () => ({ base: D.et.base, happy: D.et.happy, calm: D.et.calm, careful: D.et.careful, love: D.et.love, tired: D.tired });
+  function textOf(node, depth = 0) {
+    if (node == null || node === false || depth > 6) return '';
+    if (typeof node === 'string' || typeof node === 'number') return String(node);
+    if (Array.isArray(node)) return node.map((n) => textOf(n, depth + 1)).join(' ');
+    if (typeof node === 'object') {
+      if (node.k !== undefined || node.v !== undefined) return `${node.k ?? ''} ${textOf(node.v, depth + 1)}`;
+      const pr = node.props || {};
+      return `${pr.text ? textOf(pr.text, depth + 1) : ''} ${textOf(pr.children, depth + 1)}`;
+    }
+    return '';
+  }
+  // 한 문장의 분위기
+  function moodOne(raw, concernKey) {
+    // "2점 떨어졌지만 충분히 좋은 편이에요" — '~지만' 앞쪽은 빼고 본다
+    // "미루지 말고", "걱정할 날은 아니에요", "무리하지 않는 선에서" — 부정·권하는 말은 걱정이 아니다
+    const t = raw
+      .replace(/[^.?!\n]*지만[\s,]*/g, ' ')
+      .replace(/(미루|걱정하|무리하|피하|서두르)지 (말|않)[가-힣]*/g, ' ')
+      .replace(/걱정할 [가-힣]+(은|는) 아니[가-힣]*/g, ' ')
+      .replace(/(걱정|조심)(은|할 일은) (없|아니)[가-힣]*/g, ' ');
+    if (!t.trim()) return 'base';
+    if (/여기까지 할게요|응원할게요|다시 만나요|또 만나요|잘하셨어요|역시 그렇군요|반가워요|또 왔네요|선물로/.test(t)) return 'happy';
+    if (/못했어요|불러오지|조심|피하는 게|피해요|미루|조금 약한|떨어졌|떨어지|낮아|하락|걱정|불안|아픈|통증|부딪히/.test(t)) return 'careful';
+    if (/지쳤|피곤|푹 쉬|일찍 쉬|잠들|잠자는|수면|쉬는 날/.test(t)) return 'tired';
+    if (concernKey === 'love' && /연락|마음|다가|설레|사이|인연/.test(t)) return 'love';
+    if (/좋아요|좋은 날|좋은 편|해 볼 만한|올랐|높아|상승|강점|앞서/.test(t)) return 'happy';
+    if (/괜찮아요|천천히|쉬어|그렇군요|기억해 둘게요|알겠어요|차분|선에서/.test(t)) return 'calm';
+    return 'base';
+  }
+  // 말풍선 전체의 분위기 — 첫 문장이 정한다(까치가 먼저 꺼내는 말이 그 답의 표정). 첫 문장이
+  // 밋밋하면 다음 문장을 본다.
+  function mood(node, concernKey) {
+    const all = textOf(node);
+    if (!all.trim()) return 'base';
+    for (const sent of all.split(/(?<=[.?!])\s+|\n+/)) {
+      const m = moodOne(sent, concernKey);
+      if (m !== 'base') return m;
+    }
+    return 'base';
+  }
+  const faceOf = (node, concernKey) => FACES()[mood(node, concernKey)] ?? D.et.base;
+
+  // ── 한국어 줄바꿈 ──────────────────────────────────────
+  // 브라우저는 화면 폭만 보고 띄어쓰기 자리에서 끊는다. 그래서 "돌아오는 / 건 2028년이에요",
+  // "볼 수 / 있을 것 같아요", "바뀐 / 일이" 처럼 붙어야 할 말이 갈라지고, 문장 끝
+  // "있어요." 하나만 다음 줄에 떨어졌다. 끊으면 안 되는 띄어쓰기를 줄바꿈 없는 공백(U+00A0)
+  // 으로 바꿔 한 덩이로 묶는다. 글자는 그대로라 읽기·복사에는 차이가 없다.
+  //   - 앞말에 기대는 말(건·것·수·때·데·줄·뿐…)은 앞말에 붙인다
+  //   - 보조 동사(있어요·보세요·두세요·않아요·싶어…)는 앞말에 붙인다
+  //   - 한 글자 낱말(그·더·잘·안·새·첫…)은 뒷말에 붙인다
+  //   - 두 글자 이하 낱말과 문장 끝 짧은 낱말은 앞말에 붙인다
+  // 한 덩이가 너무 길어지면(11자 넘음) 묶지 않는다. 줄이 넘쳐 가로로 삐져나가지 않게.
+  // 앞말에 기대는 말: 낱말 전체가 이것(+조사)일 때만. '바뀐'·'지금' 같은 낱말은 안 걸리게
+  const BOUND = /^(건|것|거|걸|게|수|데|줄|뿐|채|적|리|때|만큼|대로|듯|척|뻔)(은|는|이|가|을|를|도|만|에|로|과|와|에는|에도|이에요|예요|이다)?[.,?!]?$/;
+  // 보조 동사: 앞말 끝과 짝이 맞을 때만 ("써 보세요", "하지 않아요", "할 수 있어요", "하고 싶어요")
+  const AUX_PAIRS = [
+    [/^(보|봐|두|둬|주|줘|드리|드려|드릴|버리|버려|놓|가|와|오)/, /(어|아|여|해|워|와|봐|줘|둬|져|려|혀|쳐|겨)$/],
+    [/^(않|못)/, /지$/],
+    [/^(있|없)/, /(수|고|어|아|여|해|혀|져)$/],
+    [/^싶/, /고$/],
+  ];
+  const isAux = (prev, next) => AUX_PAIRS.some(([n, p]) => n.test(next) && p.test(prev));
+  const hangul = (w) => w.replace(/[^가-힣0-9A-Za-z]/g, '');
+  function wrapKo(text) {
+    if (!text || text.length < 8 || !/[가-힣]/.test(text) || !text.includes(' ')) return text;
+    return text
+      .split('\n')
+      .map((line) => {
+        const w = line.split(' ');
+        if (w.length < 3) return line;
+        const glue = new Array(w.length - 1).fill(false);
+        for (let i = 0; i < w.length - 1; i += 1) {
+          const a = hangul(w[i]);
+          const b2 = hangul(w[i + 1]);
+          if (!a || !b2) continue;
+          if (/[.?!,]$/.test(w[i])) continue; // 문장·쉼표가 끝난 자리는 끊어도 된다
+          if (BOUND.test(w[i + 1])) glue[i] = true;
+          else if (isAux(a, b2)) glue[i] = true;
+          else if (a.length === 1 && !/[0-9]/.test(a)) glue[i] = true;
+          else if (a.length <= 3 && /(과|와)$/.test(a) && b2.length <= 4) glue[i] = true; // "일과 책임이"
+          else if (a.length >= 2 && !/[을를]$/.test(a) && [4, 8].includes((a.charCodeAt(a.length - 1) - 0xac00) % 28) && b2.length <= 3 && !/[0-9]/.test(b2)) glue[i] = true; // "쉬운 날이라", "바뀐 일이"
+        }
+        // 문장 끝 짧은 낱말("있어요.", "좋아요.")이 혼자 떨어지지 않게
+        // 글자 마디 끝이 공백이면(뒤에 숫자 마디가 이어지는 자리) 그 공백은 건드리지 않는다.
+        // 전에는 "보면 " + "2" + "번 더…" 가 통째로 묶여 말풍선 밖으로 삐져나갔다.
+        const lastIdx = w.length - 1;
+        const lastLen = hangul(w[lastIdx]).length;
+        if (lastLen >= 1 && lastLen <= 4 && hangul(w[lastIdx - 1]).length && !/[.?!,]$/.test(w[lastIdx - 1])) glue[lastIdx - 1] = true;
+        // 묶음이 너무 길면 풀어 준다
+        let out = w[0];
+        let run = hangul(w[0]).length;
+        for (let i = 1; i < w.length; i += 1) {
+          const len = hangul(w[i]).length;
+          if (glue[i - 1] && run + len <= 11) {
+            out += ' ' + w[i];
+            run += len;
+          } else {
+            out += ' ' + w[i];
+            run = len;
+          }
+        }
+        return out;
+      })
+      .join('\n');
+  }
+  // 화면에 그려지는 글자 마디마다 한 번씩 적용한다. React 가 글자를 바꾸면 다시 적용한다.
+  function installWrap() {
+    if (typeof document === 'undefined' || typeof MutationObserver === 'undefined') return;
+    const SKIP = /^(INPUT|TEXTAREA|SCRIPT|STYLE|CODE|PRE)$/;
+    const fix = (node) => {
+      const p = node.parentElement;
+      // 버튼 글자는 짧아서 묶을 필요가 없고, 누를 때 글자로 찾는 코드와 어긋날 수 있어 건드리지 않는다
+      if (!p || SKIP.test(p.tagName) || p.isContentEditable || p.closest('button, summary, [role="button"]')) return;
+      const v = node.nodeValue;
+      const nv = wrapKo(v);
+      if (nv !== v) node.nodeValue = nv;
+    };
+    const walk = (root) => {
+      if (root.nodeType === 3) return fix(root);
+      if (root.nodeType !== 1 || SKIP.test(root.tagName)) return;
+      const it = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      let n = it.nextNode();
+      while (n) {
+        fix(n);
+        n = it.nextNode();
+      }
+    };
+    const start = () => {
+      const root = document.getElementById('root') || document.body;
+      walk(root);
+      new MutationObserver((list) => {
+        for (const m of list) {
+          if (m.type === 'characterData') fix(m.target);
+          else m.addedNodes.forEach(walk);
+        }
+      }).observe(root, { childList: true, subtree: true, characterData: true });
+    };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+    else start();
+  }
+  installWrap();
 
   // ── 저장 ────────────────────────────────────────────────
   const load = (k, fb) => {
@@ -356,10 +507,10 @@ const __KK = (function (React, D) {
     const out = [];
     if (lastDay && lastQ) {
       out.push({ f: 'happy', k: [[`${who}또 왔네요. 까치예요.`, `${dayLabel(lastDay)}에는 이걸 물어봤어요.`, kv('지난번 질문', lastQ)]] });
-      out.push({ k: [['오늘은 뭐가 궁금해요?', `하루 ${FREE}번은 무료로 물어볼 수 있어요.`]] });
+      out.push({ k: [['오늘은 뭐가 궁금해요?', `하루 ${FREE}번은 무료예요.`]] });
     } else {
       out.push({ f: 'happy', k: [[`${who}반가워요. 까치예요.`, dp ? `${cx.name ? `${cx.name}님` : '내'} 사주는 제가 기억하고 있어요. ${dp.name}, ${ieyo(dp.nick)}.` : '사주는 제가 기억하고 있어요.']] });
-      out.push({ k: [['궁금한 주제를 고르거나 직접 써서 물어보세요.', `하루 ${FREE}번은 무료이고, 그다음엔 짧은 광고를 보면 ${PER_AD}번 더 물어볼 수 있어요.`]] });
+      out.push({ k: [['궁금한 주제를 고르거나 직접 써서 물어보세요.', `하루 ${FREE}번은 무료이고, 광고를 보면 ${PER_AD}번씩 더 물어볼 수 있어요.`, `하루에 ${DAY_MAX}번까지예요.`]] });
     }
     return out.map((x) => ({ f: x.f, k: x.k[0] }));
   }
@@ -410,7 +561,7 @@ const __KK = (function (React, D) {
     );
   }
 
-  function Memory({ cx, mem, streak }) {
+  function Memory({ cx, mem, streak, st }) {
     const dp = cx.read('work').chart.dayPillar;
     const days = Object.keys(mem.d || {}).sort();
     const total = days.reduce((n, d) => n + mem.d[d].length, 0);
@@ -426,6 +577,14 @@ const __KK = (function (React, D) {
         'ul',
         { className: 'kkt-mem__list' },
         h('li', null, h('b', null, cx.name ? `${cx.name}님` : '내 사주'), dp ? ` ${dp.name}, ${dp.nick}` : ''),
+        h(
+          'li',
+          { className: 'kkt-mem__quota' },
+          '오늘 남은 질문 ',
+          h('b', { className: 'num' }, Math.max(0, leftOf(st))),
+          '번',
+          st && st.bonus < MAX_ADS ? ` · 광고로 ${(MAX_ADS - st.bonus) * PER_AD}번 더` : ' · 오늘 광고는 다 봤어요',
+        ),
         streak > 0 ? h('li', null, '출석 ', h('b', { className: 'num' }, streak), '일째') : null,
         total > 0
           ? h('li', null, '지금까지 물어본 것 ', h('b', { className: 'num' }, total), '개')
@@ -506,14 +665,14 @@ const __KK = (function (React, D) {
         D.At('kk_talk_error', { q: q.id, message: String(e && e.message).slice(0, 120) });
       }
       if (!bubbles.length) {
-        push(q.label, [{ k: [FAIL] }], () => ({}));
+        push(q.label, [{ k: [FAIL], f: 'careful' }], () => ({}));
         return;
       }
       D.At('kk_talk_q', { q: q.id });
       remember(q.label);
       push(
         q.label,
-        bubbles.map((k, i) => ({ k, f: i === 0 ? q.face ?? 'base' : undefined })),
+        bubbles.map((k, i) => ({ k, f: i === 0 ? q.face ?? mood(bubbles, q.id.split('.')[0]) : undefined })),
         (s) => ({ used: s.used + 1, asked: [...s.asked, q.id], next: [] }),
       );
     };
@@ -536,13 +695,13 @@ const __KK = (function (React, D) {
       setBusy(false);
       if (!res) {
         D.At('kk_talk_ai', { ok: 0 });
-        setSt((s) => ({ ...s, log: [...s.log, { k: [FAIL] }] }));
+        setSt((s) => ({ ...s, log: [...s.log, { k: [FAIL], f: 'careful' }] }));
         setShown((n) => n + 1);
         return;
       }
       D.At('kk_talk_ai', { ok: 1 });
       remember(text);
-      setSt((s) => ({ ...s, used: s.used + 1, next: res.next || [], log: [...s.log, { k: [res.a], ai: true, f: 'base' }] }));
+      setSt((s) => ({ ...s, used: s.used + 1, next: res.next || [], log: [...s.log, { k: [res.a], ai: true, f: mood(res.a, draw?.concernKey) }] }));
       setShown((n) => n + 1);
     };
 
@@ -571,7 +730,19 @@ const __KK = (function (React, D) {
       D.At('kk_talk_ad', { ok: ok ? 1 : 0 });
       if (ok) {
         setAdFail(false);
-        setSt((s) => ({ ...s, bonus: s.bonus + 1 }));
+        // 광고를 끝까지 본 사람에게 까치가 고맙다고 하고, 몇 번 더 생겼는지 바로 알려 준다.
+        // 광고가 '통행료' 가 아니라 까치에게 질문을 더 받아 온 일로 느껴지게.
+        touched.current = true;
+        setSt((s) => {
+          const bonus = s.bonus + 1;
+          const more = MAX_ADS - bonus;
+          return {
+            ...s,
+            bonus,
+            log: [...s.log, { f: 'happy', k: ['고마워요!', `질문 ${PER_AD}번이 더 생겼어요.`, more > 0 ? `오늘은 광고로 ${more}번 더 받을 수 있어요.` : '오늘 받을 수 있는 질문은 이게 마지막이에요.', '이제 무엇이 궁금해요?'] }],
+          };
+        });
+        setShown((n) => n + 1);
       } else setAdFail(true);
     };
 
@@ -591,6 +762,10 @@ const __KK = (function (React, D) {
       else if (r === 'copied') toast?.('공유 문구를 복사했어요');
       else if (r === 'failed') toast?.('공유하지 못했어요. 다시 눌러 주세요');
     };
+
+    // 머리 까치 얼굴 — 지금까지 보인 까치 말 중 마지막 것의 얼굴. 생각 중이면 기본 얼굴
+    const lastBird = [...st.log.slice(0, shown)].reverse().find((x) => !x.m);
+    const heroFace = busy ? 'base' : st.ended ? 'happy' : lastBird?.f ?? 'happy';
 
     // ── 지금 누를 수 있는 것 ──
     const tail = [];
@@ -615,13 +790,13 @@ const __KK = (function (React, D) {
       tail.push(
         h(
           D.i5,
-          { key: 'quota', face: D.et.base },
+          { key: 'quota', face: canAd ? D.et.calm : D.tired },
           canAd
-            ? h(Parts, { parts: ['오늘 무료 질문을 다 썼어요.', `짧은 광고를 끝까지 보면 ${PER_AD}번 더 물어볼 수 있어요.`, '광고를 안 봐도 오늘 쪽지는 그대로 볼 수 있어요.'] })
-            : h(Parts, { parts: ['오늘 질문은 여기까지예요.', `내일 새 쪽지를 열면 다시 ${FREE}번은 무료로 물어볼 수 있어요.`] }),
+            ? h(Parts, { parts: [st.bonus ? `광고로 받은 질문도 다 썼어요.` : '오늘 무료 질문을 다 썼어요.', `아래 광고 버튼을 눌러 짧은 광고를 끝까지 보면 ${PER_AD}번 더 물어볼 수 있어요.`, `오늘은 광고로 ${MAX_ADS - st.bonus}번 더 받을 수 있어요.`, '광고를 안 봐도 오늘 쪽지는 그대로 볼 수 있어요.'] })
+            : h(Parts, { parts: [`오늘 물어볼 수 있는 ${DAY_MAX}번을 다 썼어요.`, '오늘 질문은 여기까지예요.', `내일 새 쪽지를 열면 다시 ${FREE}번은 무료로 물어볼 수 있어요.`] }),
         ),
       );
-      if (adFail && canAd) tail.push(h(D.i5, { key: 'adfail', face: null }, '광고를 불러오지 못했어요. 한 번 더 눌러 주세요.'));
+      if (adFail && canAd) tail.push(h(D.i5, { key: 'adfail', face: D.et.careful }, '광고를 불러오지 못했어요. 한 번 더 눌러 주세요.'));
       tail.push(h(D.f5, { key: 'adpick', options: canAd ? [P_AD] : [], onPick: watchAd, onStop: stop }));
     } else if (idle && mode === 'input') {
       tail.push(h(AskBox, { key: 'ask', onSend: askAi, onCancel: () => setMode('menu') }));
@@ -633,8 +808,9 @@ const __KK = (function (React, D) {
       else if (topic && open.length) options = [...open.map((q) => q.label), ...(topic.key === 'me' && st.asked.includes('me.who') ? [P_SHARE] : []), P_OTHER, P_ASK];
       else options = [...topics.map((t) => t.label), P_ASK];
       if (st.used > 0) tail.push(h('p', { className: 'kc-left', key: 'left' }, '남은 질문 ', h('b', { className: 'num' }, left), '번'));
+      const grid = !topic && mode !== 'ai';
       tail.push(
-        h(D.f5, {
+        h('div', { className: grid ? 'kkt-picks kkt-picks--grid' : 'kkt-picks kkt-picks--list', key: `wrap-${mode}-${st.asked.length}` }, h(D.f5, {
           key: `picks-${mode}-${st.asked.length}`,
           options,
           onStop: stop,
@@ -650,7 +826,7 @@ const __KK = (function (React, D) {
             if (q) return ask(q);
             return askAi(v);
           },
-        }),
+        })),
       );
     }
 
@@ -660,8 +836,13 @@ const __KK = (function (React, D) {
       h(
         'div',
         { className: 'kkt' },
-        h('div', { className: 'kkt-hero' }, h('h2', { className: 'h2' }, '까치랑 이야기'), h('p', { className: 'kkt-hero__sub' }, '내 사주로 계산한 것만 답해 드려요.')),
-        h(Memory, { cx, mem, streak }),
+        h(
+          'div',
+          { className: 'kkt-hero' },
+          h('span', { className: 'kkt-hero__bird', key: heroFace }, h(D.vo, { src: FACES()[heroFace] ?? D.et.base, size: 72 })),
+          h('div', { className: 'kkt-hero__text' }, h('h2', { className: 'h2' }, '까치랑 이야기'), h('p', { className: 'kkt-hero__sub' }, '내 사주로 계산한 것만 답해 드려요.')),
+        ),
+        h(Memory, { cx, mem, streak, st }),
         h(
           'section',
           { className: 'kc', 'aria-label': '까치랑 이야기', 'aria-live': 'polite' },
@@ -670,7 +851,7 @@ const __KK = (function (React, D) {
               ? h(D.h5, { key: i, text: it.m })
               : h(
                   D.i5,
-                  { key: i, face: it.f ? D.et[it.f] ?? D.et.base : null },
+                  { key: i, face: it.f ? FACES()[it.f] ?? D.et.base : null },
                   h(Parts, { parts: it.k }),
                   it.ai ? h('span', { className: 'kc-s kc-hint' }, 'AI 답변') : null,
                 ),
@@ -698,7 +879,7 @@ const __KK = (function (React, D) {
       'section',
       { className: open ? 'sec-card kkt-home' : 'sec-card kkt-home kkt-home--locked', id: 'home-talk', 'aria-label': '까치랑 이야기' },
       h('p', { className: 'cat4__head' }, '까치랑 이야기'),
-      h('div', { className: 'kkt-home__row' }, h(D.vo, { src: D.et.base, size: 48, className: 'kkt-home__bird' }), h('p', { className: 'kkt-home__line' }, line)),
+      h('div', { className: 'kkt-home__row' }, h(D.vo, { src: open ? D.et.happy : D.et.base, size: 48, className: 'kkt-home__bird' }), h('p', { className: 'kkt-home__line' }, sents(line).map((x, i) => h('span', { className: 'sent', key: i }, x)))),
       h('button', { type: 'button', className: 'btn btn--weak kkt-home__cta', onClick: () => (open ? go() : onStart()) }, open ? '까치랑 더 이야기하기' : '오늘 쪽지 먼저 열기'),
       h('p', { className: 'kkt-home__sub' }, sub),
     );
@@ -715,7 +896,7 @@ const __KK = (function (React, D) {
         'div',
         { className: 'kkt-home__row' },
         h(D.vo, { src: D.et.happy, size: 48, className: 'kkt-home__bird' }),
-        h('p', { className: 'kkt-home__line' }, '오늘 쪽지 말고도 궁금한 게 있나요? 타고난 성향, 지금 대운, 올해와 내년, 좋은 달까지 내 사주로 답해 드려요.'),
+        h('p', { className: 'kkt-home__line' }, sents('오늘 쪽지 말고도 궁금한 게 있나요? 타고난 성향, 지금 대운, 올해와 내년, 좋은 달까지 내 사주로 답해 드려요.').map((x, i) => h('span', { className: 'sent', key: i }, x))),
       ),
       h('button', { type: 'button', className: 'btn btn--primary kkt-home__cta', onClick: go }, '까치한테 더 물어보기'),
       h('p', { className: 'kkt-home__sub' }, left > 0 ? `오늘 물어볼 수 있는 질문이 ${left}번 남았어요.` : '오늘은 짧은 광고를 보면 더 물어볼 수 있어요.'),
@@ -742,11 +923,11 @@ const __KK = (function (React, D) {
     return h(Talk, { ...props, key: props.dateKey });
   }
 
-  const api = { SCREEN, Screen, HomeCard, ResultCard, test: { makeCx, topicsOf, answerOf, aiContext, greeting, FREE, PER_AD, MAX_ADS } };
+  const api = { SCREEN, Screen, HomeCard, ResultCard, mood, faceOf, test: { makeCx, topicsOf, answerOf, aiContext, greeting, FREE, PER_AD, MAX_ADS, DAY_MAX } };
   // 점검 스크립트(check-talk.mjs)가 답을 전수 검사할 때만 꺼내 쓴다. 평소에는 아무것도 밖에 내놓지 않는다.
   if (typeof window !== 'undefined' && window.__KK_TEST__) {
     window.__KK = api;
     window.__KKD = D;
   }
   return api;
-})(b, { Mn, vo, et, i5, u5, h5, f5, Bl, ve, ut, wt, At, rl, Ac, vc, Ea, Uu, t5, lA, zs, Tl, Wl, gA, Cn });
+})(b, { Mn, vo, et, tired: _b, i5, u5, h5, f5, Bl, ve, ut, wt, At, rl, Ac, vc, Ea, Uu, t5, lA, zs, Tl, Wl, gA, Cn });

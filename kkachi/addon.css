@@ -1,7 +1,61 @@
-/* 까치랑 이야기 — 대화방과 홈 입구.
-   말풍선·버튼은 기존 kc-* 를 그대로 쓴다. 여기는 방 머리와 기억 카드, 홈 카드만.
-   들어올 때 투명도는 쓰지 않는다. 멈춘 웹뷰에서 글이 투명한 채로 갇힌다. */
-.kkt-hero{margin-bottom:16px}
+/* 까치 빌드에 덧붙이는 스타일.
+   들어올 때 투명도는 쓰지 않는다. 토스 웹뷰가 애니메이션을 멈추면 투명한 채로 갇힌다.
+   움직임은 전부 transform 만 쓴다 — 멈춰도 제자리에 보인다. */
+
+/* ── 줄바꿈 ──
+   한 낱말만 다음 줄로 떨어지거나("…볼 / 수 있어요."), 문장이 엉뚱한 곳에서 끊기던 것.
+   본문은 마지막 줄이 짧게 남지 않게(pretty), 제목·말풍선·가운데 글은 줄 길이를 고르게(balance).
+   낱말 중간에서는 끊지 않는다(keep-all). 지원 안 하는 웹뷰에서는 예전처럼 보인다. */
+.app p,.app li{word-break:keep-all;overflow-wrap:break-word;text-wrap:pretty}
+/* 문장 하나하나(말풍선 줄, 쪽지 풀이 줄)는 한두 줄짜리라 줄 길이를 고르게 맞추는 게 읽기 편하다 */
+.app .kc-bub,.app .kc-s,.app .sent,.app .kc-note__v,.app .kc-note__list li,
+.app h1,.app h2,.app h3,.app .h1,.app .h2,.app .cat4__head,.app .kc-note__q,.app .kc-note__ans,.app .kc-pick,.app .kc-stop,.app .btn,
+.app .disclaimer,.app .empty-state__title,.app .empty-state__desc,.app .kkt-home__sub,.app .ih__line,.app .ih__hint,.app .reveal-msg,.app [class*="__sub"]{text-wrap:balance}
+.app .disclaimer{max-width:320px;margin-left:auto;margin-right:auto}
+
+/* ── 말풍선 ──
+   까치 얼굴을 36px → 44px 로 키우고, 말풍선은 남는 폭을 다 쓰게 한다(전에는 82%).
+   좁은 말풍선이 줄바꿈을 더 어색하게 만들었다. */
+.kc-face{width:44px;height:44px}
+.kc-bub{max-width:calc(100% - 52px)}
+.kc-bub--me{max-width:80%}
+
+/* ── 고르는 버튼 ──
+   전에는 폭이 제각각인 알약이 오른쪽에 들쭉날쭉 쌓였다. 가운데 맞춘 고른 격자로.
+   두 개면 반반, 세 개 이상이면 한 줄에 하나씩. '그만할래' 는 맨 아래 한 줄. */
+.kc-picks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding-left:0;justify-content:stretch}
+.kc-picks:has(>:nth-child(4)){grid-template-columns:minmax(0,1fr)}
+.kc-picks>.kc-pick:last-child:nth-child(odd),.kc-picks>.kc-pick:nth-last-child(2):nth-child(odd):has(+.kc-stop){grid-column:1/-1}
+.kc-picks>.kc-stop{grid-column:1/-1}
+.kc-pick,.kc-stop{width:100%;min-height:48px;padding:10px 14px;white-space:normal;line-height:1.35;text-align:center;display:flex;align-items:center;justify-content:center;gap:6px}
+.kc-picks:has(>:nth-child(4))>.kc-pick{border-radius:14px}
+.kc-left{text-align:center}
+/* 대화방: 주제 고르기는 두 칸, 질문 고르기는 한 줄에 하나 */
+.kkt-picks--grid .kc-picks{grid-template-columns:repeat(2,minmax(0,1fr))}
+.kkt-picks--grid .kc-picks>.kc-pick{border-radius:999px}
+.kkt-picks--list .kc-picks{grid-template-columns:minmax(0,1fr)}
+.kkt-picks--list .kc-picks>.kc-pick{border-radius:14px}
+
+/* ── 까치 움직임 ──
+   말할 때마다 통 튀어나오고, 지금 말하는 까치(바로 아래에 고를 버튼이 있는 줄)는
+   고개를 갸웃거린다. 생각 중에는 좌우로 흔들고, 쪽지 위에는 날아와 둥실거린다. */
+@keyframes kk-hop{0%{transform:translateY(8px) scale(.82)}55%{transform:translateY(-5px) scale(1.06)}to{transform:none}}
+@keyframes kk-idle{0%,to{transform:translateY(0) rotate(0)}25%{transform:translateY(-3px) rotate(-7deg)}50%{transform:translateY(0) rotate(0)}75%{transform:translateY(-2px) rotate(5deg)}}
+@keyframes kk-think{0%,to{transform:rotate(-9deg)}50%{transform:rotate(9deg) translateY(-2px)}}
+@keyframes kk-fly{0%{transform:translate(28px,-18px) rotate(12deg) scale(.82)}65%{transform:translate(-3px,3px) rotate(-4deg) scale(1.04)}to{transform:none}}
+@keyframes kk-bob{0%,to{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-7px) rotate(2deg)}}
+.kc-face:not(.kc-face--blank){transform-origin:50% 85%;animation:kk-hop .45s cubic-bezier(.34,1.56,.64,1) both}
+.kc>div:has(+div .kc-picks) .kc-face:not(.kc-face--blank),.kc>div:has(+div .kc-ask) .kc-face:not(.kc-face--blank),
+.kc>div:has(+.kc-picks) .kc-face:not(.kc-face--blank),.kc>.kc-row:has(+.kkt-picks) .kc-face:not(.kc-face--blank),.kc>.kc-row:has(+.kc-left) .kc-face:not(.kc-face--blank){animation:kk-hop .45s cubic-bezier(.34,1.56,.64,1) both,kk-idle 2.6s ease-in-out .6s infinite}
+.kc-face--think{transform-origin:50% 85%;animation:kk-think .9s ease-in-out infinite}
+.kc-note__bird{display:flex;justify-content:center;margin:-4px 0 10px}
+.kc-note__bird img{width:96px;height:96px;animation:kk-fly .8s cubic-bezier(.22,1.2,.36,1) both,kk-bob 2.8s ease-in-out .8s infinite}
+
+/* ── 까치랑 이야기 방 ── */
+.kkt-hero{display:flex;align-items:center;gap:14px;margin-bottom:16px}
+.kkt-hero__bird{flex:none;display:inline-flex}
+.kkt-hero__bird img{width:72px;height:72px;transform-origin:50% 85%;animation:kk-hop .45s cubic-bezier(.34,1.56,.64,1) both,kk-bob 2.8s ease-in-out .5s infinite}
+.kkt-hero__text{min-width:0}
 .kkt-hero__sub{margin:6px 0 0;font-size:15px;line-height:22.5px;font-weight:500;color:var(--gray-700);word-break:keep-all}
 .kkt-mem{margin:0 0 16px;padding:16px 18px;border-radius:16px;background:var(--gray-50)}
 .kkt-mem__head{margin:0 0 8px;font-size:13px;line-height:19.5px;font-weight:700;color:var(--gray-600)}
@@ -12,16 +66,27 @@
 .kkt-mem__list li.kkt-mem__q{font-size:13px;line-height:19.5px;color:var(--gray-600)}
 .kkt .kc-bub .kc-s+.kc-s.kc-why,.kkt .kc-bub .kc-s.kc-why+.kc-s{margin-top:12px}
 .kkt .kc-bub .kc-why .kc-s+.kc-s{margin-top:0}
+
+/* ── 홈·결과 카드 ── */
 .kkt-home__row{display:flex;align-items:center;gap:12px}
-.kkt-home__bird{flex:none;width:48px;height:48px}
+.kkt-home__bird{flex:none;width:56px;height:56px;transform-origin:50% 85%;animation:kk-bob 2.8s ease-in-out infinite}
 .kkt-home__line{margin:0;font-size:16px;line-height:24px;color:var(--gray-800);word-break:keep-all}
 .kkt-home__cta{margin-top:14px}
 .kkt-home__sub{margin:10px 0 0;font-size:13px;line-height:19.5px;font-weight:500;color:var(--gray-600);text-align:center}
 .kkt-home--locked .kkt-home__line{color:var(--gray-700)}
 .kkt-home--result{margin-bottom:8px}
-/* 누르는 자리 44px — 모양은 그대로 두고 손가락이 닿는 영역만 넓힌다.
+
+/* ── 누르는 자리 44px ──
+   모양은 그대로 두고 손가락이 닿는 영역만 넓힌다.
    할 일 체크 동그라미(28px), 사주 상세 풀이 펼치기 줄(26px), 홈의 '변경'(폭 38px). */
 .rn-check{position:relative;flex:none}
 .rn-check:before{content:"";position:absolute;inset:-8px;border-radius:50%}
 .chap--fold>summary{min-height:44px}
 .home-hero__who-edit{min-width:44px;justify-content:center}
+
+@media (prefers-reduced-motion:reduce){
+  .kc-face,.kc-face--think,.kc-note__bird img,.kkt-hero__bird img,.kkt-home__bird{animation:none!important}
+}
+.kkt-home__line .sent{display:block}
+/* 안전장치 — 묶은 덩이가 칸보다 길어지는 일이 생겨도 칸 밖으로 삐져나가지 않게 */
+.app .kc-bub,.app .kc-s,.app .kc-note,.app .sent{overflow-wrap:anywhere}

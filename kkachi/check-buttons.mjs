@@ -87,7 +87,7 @@ async function run(ms) {
 }
 
 const LOOK = () => {
-  const t = document.body.innerText;
+  const t = document.body.innerText.replace(/\u00a0/g, ' ');
   const faded = [];
   for (const el of document.querySelectorAll('.app *')) {
     const own = [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent.trim()).join('');
@@ -116,16 +116,17 @@ const LOOK = () => {
     b.__w = w;
     b.__h = h;
     return h < 43.5 || w < 43.5;
-  }).map((b) => `${(b.innerText || b.getAttribute('aria-label') || '').trim().slice(0, 12)} ${Math.round(b.__w)}x${Math.round(b.__h)}`);
+  }).map((b) => `${(b.innerText.replace(/\u00a0/g, ' ') || b.getAttribute('aria-label') || '').trim().slice(0, 12)} ${Math.round(b.__w)}x${Math.round(b.__h)}`);
   return {
     t,
-    sig: `${[...document.querySelectorAll('[class*="--on"],[class*="--active"],[class*="--sel"],[aria-selected="true"]')].map((x) => (x.innerText || x.getAttribute('aria-label') || '').trim().slice(0, 10)).join(',')}|${location.hash}|${t.length}|${document.querySelectorAll('details[open]').length}|${document.querySelectorAll('[aria-pressed="true"],[aria-checked="true"],[aria-expanded="true"]').length}|${t.slice(0, 120)}|${t.slice(-160)}`,
+    sig: `${[...document.querySelectorAll('[class*="--on"],[class*="--active"],[class*="--sel"],[aria-selected="true"]')].map((x) => (x.innerText.replace(/\u00a0/g, ' ') || x.getAttribute('aria-label') || '').trim().slice(0, 10)).join(',')}|${location.hash}|${t.length}|${document.querySelectorAll('details[open]').length}|${document.querySelectorAll('[aria-pressed="true"],[aria-checked="true"],[aria-expanded="true"]').length}|${t.slice(0, 120)}|${t.slice(-160)}`,
     faded,
     small,
     broken: t.match(/[^\n]{0,12}(undefined|NaN|\bnull\b|\[object|Infinity|\$\{)[^\n]{0,12}/)?.[0] ?? null,
     ox: document.documentElement.scrollWidth > document.documentElement.clientWidth + 1,
-    toast: document.querySelector('.toast')?.innerText ?? null,
-    empty: (document.querySelector('.app__body')?.innerText.trim().length ?? 0) < 20,
+    over: [...document.querySelectorAll('.app p, .app li, .app .btn, .app .kc-bub, .app .kc-pick, .app .sec-card, .app section, .app h1, .app h2')].filter((el) => el.getBoundingClientRect().width > 0 && getComputedStyle(el).overflowX !== 'auto' && el.scrollWidth > el.clientWidth + 1).map((el) => el.innerText.slice(0, 20)),
+    toast: document.querySelector('.toast')?.innerText.replace(/\u00a0/g, ' ') ?? null,
+    empty: (document.querySelector('.app__body')?.innerText.replace(/\u00a0/g, ' ').trim().length ?? 0) < 20,
   };
 };
 const listButtons = () =>
@@ -137,7 +138,7 @@ const listButtons = () =>
       })
       .map((b, i) => ({
         i,
-        label: (b.innerText || b.getAttribute('aria-label') || '').trim().replace(/\s+/g, ' ').slice(0, 30),
+        label: (b.innerText.replace(/\u00a0/g, ' ') || b.getAttribute('aria-label') || '').trim().replace(/\s+/g, ' ').slice(0, 30),
         tag: b.tagName,
         cls: String(b.className).split(' ')[0],
         // 이미 눌려 있는 버튼(고른 성별, 고른 탭)은 다시 눌러도 그대로가 맞다
@@ -170,6 +171,7 @@ async function sweep(screen, snap, go, { skip = [] } = {}) {
   check(base.faded.length === 0, `[${screen}] 투명하게 갇힌 글 없음`, base.faded.join(','));
   check(base.small.length === 0, `[${screen}] 버튼 44px 이상`, base.small.join(' / '));
   check(!base.ox, `[${screen}] 가로 스크롤 없음`);
+  check(base.over.length === 0, `[${screen}] 글자가 칸 밖으로 넘치지 않음`, base.over.join(' / '));
   check(errs.length === 0, `[${screen}] 콘솔 에러 없음`, errs.join(' | '));
   errs.length = 0;
   const btns = await listButtons();
@@ -183,7 +185,7 @@ async function sweep(screen, snap, go, { skip = [] } = {}) {
       [...document.querySelectorAll('.app button, .app summary, #tn-navbar button')].filter((x) => {
         const r = x.getBoundingClientRect();
         return r.width > 0 && r.height > 0 && !x.disabled && !x.closest('section.kc[aria-label="까치가 전하는 오늘의 쪽지"]');
-      }).map((x) => (x.innerText || x.getAttribute('aria-label') || '').trim().replace(/\s+/g, ' ').slice(0, 30)),
+      }).map((x) => (x.innerText.replace(/\u00a0/g, ' ') || x.getAttribute('aria-label') || '').trim().replace(/\s+/g, ' ').slice(0, 30)),
     );
     const idx = all.indexOf(b.label);
     if (idx < 0) {
@@ -195,7 +197,7 @@ async function sweep(screen, snap, go, { skip = [] } = {}) {
       const el = [...document.querySelectorAll('.app button, .app summary, #tn-navbar button')].filter((x) => {
         const r = x.getBoundingClientRect();
         return r.width > 0 && r.height > 0 && !x.disabled && !x.closest('section.kc[aria-label="까치가 전하는 오늘의 쪽지"]');
-      }).find((x) => (x.innerText || x.getAttribute('aria-label') || '').trim().replace(/\s+/g, ' ').slice(0, 30) === label);
+      }).find((x) => (x.innerText.replace(/\u00a0/g, ' ') || x.getAttribute('aria-label') || '').trim().replace(/\s+/g, ' ').slice(0, 30) === label);
       el.scrollIntoView({ block: 'center' });
       el.click();
     }, b.label);
@@ -207,6 +209,7 @@ async function sweep(screen, snap, go, { skip = [] } = {}) {
     check(!after.broken, `${tag} 누른 뒤 깨진 글자 없음`, after.broken);
     check(after.faded.length === 0, `${tag} 누른 뒤 투명하게 갇힌 글 없음`, after.faded.join(','));
     check(!after.ox, `${tag} 누른 뒤 가로 스크롤 없음`);
+    check(after.over.length === 0, `${tag} 누른 뒤 글자가 칸 밖으로 넘치지 않음`, after.over.join(' / '));
     check(!/쪽지를 불러오지 못했어요|문제가 생겼어요/.test(after.t), `${tag} 누른 뒤 오류 화면 아님`, after.t.slice(0, 80));
     check(errs.length === 0, `${tag} 콘솔 에러 없음`, errs.join(' | '));
     errs.length = 0;

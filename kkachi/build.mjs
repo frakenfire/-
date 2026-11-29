@@ -8,7 +8,8 @@
 // 반쯤 고친 파일이 나가는 것보다 안 나가는 게 낫다.
 // 아티팩트에서 받은 원본(대화방 넣기 전 파일)에 돌린다.
 
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const [, , src, out] = process.argv;
@@ -50,7 +51,12 @@ for (const name of KEYFRAMES) {
     .replace(/opacity:[01];?/g, '')
     .replace(/;\}/g, '}')
     .replace(/\d+%\{\}/g, '')
-    .replace('scale(0)', 'scale(.6)');
+    .replace('scale(0)', 'scale(.6)')
+    // 홈 까치는 오른쪽 위 멀리(120px, -90px)에서 날아 들어왔다. 웹뷰가 애니메이션을 멈추면
+    // 그 출발 자리에 걸려 카드 밖으로 삐져나갔다(원본부터). 가까운 데서 날아오게 한다.
+    .replace('translate(120px,-90px) rotate(18deg) scale(.6)', 'translate(24px,-16px) rotate(10deg) scale(.86)')
+    // 출석 도장은 1.8배로 커졌다가 찍혔다. 멈추면 1.8배로 걸려 옆 날짜 칸을 덮었다. 작게 시작해 톡 커지게
+    .replace('0%{transform:scale(1.8)}60%{transform:scale(.9)}', '0%{transform:scale(.8)}60%{transform:scale(1.12)}');
   html = html.slice(0, a) + fixed + html.slice(b + 2);
 }
 done.push('keyframes');
@@ -96,8 +102,23 @@ once(
 once(
   '안 하는 쪽 답',
   ':"좋아요. 쪽지에서 말한 대로 오늘은 그게 맞아요.";Ne&&Z(',
-  ':e.band==="ok"?"좋아요. 쪽지에서는 작게라도 해 보는 쪽을 권했지만, 오늘은 쉬어 가도 괜찮아요.":"좋아요. 쪽지에서 말한 대로 오늘은 그게 맞아요.";Ne&&Z(',
+  ':e.band==="ok"?`좋아요. 그렇게 해도 괜찮아요. 쪽지에서는 ${ue}`:"좋아요. 쪽지에서 말한 대로 오늘은 그게 맞아요.";Ne&&Z(',
 );
+// 무난한 날(ok) 쪽지 문장은 "하되 작게" 가 많지만, 큰돈("비교하는 데까지만")·투자("계획을 다시
+// 확인")·지출("한 번 더 생각")·헤어진 사람("하룻밤 두기")처럼 사실상 미루라는 것도 섞여 있다
+// (검토 AI 가 찾음). 그래서 무난한 날은 쪽지 문장을 그대로 인용해 답한다 — 인용하면 어긋날 수 없다.
+// 인용 문장을 만드는 규칙도 '괜찮아요.' 끝과 그 밖의 끝을 처리한다. 전에는 그런 문장을
+// "오늘은 서두르지 않는 게 좋다고 했어요" 로 바꿔 쪽지와 다른 말을 했다.
+once(
+  '쪽지 인용',
+  'ue=$e[0].endsWith("좋아요.")?$e[0].replace(/좋아요\\.$/,"좋다고 했어요."):/(이에요|예요)\\.$/.test($e[0])?$e[0].replace(/이에요\\.$/,"이라고 했어요.").replace(/예요\\.$/,"라고 했어요."):"오늘은 서두르지 않는 게 좋다고 했어요."',
+  'ue=$e[0].endsWith("좋아요.")?$e[0].replace(/좋아요\\.$/,"좋다고 했어요."):/(이에요|예요)\\.$/.test($e[0])?$e[0].replace(/이에요\\.$/,"이라고 했어요.").replace(/예요\\.$/,"라고 했어요."):/괜찮아요\\.$/.test($e[0])?$e[0].replace(/괜찮아요\\.$/,"괜찮다고 했어요."):/해요\\.$/.test($e[0])?$e[0].replace(/해요\\.$/,"하다고 했어요."):`"${$e[0].replace(/\\.$/,"")}"라고 했어요.`',
+);
+once('무난한 날 하는 쪽 답', ':"좋아요. 무리하지 않는 선에서 해 보세요.":', ':`좋아요. 쪽지에서는 ${ue} 그 선을 지키면서 해 보세요.`:');
+// '안 하는 쪽' 무난한 날 답은 위 '안 하는 쪽 답' 에서 넣은 문장을 인용형으로 바꾼다
+// 쪽지 속 대화의 안내 말풍선("쪽지 보고 더 궁금한 거 있어요?")에 'AI 답변' 이 붙어 안내가 AI 답처럼 보였다
+once('AI 안내 표시', 'l.jsx("span",{className:"kc-s kc-hint",children:"AI 답변"})', 'l.jsx("span",{className:"kc-s kc-hint",children:"질문에는 AI가 답해요"})');
+
 // 다음 날 "해 보니 어땠어요?" 답. '오늘도 ○점이라' 는 무난한 날에도 좋은 날처럼 들렸고,
 // '어제보다 나은 날이라' 는 점수가 내려간 날에도 나왔다.
 once(
@@ -109,6 +130,34 @@ once(
   '어제 별로였어 답',
   '`괜찮아요. 오늘은 ${Ae}이 ${e.score}점으로 어제보다 나은 날이라, 같은 일을 한 번 더 해 보기 좋아요.`',
   '`괜찮아요. 오늘은 ${Ae}이 ${e.score}점으로 ${e.delta>0?"어제보다 나은":"좋은"} 날이라, 같은 일을 한 번 더 해 보기 좋아요.`',
+);
+
+// ── 1-4. 까치 표정과 움직임 ──
+// 대화 내내 까치는 거의 같은 얼굴(기본) 하나였고 움직이지 않았다. 그림은 여섯 가지가
+// 있다(기본·기쁨·차분·걱정·하트·지침). 까치가 하는 말에 맞춰 얼굴을 고르고
+// (__KK.faceOf — addon.js), 생각하는 동안에는 빈자리 대신 까치가 고개를 갸웃거리며,
+// 쪽지 카드 위에는 그날 점수에 맞는 얼굴의 까치가 날아와 앉는다. 움직임은 CSS(addon.css).
+// 일부러 고른 얼굴(점수에 맞춘 e.bird 등)은 그대로 두고, 기본·하트로 박혀 있던 자리만 고른다.
+// 하트는 연애 고민에서만 나온다(전에는 돈·건강 고민에서도 '그럼 오늘…' 질문마다 하트였다).
+once(
+  '말풍선 얼굴 고르기',
+  'Z=(v,L=et.base)=>{oe||me.push(l.jsx(i5,{face:L,children:v}))}',
+  'Z=(v,L)=>{oe||me.push(l.jsx(i5,{face:L&&L!==et.base&&L!==et.love?L:__KK.faceOf(v,e.concernKey),children:v}))}',
+);
+once(
+  '쓰는 중 까치',
+  'Qn<ss?l.jsxs("div",{className:"kc-row",children:[l.jsx("span",{className:"kc-face kc-face--blank"}),l.jsxs("div",{className:"kc-bub kc-typing"',
+  'Qn<ss?l.jsxs("div",{className:"kc-row",children:[l.jsx(vo,{src:et.base,size:44,className:"kc-face kc-face--think"}),l.jsxs("div",{className:"kc-bub kc-typing"',
+);
+once(
+  'AI 기다리는 까치',
+  'l.jsx(vo,{src:et.base,size:36,className:"kc-face"}),l.jsxs("div",{className:"kc-bub kc-typing"',
+  'l.jsx(vo,{src:et.base,size:44,className:"kc-face kc-face--think"}),l.jsxs("div",{className:"kc-bub kc-typing"',
+);
+once(
+  '쪽지 위 까치',
+  'Qe(l.jsxs(l.Fragment,{children:[l.jsxs("p",{className:"kc-note__top"',
+  'Qe(l.jsxs(l.Fragment,{children:[l.jsx("div",{className:"kc-note__bird","aria-hidden":!0,children:l.jsx(vo,{src:e.bird,size:96})}),l.jsxs("p",{className:"kc-note__top"',
 );
 
 // ── 2. 까치랑 이야기 ──
@@ -158,5 +207,18 @@ if (html.includes(CSS_A)) {
   done.push('스타일');
 }
 
+// ── 3. 토스에 올릴 때(--toss) ──
+// 아티팩트 미리보기에는 토스 상단바를 흉내 낸 가짜 바가 HTML 에 박혀 있다("미리보기 (토스 내비 바 흉내)").
+// 토스 앱 안에서는 진짜 상단바가 있어 둘이 겹친다. 올릴 때는 뺀다. 앱 쪽 뒤로가기는
+// 토스 뒤로가기 신호로 그대로 돈다(가짜 바는 'tn-preview-back' 사건을 쏠 뿐이다).
+if (process.argv.includes('--toss')) {
+  const a = html.indexOf('<div id="tn-navbar"');
+  const b = html.indexOf('</div>', a);
+  if (a < 0 || b < 0) fail('[토스] 가짜 상단바를 못 찾았어요.');
+  html = html.slice(0, a) + html.slice(b + '</div>'.length);
+  done.push('가짜 상단바 빼기');
+}
+
+mkdirSync(dirname(out), { recursive: true });
 writeFileSync(out, html);
 console.log(`✅ ${out} (${(Buffer.byteLength(html) / 1048576).toFixed(2)}MB) — ${done.join(', ')}`);
