@@ -36,7 +36,8 @@ import { loadMyZodiac, saveMyZodiac, loadMyStarSign, saveMyStarSign, hasAskedRev
 
 import { HomeScreen } from './screens/HomeScreen.tsx';
 import { NotePickScreen } from './screens/NotePickScreen.tsx';
-import { RevealScreen } from './screens/RevealScreen.tsx';
+import { RevealScreen, REVEAL_STEP_MS } from './screens/RevealScreen.tsx';
+import { buildRevealSteps, type RevealStep } from './lib/revealSteps.ts';
 import { ResultScreen } from './screens/ResultScreen.tsx';
 import { CompatScreen } from './screens/CompatScreen.tsx';
 import { BirthScreen } from './screens/BirthScreen.tsx';
@@ -214,6 +215,8 @@ export default function App() {
 
   // 결과는 뽑는 순간 한 번만 생성 (편지 조합의 직전 회피 로직이 재계산에 영향받지 않도록)
   const [result, setResult] = useState<FortuneResult | null>(null);
+  // 결과 직전 화면에서 한 줄씩 짚을 내 사주. 쪽지를 고를 때 그 순간의 계산으로 채운다
+  const [revealSteps, setRevealSteps] = useState<RevealStep[] | null>(null);
 
   // 오늘 이미 받은 편지 (다시 읽기용 스냅샷)
 
@@ -373,10 +376,16 @@ export default function App() {
         birth: birthInput,
       });
       setResult(generated);
-      // 쪽지 오픈 모션(0.5s)을 보여준 뒤 몽글 로딩 연출로 전환.
+      // 사주를 넣은 사람에게는 결과 직전에 그 사람의 여덟 글자를 한 줄씩 짚어 보인다.
+      // 줄 수만큼 기다려야 마지막 줄까지 읽힌다.
+      const steps = deep && concernKey
+        ? buildRevealSteps({ name: birth?.name ?? null, concernLabel: findConcern(concernKey).label, read: deep.read })
+        : null;
+      setRevealSteps(steps);
+      // 쪽지 오픈 모션(0.5s)을 보여준 뒤 로딩 연출로 전환.
       await wait(550);
       setScreen('reveal');
-      await wait(1400);
+      await wait(steps ? steps.length * REVEAL_STEP_MS + 700 : 1400);
       // 오늘 몇 번째인지 먼저 센다. 규칙은 adPolicy.shouldShowNoteAd 에 있고
       // noteAd.test 가 못 박는다. 첫 장부터 광고를 붙이되, 광고가 없거나
       // 사용자가 닫아도 아래로 그냥 내려가 결과를 연다 - 광고를 봐야만
@@ -699,7 +708,7 @@ export default function App() {
       )}
 
       {screen === 'reveal' && fortuneType && (
-        <RevealScreen fortuneType={fortuneType} special={result?.rarity.special} />
+        <RevealScreen fortuneType={fortuneType} special={result?.rarity.special} steps={revealSteps} />
       )}
 
       {screen === 'pick' && (
