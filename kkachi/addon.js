@@ -70,10 +70,14 @@ const __KK = (function (React, D) {
       .replace(/걱정할 [가-힣]+(은|는) 아니[가-힣]*/g, ' ')
       .replace(/(걱정|조심)(은|할 일은) (없|아니)[가-힣]*/g, ' ');
     if (!t.trim()) return 'base';
-    if (/여기까지 할게요|응원할게요|다시 만나요|또 만나요|잘하셨어요|역시 그렇군요|반가워요|또 왔네요|선물로/.test(t)) return 'happy';
+    // 헤어지는 인사는 하트 얼굴(아끼는 마음), 반가움·칭찬은 웃는 얼굴
+    if (/여기까지 할게요|응원할게요|다시 만나요|또 만나요/.test(t)) return 'love';
+    if (/잘하셨어요|역시 그렇군요|반가워요|또 왔네요|선물로/.test(t)) return 'happy';
     if (/못했어요|불러오지|조심|피하는 게|피해요|미루|조금 약한|떨어졌|떨어지|낮아|하락|걱정|불안|아픈|통증|부딪히/.test(t)) return 'careful';
     if (/지쳤|피곤|푹 쉬|일찍 쉬|잠들|잠자는|수면|쉬는 날/.test(t)) return 'tired';
     if (concernKey === 'love' && /연락|마음|다가|설레|사이|인연/.test(t)) return 'love';
+    // 까치가 되묻는 말은 귀 기울이는 얼굴
+    if (/여쭤볼게요|어땠어요\?|있었죠\?|궁금한 거 있어요\?|할까요\?|볼까요\?|기다릴까요\?/.test(t)) return 'calm';
     if (/좋아요|좋은 날|좋은 편|해 볼 만한|올랐|높아|상승|강점|앞서/.test(t)) return 'happy';
     if (/괜찮아요|천천히|쉬어|그렇군요|기억해 둘게요|알겠어요|차분|선에서/.test(t)) return 'calm';
     return 'base';
@@ -152,7 +156,10 @@ const __KK = (function (React, D) {
         }
         return out;
       })
-      .join('\n');
+      .join('\n')
+      // 아이폰(WebKit)은 '28%' 와 뒤따르는 쉼표 사이에서 줄을 바꿔 ', 나무' 처럼 쉼표로 줄이 시작했다.
+      // 보이지 않는 이음 글자(U+2060)로 붙인다
+      .replace(/([%)\]])(?=[,.])/g, '$1⁠');
   }
   // 화면에 그려지는 글자 마디마다 한 번씩 적용한다. React 가 글자를 바꾸면 다시 적용한다.
   function installWrap() {
@@ -165,6 +172,14 @@ const __KK = (function (React, D) {
       const v = node.nodeValue;
       const nv = wrapKo(v);
       if (nv !== v) node.nodeValue = nv;
+      // 아이폰(WebKit)의 고른 줄바꿈(text-wrap: pretty·balance)은 '28%' 뒤 쉼표 앞에서 줄을 바꾼다.
+      // 이음 글자로도 안 막혀서, '%' 가 든 문단만 보통 줄바꿈으로 돌린다
+      // (까치 대화방처럼 직접 그리는 글은 숫자+% 를 줄바꿈 금지 조각으로 감싸므로 그대로 둔다)
+      if (/\d%/.test(nv) && !p.closest('.kk-nw')) {
+        let blk = p;
+        while (blk && blk !== document.body && getComputedStyle(blk).display.startsWith('inline')) blk = blk.parentElement;
+        if (blk && !blk.hasAttribute('data-kk-plain')) blk.setAttribute('data-kk-plain', '');
+      }
     };
     const walk = (root) => {
       if (root.nodeType === 3) return fix(root);
@@ -176,14 +191,40 @@ const __KK = (function (React, D) {
         n = it.nextNode();
       }
     };
+    // 고를 버튼 위 안내 한 줄: 질문을 고르는지, 대답을 고르는지에 따라 말이 다르다
+    const hintOf = (box) => {
+      // 직접 써서 묻는 칸의 '보내기' 와 광고 버튼은 글자만 봐도 알 수 있어 안내를 달지 않는다
+      if (box.closest('.kc-ask')) return '';
+      const all = [...box.querySelectorAll(':scope > .kc-pick')];
+      const picks = all.filter((b) => !b.querySelector('.ad-notice'));
+      if (!picks.length) return '';
+      // 광고 버튼과 '이제 됐어' 가 같이 있으면 대답이 아니라 고르기다
+      if (picks.length < all.length) return '👇 하나를 눌러 주세요';
+      if (box.closest('.kkt-picks--grid')) return '👇 궁금한 주제를 눌러 보세요';
+      if (picks.some((b) => /\?\s*$/.test(b.textContent || ''))) return '👇 궁금한 걸 눌러 보세요';
+      return '👇 눌러서 대답해 주세요';
+    };
+    const tagPicks = (root) => {
+      root.querySelectorAll('.kc-picks').forEach((box) => {
+        const h = hintOf(box);
+        if (!h) box.removeAttribute('data-hint');
+        else if (box.getAttribute('data-hint') !== h) box.setAttribute('data-hint', h);
+      });
+    };
     const start = () => {
       const root = document.getElementById('root') || document.body;
       walk(root);
+      tagPicks(root);
       new MutationObserver((list) => {
+        let added = false;
         for (const m of list) {
           if (m.type === 'characterData') fix(m.target);
-          else m.addedNodes.forEach(walk);
+          else {
+            m.addedNodes.forEach(walk);
+            added = true;
+          }
         }
+        if (added) tagPicks(root);
       }).observe(root, { childList: true, subtree: true, characterData: true });
     };
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
@@ -510,24 +551,28 @@ const __KK = (function (React, D) {
       out.push({ k: [['오늘은 뭐가 궁금해요?', `하루 ${FREE}번은 무료예요.`]] });
     } else {
       out.push({ f: 'happy', k: [[`${who}반가워요. 까치예요.`, dp ? `${cx.name ? `${cx.name}님` : '내'} 사주는 제가 기억하고 있어요. ${dp.name}, ${ieyo(dp.nick)}.` : '사주는 제가 기억하고 있어요.']] });
-      out.push({ k: [['궁금한 주제를 고르거나 직접 써서 물어보세요.', `하루 ${FREE}번은 무료이고, 광고를 보면 ${PER_AD}번씩 더 물어볼 수 있어요.`, `하루에 ${DAY_MAX}번까지예요.`]] });
+      out.push({ k: [['궁금한 주제를 골라 보세요.', `하루 ${FREE}번은 무료이고, 광고를 보면 ${PER_AD}번씩 더 물어볼 수 있어요.`, `하루에 ${DAY_MAX}번까지예요.`]] });
     }
     return out.map((x) => ({ f: x.f, k: x.k[0] }));
   }
 
   // ── 그리기 ──────────────────────────────────────────────
+  // '28%,' '10%예요.' 처럼 숫자+% 덩어리는 한 줄에 둔다. 아이폰(WebKit)이 % 뒤에서 줄을 바꿔
+  // 쉼표나 '예요' 가 다음 줄 첫머리로 가는 일이 있었다(이음 글자로도 안 막힘)
+  const NW = /((?:[가-힣A-Za-z]{1,4}[  ])?\d+(?:\.\d+)?%[^\s ]*)/;
+  const nw = (s) => (typeof s === 'string' && NW.test(s) ? s.split(NW).map((x, k) => (k % 2 ? h('span', { className: 'kk-nw', key: k }, x) : x)) : s);
   function Parts({ parts }) {
     return h(
       React.Fragment,
       null,
       parts.map((p, i) =>
         typeof p === 'string'
-          ? sents(p).map((s, j) => h('span', { className: 'kc-s', key: `${i}-${j}` }, s))
+          ? sents(p).map((s, j) => h('span', { className: 'kc-s', key: `${i}-${j}` }, nw(s)))
           : h(
               'span',
               { className: 'kc-s kc-why', key: `${i}-k` },
               p.k ? h('b', { className: 'kc-k' }, p.k) : null,
-              (p.v || []).map((s, j) => h('span', { className: 'kc-s', key: j }, s)),
+              (p.v || []).map((s, j) => h('span', { className: 'kc-s', key: j }, nw(s))),
             ),
       ),
     );
@@ -804,9 +849,9 @@ const __KK = (function (React, D) {
       const topic = topics.find((t) => t.key === mode);
       const open = topic ? topic.qs.filter((q) => !st.asked.includes(q.id)) : [];
       let options;
-      if (mode === 'ai') options = [...(st.next || []).slice(0, 2), P_OTHER, P_ASK];
-      else if (topic && open.length) options = [...open.map((q) => q.label), ...(topic.key === 'me' && st.asked.includes('me.who') ? [P_SHARE] : []), P_OTHER, P_ASK];
-      else options = [...topics.map((t) => t.label), P_ASK];
+      if (mode === 'ai') options = [...(st.next || []).slice(0, 2), P_OTHER];
+      else if (topic && open.length) options = [...open.map((q) => q.label), ...(topic.key === 'me' && st.asked.includes('me.who') ? [P_SHARE] : []), P_OTHER];
+      else options = topics.map((t) => t.label);
       if (st.used > 0) tail.push(h('p', { className: 'kc-left', key: 'left' }, '남은 질문 ', h('b', { className: 'num' }, left), '번'));
       const grid = !topic && mode !== 'ai';
       tail.push(
@@ -824,7 +869,8 @@ const __KK = (function (React, D) {
             if (t) return setMode(t.key);
             const q = topic?.qs.find((x) => x.label === v);
             if (q) return ask(q);
-            return askAi(v);
+            // 모르는 버튼은 아무것도 하지 않는다(예전엔 AI 로 넘겼다 — 대화방은 AI 를 부르지 않는다)
+            return undefined;
           },
         })),
       );

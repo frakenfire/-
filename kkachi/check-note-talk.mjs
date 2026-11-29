@@ -125,7 +125,7 @@ const tap = async (p, text) => {
 const READ = () => {
   const kc = document.querySelector('section.kc[aria-label="까치가 전하는 오늘의 쪽지"]');
   const t = document.body.innerText.replace(/\u00a0/g, ' ');
-  if (!kc) return { kc: false, t };
+  if (!kc) return { kc: false, t, rows: [], buttons: [], gone: t.replace(/\s+/g, ' ').slice(0, 160) };
   const rows = [...kc.children].map((el) => {
     const me = el.querySelector('.kc-bub--me');
     const bub = el.querySelector('.kc-bub:not(.kc-bub--me)');
@@ -269,6 +269,7 @@ async function openNote(p, concern, optionIndex, noteIndex = 0) {
 }
 
 const snapshot = (p) => p.evaluate(() => JSON.stringify(Object.fromEntries(Object.keys(localStorage).map((k) => [k, localStorage.getItem(k)]))));
+const missTap = [];
 async function restore(p, snap) {
   await p.evaluate((s) => {
     localStorage.clear();
@@ -276,8 +277,16 @@ async function restore(p, snap) {
   }, snap);
   await p.reload();
   await run(p, 1500);
+  // 새로고침하면 브라우저가 스크롤 자리를 되살려, 버튼이 미리보기 상단바 밑에 깔린 채로 눌리는 일이 있었다
+  await p.evaluate(() => window.scrollTo(0, 0));
   await tap(p, /오늘 쪽지 (다시 보기|이어 보기)/);
   await run(p, 1500);
+  // 한 번 눌렀는데 쪽지가 안 열리면 사용자도 겪는 문제다. 따로 세어 두고(missTap) 한 번 더 눌러 본다
+  if (!(await p.locator('section.kc').count())) {
+    missTap.push(await p.evaluate(() => [...document.querySelectorAll('button')].filter((b) => /오늘 쪽지/.test(b.innerText)).map((b) => `${b.innerText.replace(/\s+/g, ' ')}@${Math.round(b.getBoundingClientRect().top)}:${b.disabled}`).join(' | ')));
+    await tap(p, /오늘 쪽지 (다시 보기|이어 보기)/);
+    await run(p, 2500);
+  }
   return settle(p);
 }
 
@@ -309,6 +318,10 @@ async function explore(ci, oi, person, frozenNote = 0) {
       s = path.length ? await restore(p, snap) : await restore(p, snap);
       const tag = `${tag0} ${path.length ? path.join(' > ') : '처음'}`;
       nodes += 1;
+      if (!check(s.kc, `${tag} 쪽지 대화가 화면에 있다`, s.gone)) continue;
+      // 자유 입력은 AI 비용이 끝없어 뺐다. 정해진 질문만 있어야 한다
+      check(!s.buttons.includes(ASK) && !s.askBox, `${tag} 직접 물어볼래(자유 입력)가 없다`, s.buttons.join('/'));
+      check(!s.rows.some((r) => /직접 써서/.test(r.bird || '')), `${tag} 직접 써서 물어보라는 말이 없다`);
       check(!s.typing, `${tag} 까치가 말을 끝낸다(멈춤 없음)`);
       textChecks(tag, s, dateKey);
       for (const fsrc of s.faces || []) faceKinds.add(fsrc);
@@ -564,4 +577,6 @@ await Promise.all(
 );
 await browser.close();
 console.log(`\n쪽지 속 까치 대화: 갈래 ${nodes}자리 · 끝 ${ends}곳 · 통과 ${pass} / ${pass + fails.length}${fails.length ? `, 실패 ${fails.length}` : ''} (${((Date.now() - t0) / 1000).toFixed(0)}s)`);
+if (missTap.length) console.log(`! 첫 번에 안 열린 '오늘 쪽지' 누르기 ${missTap.length}번:`, missTap.slice(0, 5).join(' || '));
+check(missTap.length === 0, '오늘 쪽지 이어 보기를 한 번 누르면 열린다', String(missTap.length));
 process.exit(fails.length ? 1 : 0);

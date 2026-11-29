@@ -538,54 +538,25 @@ async function memory() {
   await p.context().close();
 }
 
-// ── 5. 직접 물어보기 ────────────────────────────────────
+// ── 5. 직접 물어보기는 없다 ─────────────────────────────
+// 자유 입력은 묻는 말마다 AI 를 불러 비용이 끝이 없어서 뺐다. 대화방 답은 모두 기기 안에서 사주로 계산한다.
 async function freeForm() {
-  let p = await open();
+  const p = await open();
   try {
     let d = await enter(p);
-    await tapExact(p, '직접 물어볼래');
-    await p.waitForTimeout(300);
-    check(await p.locator('.kc-ask__in').count() === 1, '[직접] 입력창이 뜬다');
-    check(await p.locator('.kc-pick:disabled').count() === 1, '[직접] 한 글자도 안 쓰면 보내기가 잠긴다');
-    await p.locator('.kc-ask__in').fill('내년에 이사해도 돼?');
-    await tapExact(p, '보내기');
+    check(!d.btns.includes('직접 물어볼래'), '[직접 없음] 처음 화면에 직접 물어볼래가 없다', d.btns.join('/'));
+    check(!/직접 써서/.test(d.t), '[직접 없음] 직접 써서 물어보라는 안내가 없다');
+    await tapExact(p, '나에 대해');
     d = await settle(p);
-    check(d.t.includes('내년에 이사해도 돼?') && d.t.includes('가짜 서버가 답해요'), '[직접] 서버 답이 붙는다', d.t.slice(-260).replace(/\n/g, ' '));
-    check(d.t.includes('AI 답변'), '[직접] AI 답변이라고 표시한다');
-    check(d.btns.includes('이어서 물어볼 말 하나'), '[직접] 이어 물을 말이 뜬다', d.btns.join('/'));
-    const sent = p.asked[0];
-    check(sent && sent.q === '내년에 이사해도 돼?' && /타고난 일주/.test(sent.ctx) && /연애운: 오늘 \d+점/.test(sent.ctx) && /이름: 홍길동/.test(sent.ctx), '[직접] 내 사주 자료를 같이 보낸다', String(sent?.ctx).slice(0, 120));
-    check(sent && !/1994|12월 30일|생년월일/.test(sent.ctx), '[직접] 생년월일은 서버로 안 보낸다');
-    await verify(p, '[직접] 답');
-    await tapExact(p, '이어서 물어볼 말 하나');
+    check(!d.btns.includes('직접 물어볼래'), '[직접 없음] 질문 목록에도 없다', d.btns.join('/'));
+    const q = d.btns.find((x) => /\?$/.test(x));
+    await tapExact(p, q);
     d = await settle(p);
-    check(p.asked.length === 2 && p.asked[1].history.length === 1, '[직접] 이어 물으면 앞 대화를 같이 보낸다', JSON.stringify(p.asked[1]?.history).slice(0, 100));
-    check(d.t.includes('남은 질문 1번'), '[직접] 두 번 물으면 한 번 남는다', d.t.slice(-200).replace(/\n/g, ' '));
-    await tapExact(p, '직접 물어볼래');
-    await p.waitForTimeout(200);
-    await tapExact(p, '안 물을래');
-    d = await settle(p);
-    check(d.btns.includes('나에 대해'), '[직접] 안 물을래를 누르면 주제로 돌아간다', d.btns.join('/'));
+    check(!d.btns.includes('직접 물어볼래'), '[직접 없음] 답한 뒤에도 없다', d.btns.join('/'));
+    check(await p.locator('.kc-ask__in, textarea').count() === 0, '[직접 없음] 글 쓰는 칸이 없다');
+    check(p.asked.length === 0, '[직접 없음] 대화방은 AI 를 부르지 않는다', String(p.asked.length));
   } catch (e) {
-    check(false, '[직접] 흐름 완주', e.message.split('\n')[0]);
-  }
-  await p.context().close();
-
-  // 서버가 못 답하면 횟수를 안 쓴다
-  p = await open({ ai: 'fail', frozen: true });
-  try {
-    let d = await enter(p);
-    await tapExact(p, '직접 물어볼래');
-    await p.locator('.kc-ask__in').fill('올해 조심할 건 뭐야?');
-    await p.locator('.kc-ask__in').press('Enter');
-    d = await settle(p);
-    check(d.t.includes('지금은 답을 가져오지 못했어요'), '[직접/실패] 못 가져왔다고 말한다', d.t.slice(-200).replace(/\n/g, ' '));
-    const st = await lsGet(p, `${PRE}kk:talk:${kstToday()}`);
-    check(st && st.used === 0, '[직접/실패] 질문 횟수를 안 쓴다', String(st?.used));
-    check(d.btns.includes('직접 물어볼래'), '[직접/실패] 다시 물어볼 수 있다', d.btns.join('/'));
-    await verify(p, '[직접/실패]');
-  } catch (e) {
-    check(false, '[직접/실패] 흐름 완주', e.message.split('\n')[0]);
+    check(false, '[직접 없음] 흐름 완주', e.message.split('\n')[0]);
   }
   await p.context().close();
 }
