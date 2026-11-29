@@ -19,3 +19,9 @@
 .kkt-home__sub{margin:10px 0 0;font-size:13px;line-height:19.5px;font-weight:500;color:var(--gray-600);text-align:center}
 .kkt-home--locked .kkt-home__line{color:var(--gray-700)}
 .kkt-home--result{margin-bottom:8px}
+/* 누르는 자리 44px — 모양은 그대로 두고 손가락이 닿는 영역만 넓힌다.
+   할 일 체크 동그라미(28px), 사주 상세 풀이 펼치기 줄(26px), 홈의 '변경'(폭 38px). */
+.rn-check{position:relative;flex:none}
+.rn-check:before{content:"";position:absolute;inset:-8px;border-radius:50%}
+.chap--fold>summary{min-height:44px}
+.home-hero__who-edit{min-width:44px;justify-content:center}

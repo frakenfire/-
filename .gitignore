@@ -23,3 +23,6 @@ release/promo/
 release/flows/
 # 까치 아티팩트 빌드 사본 (6MB씩이라 커밋하지 않는다)
 release/kkachi/*.html
+# 점검이 남기는 대화 기록 (다시 만든다)
+release/kkachi/talk-dump/
+release/kkachi/*.png
