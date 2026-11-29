@@ -75,6 +75,7 @@ async function newPage({ birth, ai = 'ok', now = START }) {
   p.setDefaultTimeout(6000);
   p.errs = [];
   p.aiCalls = [];
+  p.varyCalls = [];
   p.aiMode = ai;
   p.on('console', (m) => {
     if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) p.errs.push(m.text().slice(0, 160));
@@ -82,6 +83,12 @@ async function newPage({ birth, ai = 'ok', now = START }) {
   p.on('pageerror', (e) => p.errs.push(`PAGEERR ${e.message.slice(0, 200)}`));
   await p.route('**/todaynote-ai.vercel.app/**', async (route) => {
     const body = JSON.parse(route.request().postData() || '{}');
+    // 까치 첫마디(사용자가 고른 말에 반응하는 한 문장)는 질문 답과 따로 센다
+    if (String(body.q).startsWith('[까치 첫마디]')) {
+      p.varyCalls.push(body);
+      if (p.aiMode === 'fail') return route.fulfill({ status: 500, body: 'x' });
+      return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ a: `가짜 첫마디 ${['하나', '둘', '셋', '넷', '다섯', '여섯', '일곱', '여덟', '아홉', '열'][(p.varyCalls.length - 1) % 10]}, 그 마음 잘 알겠어요.`, next: [], left: 30 }) });
+    }
     p.aiCalls.push(body);
     if (p.aiMode === 'fail') return route.fulfill({ status: 500, body: 'x' });
     return route.fulfill({
@@ -406,6 +413,12 @@ async function explore(ci, oi, person, frozenNote = 0) {
         stack.push({ path: [...path, b], snap: await snapshot(p) });
       }
     }
+    // AI 첫마디: 사용자가 고른 말 다음 까치 답에 AI 가 쓴 첫마디가 붙고, 하루 8번을 넘지 않는다
+    const vary = await p.evaluate(() => Object.keys(localStorage).filter((k) => /vary:/.test(k)).map((k) => [k, localStorage.getItem(k)]));
+    const shown = vary.filter(([k, v]) => !/vary:n:/.test(k) && /가짜 첫마디/.test(v));
+    const used = Math.max(0, ...vary.filter(([k]) => /vary:n:/.test(k)).map(([, v]) => Number(JSON.parse(v))));
+    check(shown.length > 0, `${tag0} 까치 답에 AI 첫마디가 붙는다`, `${vary.length}개 저장`);
+    check(used <= 8, `${tag0} AI 첫마디는 하루 8번까지`, String(used));
     // 까치 표정이 대화 내내 한 가지가 아니었는가 — 끝까지 간 대화들에서 본 얼굴 수
     check(faceKinds.size >= 3, `${tag0} 까치 표정이 세 가지 이상 나온다`, `${faceKinds.size}가지`);
     // AI 자리 한 줄: 무료 3번 → 광고 → 2번 → 하루 끝 → 이제 됐어
@@ -431,7 +444,8 @@ async function aiLine(ci, person, aiMode = 'ok') {
       await run(p, 6000);
       s = await settle(p);
     }
-    check(isAiStage(s), `${tag} 궁금한 거 묻는 자리까지 간다`, s.buttons.join('/'));
+    if (aiMode === 'fail') check(!s.rows.some((r) => /가짜 첫마디/.test(r.bird || '')) && s.rows.some((r) => /^(역시 그렇군요|그렇다면|좋아요|그렇군요)/.test(r.bird || '')), `${tag} 서버가 안 되면 원래 문장으로 이어진다`, s.rows.slice(-3).map((r) => r.bird || r.me || '').join(' / '));
+    check(isAiStage(s), `${tag} 궁금한 거 묻는 자리까지 간다`, s.buttons.join('/') + ' ## ' + s.rows.slice(-4).map((r) => JSON.stringify(r).slice(0, 120)).join(' | '));
     let asked = 0;
     for (let i = 0; i < 12; i += 1) {
       s = await settle(p);

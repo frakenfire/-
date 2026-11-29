@@ -115,3 +115,5 @@ body:has(#tn-navbar) .app{padding-top:52px}
 /* 광고 버튼이 있는 묶음은 한 줄에 하나씩. 반쪽 폭이면 '광고 2번 더 물어보기' 가 두 줄로 접혀 짝이 안 맞았다 */
 .kc-picks:has(.ad-notice){grid-template-columns:minmax(0,1fr)}
 .kc-picks:has(.ad-notice)>.kc-pick{border-radius:999px}
+/* AI 가 답을 다시 쓰는 동안 말풍선 안 '쓰는 중' 점 */
+.kc-bub .kk-vary-wait{padding:6px 2px}

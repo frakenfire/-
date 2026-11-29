@@ -969,7 +969,101 @@ const __KK = (function (React, D) {
     return h(Talk, { ...props, key: props.dateKey });
   }
 
-  const api = { SCREEN, Screen, HomeCard, ResultCard, mood, faceOf, test: { makeCx, topicsOf, answerOf, aiContext, greeting, FREE, PER_AD, MAX_ADS, DAY_MAX } };
+  // ── 쪽지 속 대화: 까치의 첫마디를 AI 가 매번 새로 쓴다 ─────────
+  // 정해진 답(맞아/아니, 고른 계획, 어제 결과, 끝인사)은 같은 상황이면 늘 같은 말이었다.
+  // 답을 통째로 AI 에게 다시 쓰게 했더니 쪽지의 구체적인 조언이 빠졌다(2026-11-29 실제 서버로 확인).
+  // 그래서 사용자가 고른 말에 반응하는 첫마디 한 문장만 AI 가 그 사람 사주를 녹여 매번 새로 쓰고,
+  // 조언 알맹이(점수·할 일)는 원래 문장 그대로 붙인다. 늦거나(7초) 이상한 답이면 원래 문장만 쓴다.
+  // 한 번 정한 첫마디는 그날 저장해서 다시 그려도(새로고침 포함) 같다.
+  // AI 비용: 하루 VARY_MAX 번까지(질문 답 5번과 따로). 서버도 기기당 하루 40번에서 끊는다.
+  const VARY_MAX = 8;
+  const VARY_WAIT = 7000;
+  const VARY_TAG = '[까치 첫마디] ';
+  const varyRun = new Map();
+  const VARY_BOOT = Date.now();
+  const hashOf = (s) => {
+    let x = 0;
+    for (let i = 0; i < s.length; i += 1) x = (x * 31 + s.charCodeAt(i)) | 0;
+    return (x >>> 0).toString(36);
+  };
+  const flat = (s) => String(s).replace(/[\s ⁠]+/g, ' ').trim();
+  // AI 가 쓴 첫마디: 첫 문장만 쓰고, 숫자·질문·조언·엉뚱한 말이 섞이면 버린다
+  function firstLine(out, name = '') {
+    const one = flat(out || '').split(/(?<=[.!])\s+/)[0] || '';
+    if (one.length < 8 || one.length > 70) return '';
+    // 원래 맞장구를 그대로 따라 쓴 말은 새 첫마디가 아니다
+    if (/^(좋아요|역시 그렇군요|그렇군요|잘하셨어요|알겠어요|괜찮아요)[.!,]?$/.test(one)) return '';
+    if (/\d|\?|[A-Za-z]{2,}|보세요|하세요|마세요|물어|어제 나눈|대화를|AI|인공지능|죄송|깨져|다시 적어/.test(one)) return '';
+    // 이름은 '홍길동님'처럼 님을 붙여 부른다('길동이의' 같은 반말 호칭은 버린다)
+    // (네 글자 이름은 뒤 두 글자로 본다. 이름 글자는 정규식 기호로 쓰이지 않게 막는다)
+    const given = (name.length >= 3 ? name.slice(-2) : name).replace(/[.*+?^$()|[\]\\{}]/g, '\\$&');
+    if (given && new RegExp(given + '(?![ \\u00a0]?님)').test(one)) return '';
+    if (/[~…ㅋㅎ]|[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u.test(one)) return '';
+    // 쪽지의 판단(좋은 날·약한 날, 하라·미루라)은 뒤에 붙는 원래 문장이 말한다. 첫마디가 따로 판단하면 버린다
+    if (/좋은 날|나쁜 날|약한|강한|쉬어|미루|서두|도전|추천|기운이 (좋|나쁘)/.test(one)) return '';
+    // 존댓말로 끝나야 한다("좋네." 같은 반말은 버린다)
+    if (!/(요|니다|님)[.!]?$/.test(one)) return '';
+    return /[.!]$/.test(one) ? one : one + '.';
+  }
+  // 원래 답 맨 앞의 짧은 맞장구("좋아요.", "역시 그렇군요.")는 AI 첫마디가 대신한다. 남는 게 없으면 원래 말 그대로
+  const bodyOf = (text) => text.replace(/^(좋아요|역시 그렇군요|그렇군요|잘하셨어요|알겠어요|괜찮아요)(?=[.!,\s]|$)[.!,]?\s*/, '').trim() || text;
+  // 이 말에 첫마디를 붙여도 되는가: AI 답(stagger 표시), 오류·광고·남은 횟수 안내는 그대로 둔다
+  function canVary(v) {
+    if (Array.isArray(v)) return false;
+    if (v && typeof v === 'object' && v.props && 'stagger' in v.props) return false;
+    const t = flat(textOf(v));
+    return t.length >= 12 && !/못했어요|광고|남은 질문|무료 질문/.test(t);
+  }
+  function Vary({ orig, ctx }) {
+    const text = flat(textOf(orig));
+    const key = `vary:${ctx.dateKey}:${hashOf(text + '|' + (ctx.said ?? ''))}`;
+    const [got, setGot] = React.useState(() => load(key, null));
+    React.useEffect(() => {
+      if (got != null) return undefined;
+      let alive = true;
+      const done = (v) => {
+        save(key, v);
+        if (alive) setGot(v);
+      };
+      let run = varyRun.get(key);
+      if (!run) {
+        const nKey = `vary:n:${ctx.dateKey}`;
+        const n = load(nKey, 0);
+        // 새로고침하면 지난 대화가 한꺼번에 다시 그려진다. 그때 그려진 말은 AI 를 부르지 않는다(한도를 한 번에 다 쓰지 않게)
+        if (n >= VARY_MAX || Date.now() - VARY_BOOT < 1500) run = Promise.resolve('');
+        else {
+          save(nKey, n + 1);
+          const q = `${VARY_TAG}사용자가 방금 "${ctx.said ?? ''}"라고 골랐어. 까치가 그 말에 반응하는 첫마디 한 문장만 존댓말로 써 줘. 15~40자, 따뜻하게, 사용자 사주를 살짝 녹여도 좋아. 점수·숫자·조언·질문은 쓰지 마. 반말 쓰지 말고 '요'로 끝내 줘. 이름을 부르면 '님'을 붙여. 그 한 문장만 써 줘.`;
+          const c = `${ctx.info ?? ''}
+까치가 이어서 할 말: ${bodyOf(text)}`;
+          let call;
+          try {
+            call = D.t5(q, c, []);
+          } catch {
+            call = Promise.resolve(null);
+          }
+          run = Promise.race([call, new Promise((r) => setTimeout(() => r(null), VARY_WAIT))]).then((r) => firstLine(r && r.a, ctx.name ?? ''));
+        }
+        varyRun.set(key, run);
+      }
+      run.then(done, () => done(''));
+      return () => {
+        alive = false;
+      };
+    }, [key]);
+    // 기다리는 동안은 말풍선 안에 '쓰는 중' 점 세 개
+    if (got == null) return h('span', { className: 'kc-typing kk-vary-wait', 'aria-label': '까치가 쓰는 중' }, h('i'), h('i'), h('i'));
+    if (!got) return orig;
+    const body = bodyOf(text) || text;
+    return h(
+      React.Fragment,
+      null,
+      h('span', { className: 'kc-s kk-varied' }, got),
+      sents(body).map((s, i) => h('span', { className: 'kc-s', key: i }, nw(s))),
+    );
+  }
+
+  const api = { SCREEN, Screen, HomeCard, ResultCard, mood, faceOf, Vary, canVary, test: { firstLine, bodyOf, makeCx, topicsOf, answerOf, aiContext, greeting, FREE, PER_AD, MAX_ADS, DAY_MAX } };
   // 점검 스크립트(check-talk.mjs)가 답을 전수 검사할 때만 꺼내 쓴다. 평소에는 아무것도 밖에 내놓지 않는다.
   if (typeof window !== 'undefined' && window.__KK_TEST__) {
     window.__KK = api;

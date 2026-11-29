@@ -147,7 +147,8 @@ once(
 once(
   '말풍선 얼굴 고르기',
   'Z=(v,L=et.base)=>{oe||me.push(l.jsx(i5,{face:L,children:v}))}',
-  'Z=(v,L)=>{oe||me.push(l.jsx(i5,{face:L&&L!==et.base&&L!==et.love?L:__KK.faceOf(v,e.concernKey),children:v}))}',
+  // 사용자가 고른 바로 다음 까치 말은 AI 가 매번 새로 쓴다(addon.js 의 Vary). 얼굴은 원래 말로 고른다
+  'Z=(v,L)=>{const __p=me[me.length-1],__r=!!__p&&__p.type===h5&&(typeof v==="string"||!!v&&v.type===zt)&&__KK.canVary(v);oe||me.push(l.jsx(i5,{face:L&&L!==et.base&&L!==et.love?L:__KK.faceOf(v,e.concernKey),children:__r?l.jsx(__KK.Vary,{key:String(me.length),orig:v,ctx:{dateKey:e.dateKey,said:__p.props.text,name:e.name||"",info:`이름: ${e.name||""}\n오늘 날짜: ${e.dateKey}\n고민: ${e.concernKey}\n오늘 점수: ${e.score}점(${e.band==="good"?"좋은 날":e.band==="hard"?"약한 날":"무난한 날"})\n타고난 기운: ${e.read?.chart?.ilgan?.gloss||""}`}}):v}))}',
 );
 once(
   '쓰는 중 까치',
