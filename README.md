@@ -1,4 +1,20 @@
-# 오늘의 마음 한장 (todaymyheart)
+# 까치가 물어다 준 운세 (todaymyheart)
+
+토스 앱인토스 미니앱. 2026-10-06 출시, 콘솔 워크스페이스 95015 / appName todaymyheart.
+
+## 지금 상태 (2026-11-30)
+
+- **진짜 소스는 이 저장소의 main** (작업은 fix/natural-korean-copy 에서 하고 main 으로 올린다). 커밋하면 바로 push.
+- feat/home-concern-gift-copy 는 보관용이다. 소스가 안 보이던 PC에서 미리보기 HTML 에 글자 바꿔치기로 덧댄 작업(kkachi/)이라 출시 빌드로 쓰지 않는다. 쓸 만한 수정은 main 으로 옮겼다.
+- 흐름: 생일 → 고민 고르기 → 쪽지(점수·생길 일·이유·할 일) → 까치와 버튼 대화 → AI 질문(누르는 것만, 무료 2번, 보상형 광고 한 번에 2번씩 하루 3번까지) → 끝인사. 다음 날 지난번 정한 일을 이어 묻는다.
+- AI 서버: ai-server/ (Vercel todaynote-ai, Gemini). 이름·생일은 보내지 않는다. 배포는 git 밖 폴더에 api·package.json·.vercel 을 복사해 npx vercel deploy --prod.
+- 점검: npm run verify, node scripts/test-flows.mjs, test-skip.mjs, test-ai.mjs(실제 AI 8번), check-paused.mjs(애니메이션 멈춘 웹뷰), audit-chat.mjs + audit-check.py(24상황). 스토어 사진은 store-shots.mjs + store-compose.py.
+- 빌드: npm run build → todaymyheart.ait (로그에 deploymentId).
+
+아래는 처음 만들 때(2026-09) 적은 설명이라 지금과 다른 곳이 있다.
+
+---
+
 
 토스 **앱인토스(Apps in Toss)** 웹뷰용 **무비용·광고형 가벼운 운세 쪽지 미니앱** MVP.
 보고 싶은 운세(오늘의 나 · 이번 달의 나 · 연애운 · 금전운 · 직장운 · 조심할 것 · 행운 포인트)를 고르고
