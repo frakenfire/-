@@ -99,10 +99,10 @@ export default function App() {
    * 고민·쪽지 고르기 화면도 되돌아가면 지금 고민으로 다시 그려진다.
    * 그래서 앞의 결과까지를 통째로 잘라내고 홈만 남긴다.
    */
+  // 쪽지를 받은 뒤 뒤로가면 홈으로 간다. 쪽지 고르기로 돌아가 다른 장을 눌러도 같은 쪽지가 나와서
+  // '다른 걸 뽑았는데 그대로' 가 됐다(11-30 사장님). 같은 날 같은 고민은 같은 쪽지다.
   function commitDraw() {
-    const last = backStack.current.lastIndexOf('result');
-    if (last < 0) return;
-    backStack.current = ['home', ...backStack.current.slice(last + 1)];
+    backStack.current = ['home'];
   }
 
   /** 처음으로 — 쌓인 길도 비운다 */
@@ -582,6 +582,12 @@ export default function App() {
   }
 
   function handleConcernOption(optionKey: string) {
+    // 오늘 같은 고민, 같은 상황으로 이미 받은 쪽지가 있으면 쪽지를 또 고르게 하지 않고 그 쪽지를 연다(11-30)
+    if (concernKey && loadTodayDraw(dateKey, concernKey)?.option === optionKey) {
+      flash(`오늘 ${findConcern(concernKey).shortName} 쪽지는 이미 받았어요. 받은 쪽지를 다시 열게요`);
+      reopenToday(concernKey);
+      return;
+    }
     setConcernOption(optionKey);
     logEvent('concern_picked', { concern: concernKey ?? '', option: optionKey });
     setScreen('pick');

@@ -8,7 +8,7 @@ import type { ConcernKey } from './concerns.ts';
 export const KKACHI_TODAY_G: Record<ConcernKey, TodayAsk[]> = {
   love: [
     {
-      id: 'g_busy', q: '오늘은 일이나 공부 때문에 많이 바빠요?', options: ['많이 바빠', '여유 있어'],
+      id: 'g_busy', skip: ['alone', 'past'], q: '오늘은 일이나 공부 때문에 많이 바빠요?', options: ['많이 바빠', '여유 있어'],
       reply: {
         '많이 바빠': {
           good: '오늘 많이 바쁘다면, 짬이 나는 점심시간에 마음 가는 사람에게 오늘은 정신이 없다고 먼저 알려 두는 게 좋아요. 그 김에 주말에 만날 날까지 정해 두면 바쁜 하루에도 마음이 편해요.',

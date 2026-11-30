@@ -28,7 +28,7 @@ export const KKACHI_TODAY: Record<ConcernKey, TodayAsk[]> = {
       },
     },
     {
-      id: 'outfit', q: '오늘은 옷차림에 신경 써서 나왔어요?', options: ['신경 썼어', '평소대로', '대충 입었어'],
+      id: 'outfit', skip: ['alone'], q: '오늘은 옷차림에 신경 써서 나왔어요?', options: ['신경 썼어', '평소대로', '대충 입었어'],
       reply: {
         '신경 썼어': {
           good: '옷차림에 신경 쓰고 나왔다면, 오늘은 그만큼 자신 있게 사람을 만나도 괜찮아요. 퇴근길에 바로 들어가기보다 마음 가는 사람과 짧은 약속을 하나 잡아 보세요.',
@@ -88,7 +88,7 @@ export const KKACHI_TODAY: Record<ConcernKey, TodayAsk[]> = {
       },
     },
     {
-      id: 'evening', q: '오늘 저녁에는 뭐 할 계획이에요?', options: ['약속 있어', '집에 있어', '아직 몰라'],
+      id: 'evening', skip: ['alone'], q: '오늘 저녁에는 뭐 할 계획이에요?', options: ['약속 있어', '집에 있어', '아직 몰라'],
       reply: {
         '약속 있어': {
           good: '저녁에 약속이 있다면, 그 자리에서 마음 가는 사람에게 다음에 또 보자고 먼저 말해 보세요. 오늘은 그런 말이 자연스럽게 받아들여질 거예요.',
@@ -163,7 +163,7 @@ export const KKACHI_TODAY: Record<ConcernKey, TodayAsk[]> = {
       },
     },
     {
-      id: 'mood', q: '오늘 아침 기분은 어땠어요?', options: ['설레', '그냥 그래', '가라앉아'],
+      id: 'mood', skip: ['alone'], q: '오늘 아침 기분은 어땠어요?', options: ['설레', '그냥 그래', '가라앉아'],
       reply: {
         '설레': {
           good: '아침부터 설렌다면, 그 마음이 식기 전에 마음 가는 사람에게 만나자고 먼저 연락해 보세요.',
@@ -223,7 +223,7 @@ export const KKACHI_TODAY: Record<ConcernKey, TodayAsk[]> = {
       },
     },
     {
-      id: 'place', q: '오늘은 어디에서 가장 오래 시간을 보내요?', options: ['회사나 학교', '집', '밖에서 돌아다녀'],
+      id: 'place', skip: ['alone'], q: '오늘은 어디에서 가장 오래 시간을 보내요?', options: ['회사나 학교', '집', '밖에서 돌아다녀'],
       reply: {
         '회사나 학교': {
           good: '오늘 회사나 학교에 오래 머문다면, 마음 가는 사람에게 커피 한잔하자고 먼저 말을 걸어 보세요.',
@@ -263,7 +263,7 @@ export const KKACHI_TODAY: Record<ConcernKey, TodayAsk[]> = {
       },
     },
     {
-      id: 'praise', q: '오늘 누군가에게 칭찬을 들었어요?', options: ['들었어', '아직'],
+      id: 'praise', skip: ['alone'], q: '오늘 누군가에게 칭찬을 들었어요?', options: ['들었어', '아직'],
       reply: {
         '들었어': {
           good: '오늘 칭찬을 들었다면, 그 자신감이 남아 있을 때 마음 가는 사람에게 먼저 연락해 보세요.',

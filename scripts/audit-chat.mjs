@@ -1,5 +1,5 @@
 // 고민 6개 x 상황 4개, 24가지 쪽지와 까치 대화를 끝까지 눌러 보고 대화 글만 모은다(전체 점검용).
-//   node scripts/audit-chat.mjs <출력.txt>
+//   node scripts/audit-chat.mjs <출력.txt>   (PICK=last 면 버튼마다 마지막 것을 눌러 '아니' 쪽 답도 본다)
 import { chromium } from 'playwright-core';
 import { writeFileSync } from 'node:fs';
 const out = process.argv[2] || 'audit.txt';
@@ -29,7 +29,7 @@ for (let ci = 0; ci < 6; ci++) {
       await sleep(700);
       if (await page.locator('.kk-more').count()) break;
       const picks = page.locator('.kc-pick').filter({ hasNotText: /이제 됐어|직접 물어볼래|2번 더 물어보기/ });
-      if (await picks.count()) await picks.first().click(); else if (await page.locator('.kc-pick', { hasText: '이제 됐어' }).count()) await page.locator('.kc-pick', { hasText: '이제 됐어' }).first().click();
+      if (await picks.count()) await (process.env.PICK === 'last' ? picks.last() : picks.first()).click(); else if (await page.locator('.kc-pick', { hasText: '이제 됐어' }).count()) await page.locator('.kc-pick', { hasText: '이제 됐어' }).first().click();
     }
     await sleep(800);
     log.push(`\n===== ${cn} / ${on}\n` + (await page.evaluate(() => document.querySelector('.kc')?.innerText.replace(/\n{2,}/g, '\n') ?? '(대화 없음)')));

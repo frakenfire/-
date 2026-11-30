@@ -9,9 +9,9 @@ export type KkachiAsk = { id: string; skip?: string[]; q: string; k: string; opt
 
 export const KKACHI_ASK: Record<ConcernKey, KkachiAsk[]> = {
   love: [
-    { id: 'meet', skip: ['alone'], q: '그 사람과는 어디에서 처음 알게 됐어요?', k: '알게 된 곳', options: ['회사나 학교', '친구 소개', '앱이나 모임'] },
+    { id: 'meet', skip: ['alone', 'past'], q: '그 사람과는 어디에서 처음 알게 됐어요?', k: '알게 된 곳', options: ['회사나 학교', '친구 소개', '앱이나 모임'] },
     { id: 'first', skip: ['alone', 'past'], q: '연락은 주로 누가 먼저 하는 편이에요?', k: '먼저 연락하는 사람', options: ['내가 먼저', '그 사람이 먼저', '반반'] },
-    { id: 'long', skip: ['alone'], q: '알고 지낸 지는 얼마나 됐어요?', k: '알고 지낸 기간', options: ['한 달 안', '석 달 안', '그보다 오래'] },
+    { id: 'long', skip: ['alone', 'past'], q: '알고 지낸 지는 얼마나 됐어요?', k: '알고 지낸 기간', options: ['한 달 안', '석 달 안', '그보다 오래'] },
     { id: 'lastSeen', skip: ['alone', 'couple'], q: '그 사람을 마지막으로 만난 건 언제예요?', k: '마지막으로 본 때', options: ['이번 주', '이번 달', '한참 전'] },
     { id: 'confess', skip: ['alone', 'couple', 'past'], q: '그 사람에게 마음을 표현해 본 적이 있어요?', k: '마음을 말한 적', options: ['아직 없어', '돌려서 해 봤어', '직접 말했어'] },
     { id: 'call', skip: ['alone', 'past'], q: '그 사람은 나를 주로 어떻게 불러요?', k: '나를 부르는 말', options: ['이름으로', '별명으로', '님이나 직함으로'] },
@@ -19,12 +19,12 @@ export const KKACHI_ASK: Record<ConcernKey, KkachiAsk[]> = {
     { id: 'known', skip: ['alone', 'past'], q: '주변 사람들도 두 사람 사이를 알고 있어요?', k: '둘 사이를 아는 사람', options: ['아무도 몰라', '친한 친구만', '다 알아'] },
   ],
   work: [
-    { id: 'years', skip: ['rest', 'start'], q: '지금 하는 일은 몇 년째 하고 있어요?', k: '지금 일 경력', options: ['1년 안', '3년 안', '그보다 오래'] },
+    { id: 'years', skip: ['rest', 'start', 'own'], q: '지금 하는 일은 몇 년째 하고 있어요?', k: '지금 일 경력', options: ['1년 안', '3년 안', '그보다 오래'] },
     { id: 'when', skip: ['rest', 'start', 'own'], q: '회사를 옮긴다면 언제쯤으로 생각하고 있어요?', k: '이직 시기', options: ['올해 안', '내년', '아직 몰라'] },
     { id: 'size', skip: ['rest', 'start', 'own'], q: '지금 회사는 어느 정도 규모예요?', k: '회사 규모', options: ['작은 회사', '중간쯤', '큰 회사'] },
     { id: 'boss', skip: ['rest', 'start', 'own'], q: '팀장님과는 사이가 어떤 편이에요?', k: '팀장님과의 사이', options: ['편해', '그냥 그래', '불편해'] },
-    { id: 'late', skip: ['rest', 'start'], q: '야근은 얼마나 자주 해요?', k: '야근', options: ['거의 안 해', '가끔', '거의 매일'] },
-    { id: 'moved', skip: ['start'], q: '지금까지 회사를 옮겨 본 적이 있어요?', k: '이직 경험', options: ['처음 회사야', '한 번', '여러 번'] },
+    { id: 'late', skip: ['rest', 'start', 'own'], q: '야근은 얼마나 자주 해요?', k: '야근', options: ['거의 안 해', '가끔', '거의 매일'] },
+    { id: 'moved', skip: ['start', 'own'], q: '지금까지 회사를 옮겨 본 적이 있어요?', k: '이직 경험', options: ['처음 회사야', '한 번', '여러 번'] },
     { id: 'pay', skip: ['rest', 'start', 'own'], q: '지금 받는 연봉에는 만족하는 편이에요?', k: '연봉 만족', options: ['만족해', '조금 아쉬워', '많이 부족해'] },
   ],
   money: [
