@@ -48,6 +48,15 @@ await page.locator('.kc-pick').first().waitFor({ timeout: 20000 });
 const t = await page.evaluate(() => document.querySelector('.kc')?.innerText ?? '');
 const line = t.split('\n').find((l) => /했죠\. 해 보니/.test(l)) ?? '(없음)';
 check(/월 \d+일에 .*했죠/.test(line), `건너뛰고 와도 지난번 정한 일을 묻는다: ${line}`);
+// 같은 고민인데 상황을 바꿔 골라도 지난번 정한 일을 잇는다(11-30, 주말 작업에서 찾음)
+await page.goto('http://localhost:5173/'); await sleep(1500);
+await page.getByRole('button', { name: /다른 고민도 보기/ }).first().click(); await sleep(800);
+if (await page.getByRole('button', { name: /정보로 볼게요/ }).count()) { await page.getByRole('button', { name: /정보로 볼게요/ }).first().click(); await sleep(800); }
+await open(2, 2);
+await page.locator('.kc-pick').first().waitFor({ timeout: 20000 });
+const t2 = await page.evaluate(() => document.querySelector('.kc')?.innerText ?? '');
+const line2 = t2.split('\n').find((l) => /했죠\. 해 보니/.test(l)) ?? '(없음)';
+check(/했죠/.test(line2), `상황을 바꿔 골라도 같은 고민이면 지난번 정한 일을 묻는다: ${line2}`);
 console.log(fails ? `실패 ${fails}개` : '모두 통과');
 await b.close();
 process.exit(fails ? 1 : 0);

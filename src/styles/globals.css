@@ -3097,7 +3097,7 @@ strong {
 .sec-card .cat4__head--sub { font-size: 16px; line-height: 24px; }
 
 /* 접힌 덩이. 답이 아니라 근거와 재미라 더 볼 사람만 연다 */
-.chap--fold > summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; }
+.chap--fold > summary { list-style: none; cursor: pointer; display: flex; min-height: 44px; align-items: center; justify-content: space-between; }
 .chap--fold > summary::-webkit-details-marker { display: none; }
 .chap--fold > summary::after { content: '›'; font-size: 24px; color: var(--gray-600); transform: rotate(90deg); transition: transform 0.15s; }
 .chap--fold[open] > summary::after { transform: rotate(-90deg); }
@@ -3232,10 +3232,12 @@ strong {
 .rn-row { grid-template-columns: 28px minmax(0, 1fr); }
 .rn-check {
   display: flex; align-items: center; justify-content: center;
-  width: 28px; height: 28px; margin-top: 0; padding: 0;
+  width: 28px; height: 28px; margin-top: 0; padding: 0; position: relative; flex: none;
   border-radius: 50%; border: 1.5px solid var(--gray-300); background: var(--white); color: var(--white);
   transition: background 0.15s, border-color 0.15s;
 }
+/* 동그라미는 28px 그대로, 누르는 자리만 44px */
+.rn-check::before { content: ""; position: absolute; inset: -8px; border-radius: 50%; }
 .rn-check--on { background: var(--brand); border-color: var(--brand); animation: rn-pop 0.25s var(--ease-spring); }
 .rn-row--done .tdc__act-v { color: var(--gray-500); text-decoration: line-through; text-decoration-color: var(--gray-300); }
 .rn-check-hint { margin: 10px 0 0; padding: 10px 12px; border-radius: 12px; background: var(--gray-50); font-size: 13px; line-height: 19.5px; font-weight: 600; color: var(--gray-700); }
@@ -3740,7 +3742,8 @@ strong {
   justify-content: flex-end;
   gap: var(--space-2);
   padding-left: 44px;
-  animation: kc-in 0.32s ease both;
+  /* 아이폰에서 올라오는 움직임 뒤 버튼 윗테두리가 잘려 그려졌다(11-29 실기기) -> 버튼 묶음은 움직이지 않는다 */
+  padding-top: 3px;
 }
 /* 이어서 물어볼 질문(사주핑처럼 답 아래 추천 질문). 보낸 말풍선과 구분되게 테두리만 */
 .kc-pick {
@@ -3771,33 +3774,6 @@ strong {
   font-size: 13px;
   line-height: 19.5px;
   color: var(--gray-500);
-}
-/* 까치에게 직접 묻는 입력칸 */
-.kc-ask {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  padding-left: 44px;
-  animation: kc-in 0.32s ease both;
-}
-.kc-ask__in {
-  width: 100%;
-  min-height: 48px;
-  padding: 0 16px;
-  border: 1px solid var(--gray-300);
-  border-radius: 14px;
-  background: var(--white);
-  font-family: inherit;
-  font-size: 16px;
-  line-height: 24px;
-  color: var(--gray-900);
-}
-.kc-ask__in:focus {
-  outline: none;
-  border-color: var(--brand);
-}
-.kc-pick:disabled {
-  opacity: 0.4;
 }
 .kc-typing {
   display: flex;

@@ -29,15 +29,15 @@ for (const [ci, oi, name] of CASES) {
   for (let n = 0; n < 40; n++) {
     await sleep(700);
     const l = await labels();
-    if (l.includes('직접 물어볼래')) break;
+    if (l.length && /아래 질문을 누르면 까치가 답해요/.test(await page.evaluate(() => document.querySelector('.kc')?.innerText ?? ''))) break;
     if (l.length) await page.locator('.kc-pick').first().click();
   }
   // 칩 두 개 + 직접 질문 하나
   for (let k = 0; k < 2; k++) {
-    const c = (await labels()).find((x) => !/직접 물어볼래|이제 됐어/.test(x));
+    const c = (await labels()).find((x) => !/이제 됐어|2번 더/.test(x));
     if (!c) break;
     await page.locator('.kc-pick', { hasText: c }).first().click();
-    await page.locator('.kc-pick', { hasText: /직접 물어볼래|2번 더 물어보기/ }).first().waitFor({ timeout: 30000 });
+    await page.locator('.kc-pick', { hasText: /이제 됐어/ }).first().waitFor({ timeout: 30000 });
   }
   if ((await labels()).includes('직접 물어볼래')) {
     await page.locator('.kc-pick', { hasText: '직접 물어볼래' }).click();

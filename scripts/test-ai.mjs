@@ -1,5 +1,5 @@
-// 까치 AI 질문 단계: 칩 질문, 직접 묻기, 하루 한도, 광고 버튼, 서버 실패 시 미리 쓴 답.
-//   node scripts/test-ai.mjs
+// 까치 AI 질문 단계(11-30): 누르는 질문만(직접 입력 없음), 무료 2번 → 광고 한 번에 2번씩 세 번까지 → 오늘은 끝.
+//   node scripts/test-ai.mjs   (실제 AI 서버로 8번 묻는다)
 import { chromium } from 'playwright-core';
 const b = await chromium.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe' });
 const page = await b.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
@@ -10,6 +10,7 @@ let fails = 0;
 const check = (ok, msg) => { console.log(ok ? '  통과' : '  실패', msg); if (!ok) fails++; };
 const text = () => page.evaluate(() => document.querySelector('.kc')?.innerText ?? '');
 const labels = () => page.locator('.kc-pick').allInnerTexts();
+const AD = /2번 더 물어보기/;
 await page.goto('http://localhost:5173/');
 await page.evaluate(() => localStorage.clear()); await page.reload(); await sleep(1000);
 await page.getByRole('button', { name: /쪽지 열기/ }).first().click(); await sleep(500);
@@ -20,70 +21,63 @@ await page.locator('.concern-row').nth(2).click(); await sleep(500);
 await page.locator('.opt-row').nth(1).click(); await sleep(1000);
 await page.locator('.note-grid > *').first().click({ force: true });
 await page.locator('.kc-note__q').waitFor({ timeout: 20000 });
-// 질문 칩이 나올 때까지 앞 단계를 넘긴다
+// 질문 단계(안내 말풍선)가 나올 때까지 앞 단계를 넘긴다
 let qa = false;
-for (let n = 0; n < 60 && !qa; n++) {
+for (let n = 0; n < 60; n++) {
   await sleep(700);
+  if (/아래 질문을 누르면 까치가 답해요/.test(await text()) && (await labels()).length) { qa = true; break; }
   const l = await labels();
-  if (l.includes('직접 물어볼래')) { qa = true; break; }
   if (l.length) await page.locator('.kc-pick').first().click();
 }
-check(qa, "질문 단계에 '직접 물어볼래'가 있다");
-// 1) 칩 질문
-const chip = (await labels()).find((x) => !/직접 물어볼래|이제 됐어/.test(x));
-await page.locator('.kc-pick', { hasText: chip }).first().click();
-await page.locator('.kc-pick', { hasText: '직접 물어볼래' }).waitFor({ timeout: 25000 });
-let t = await text();
-const after = t.slice(t.lastIndexOf(chip) + chip.length, t.lastIndexOf('직접 물어볼래')).trim();
-check(after.length > 20, `칩 질문에 답이 온다: ${chip} → ${after.split('\n')[0].slice(0, 60)}`);
-// 2) 직접 묻기
-await page.locator('.kc-pick', { hasText: '직접 물어볼래' }).click();
-await page.locator('.kc-ask__in').waitFor({ timeout: 5000 });
-check(await page.locator('.kc-pick', { hasText: '보내기' }).isDisabled(), '빈 칸이면 보내기가 꺼져 있다');
-await page.locator('.kc-ask__in').fill('그 사람이 먼저 연락할 가능성은 있어?');
-await page.locator('.kc-pick', { hasText: '보내기' }).click();
-await page.locator('.kc-pick').first().waitFor({ timeout: 25000 });
-t = await text();
-check(t.includes('그 사람이 먼저 연락할 가능성은 있어?'), '내가 쓴 질문이 말풍선으로 남는다');
-// 3) 세 번째 질문 → 한도
-// 답을 못 받은 직접 질문은 횟수에 안 들어가므로, 한도가 뜰 때까지 칩을 누른다
-for (let n = 0; n < 4 && !(await labels()).some((x) => /2번 더 물어보기/.test(x)); n++) {
-  const c3 = (await labels()).find((x) => !/직접 물어볼래|이제 됐어/.test(x));
-  await page.locator('.kc-pick', { hasText: c3 }).first().click();
-  await page.locator('.kc-pick', { hasText: /2번 더 물어보기|직접 물어볼래/ }).first().waitFor({ timeout: 25000 });
-}
-t = await text();
-check(/무료 질문 3번을 다 썼어요/.test(t), '세 번 묻고 나면 한도 안내가 나온다');
-check(/^▷\s*광고\s*2번 더 물어보기\|이제 됐어$/.test((await labels()).join('|')), `한도 뒤 버튼(광고 표시): ${(await labels()).join(' / ')}`);
-check((await page.locator('.kc-stop').count()) === 0, "질문 단계엔 '오늘은 그만할래'가 겹쳐 나오지 않는다");
-// 4) 광고(브라우저에선 미지원 → 무료로 통과) → 2번 더
-await page.locator('.kc-pick', { hasText: /2번 더 물어보기/ }).click();
-await page.locator('.kc-pick', { hasText: '직접 물어볼래' }).waitFor({ timeout: 10000 }).catch(() => {});
-check((await labels()).includes('직접 물어볼래'), '광고를 보면 다시 물을 수 있다');
-check(/남은 질문 2번/.test(await text()), '광고 뒤 남은 질문 수가 보인다');
-// 4-1) 광고로 받은 2번을 다 쓰면 오늘은 끝(광고는 고민 하나에 하루 한 번)
-for (let n = 0; n < 4 && !/질문은 여기까지예요/.test(await text()); n++) {
-  const c = (await labels()).find((x) => !/직접 물어볼래|이제 됐어|2번 더/.test(x));
-  if (!c) break;
+check(qa, '질문 단계 안내가 나온다');
+const t0 = await text();
+check(!(await labels()).includes('직접 물어볼래') && (await page.locator('.kc input').count()) === 0, '직접 써서 묻는 칸·버튼이 없다');
+check(/2번은 무료예요\.\s*광고를 보면 2번씩 더/.test(t0), '무료 2번·광고 한 번에 2번을 처음에 알려 준다');
+check(/질문에는 AI가 답해요/.test(t0), "안내 말풍선에 'AI 답변' 대신 '질문에는 AI가 답해요'");
+
+const asked = [];
+// 질문 하나를 누르고 답(또는 다음 버튼)이 올 때까지 기다린다
+async function askOne() {
+  const c = (await labels()).find((x) => !/이제 됐어/.test(x) && !AD.test(x));
+  if (!c) return false;
+  asked.push(c);
   await page.locator('.kc-pick', { hasText: c }).first().click();
   await page.locator('.kc-pick').first().waitFor({ timeout: 30000 });
-  await sleep(500);
+  await sleep(600);
+  return true;
+}
+await askOne();
+let t = await text();
+const after = t.slice(t.lastIndexOf(asked[0]) + asked[0].length).trim();
+check(after.length > 30 && !/답을 가져오지 못했어요/.test(after), `질문에 AI 답이 온다: ${asked[0]} → ${after.split('\n')[0].slice(0, 60)}`);
+await askOne();
+t = await text();
+check(/무료 질문 2번을 다 썼어요/.test(t), '두 번 묻고 나면 광고 안내');
+check(/^▷\s*광고\s*2번 더 물어보기\|이제 됐어$/.test((await labels()).join('|')), `한도 뒤 버튼(광고 표시): ${(await labels()).join(' / ')}`);
+check((await page.locator('.kc-stop').count()) === 0, "질문 단계엔 '오늘은 그만할래'가 겹쳐 나오지 않는다");
+// 광고 세 번(브라우저에선 미지원 → 무료로 통과), 매번 2번씩
+for (let ad = 1; ad <= 3; ad++) {
+  await page.locator('.kc-pick', { hasText: AD }).click();
+  await sleep(800);
+  check(/남은 질문 2번/.test(await text()), `광고 ${ad}번째 뒤 남은 질문 2번`);
+  await askOne(); await askOne();
+  if (ad < 3) check(new RegExp(`광고는 ${3 - ad}번 더 볼 수 있어요`).test(await text()), `광고 ${ad}번째를 쓰면 남은 광고 수(${3 - ad}번)를 알려 준다`);
 }
 t = await text();
-check(/오늘 .+ 질문은 여기까지예요/.test(t) && /내일 새 쪽지가 오면 다시 3번/.test(t), '광고 뒤 2번까지 쓰면 오늘은 끝, 내일 다시');
+check(/오늘 .+ 질문은 여기까지예요/.test(t) && /내일 새 쪽지가 오면 다시 2번/.test(t), '광고 세 번까지 쓰면 오늘은 끝, 내일 다시');
 check((await labels()).join('|') === '이제 됐어', `끝난 뒤엔 광고 버튼이 다시 안 나온다: ${(await labels()).join(' / ')}`);
-// 4-2) AI 가 제안한 다음 질문이 버튼으로 나왔었는지(대화가 이어지는 느낌)
 const meN = await page.evaluate(() => document.querySelectorAll('.kc-row--me').length);
-check(meN >= 5, `물은 질문 5개(무료 3 + 광고 2)가 말풍선으로 남는다: ${meN}개`);
-// 5) 다시 들어와도 답이 그대로
-const before = await text();
+check(asked.length === 8 && meN >= 8, `물은 질문 8개(무료 2 + 광고 3번 x 2)가 말풍선으로 남는다: ${asked.length}개, 말풍선 ${meN}개`);
+const fails0 = (t.match(/답을 가져오지 못했어요/g) ?? []).length;
+check(fails0 === 0, `AI 답을 못 받은 질문 ${fails0}개`);
+// 다시 들어와도 답이 그대로
 await page.goto('http://localhost:5173/'); await sleep(1500); await page.getByRole('button', { name: /오늘 쪽지 (이어|다시) 보기/ }).first().click(); await page.locator('.kc-note__q').waitFor({ timeout: 20000 }); await sleep(1500);
 const back = await text();
-check(back.includes('그 사람이 먼저 연락할 가능성은 있어?') && back.includes(chip), '다시 열어도 물은 것과 답이 남는다');
+check(asked.every((q) => back.includes(q)), '다시 열어도 물은 것과 답이 남는다');
 check(!/더 궁금한 거 있어요[\s\S]*더 궁금한 거 있어요/.test(back), '안내 말이 두 번 나오지 않는다');
 check(!/kc-s--late/.test(await page.evaluate(() => document.querySelector('.kc')?.innerHTML ?? '')), '다시 열면 답이 한 문장씩 늦게 나오지 않고 바로 보인다');
-void before;
 check(errs.length === 0, `페이지 오류 ${errs.length}개 ${errs.join(' ')}`);
 console.log(fails ? `실패 ${fails}개` : '모두 통과');
+console.log('\n#### 물은 것과 답\n' + back.slice(back.indexOf('아래 질문을 누르면')));
 await b.close();
 process.exit(fails ? 1 : 0);

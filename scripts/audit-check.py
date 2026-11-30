@@ -21,7 +21,7 @@ for b in blocks:
     delta = next((l for l in lines if l.startswith('어제보다') and l.endswith(('상승', '하락'))), '')
     m = re.search(r'(\d+)점 (상승|하락)', delta)
     yest = score - (int(m.group(1)) if m.group(2) == '상승' else -int(m.group(1))) if (m and score) else None
-    ai = b.split('AI 답변')[1].split('이제 됐어')[0] if 'AI 답변' in b else ''
+    ai = b.split('질문에는 AI가 답해요')[1].split('이제 됐어')[0] if '질문에는 AI가 답해요' in b else ''
     if not ai.strip(): probs.append('AI 답 없음')
     for w in BANNED.findall(ai): probs.append(f'금지말 {w}')
     # AI가 말한 '오늘 N점' 이 화면 점수와 다른지, '어제 N점' 이 어제 점수와 다른지
