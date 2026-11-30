@@ -214,7 +214,7 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
       {/* 고민을 골라 들어왔으면 까치가 먼저 말을 거는 대화로 연다(11-24). 아니면 예전 첫 화면 */}
       {chatMode ? (
         <KkachiChat
-          key={`${deep.concernKey}/${deep.read.optionKey ?? ''}/${todayKey()}`}
+          key={`${deep.concernKey}/${deep.read.optionKey ?? ''}/${note.id}/${todayKey()}`}
           name={userName}
           concernKey={deep.concernKey}
           concernLabel={concernLabel ?? ''}
@@ -232,6 +232,7 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
           dateKey={todayKey()}
           yesterdayKey={yesterdayKey ?? ''}
           bird={kkachiFor(headScore, todayBand, deep.concernKey)}
+          note={{ id: note.id, name: note.name, kind: NOTE_KIND[note.id] ?? '응원', kindClass: NOTE_KIND_CLASS[NOTE_KIND[note.id] ?? '응원'], msg: noteMsg }}
           onDone={() => setChatDone(true)}
         />
       ) : (

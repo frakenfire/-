@@ -105,6 +105,8 @@ type Props = {
   dateKey: string;
   yesterdayKey: string;
   bird: string;
+  /** 뽑은 쪽지(11-30 사장님: 쪽지 고르는 것도 운이다. 다른 장을 뽑으면 다른 쪽지가 나와야 한다) */
+  note: { id: string; name: string; kind: string; kindClass: string; msg: string | null };
   /** 마지막 질문에 답하면 부른다. 결과 화면은 그때 아래 내용을 연다 */
   onDone?: () => void;
 };
@@ -119,8 +121,17 @@ function Bot({ children, face }: { children: ReactNode; face?: string }) {
 }
 
 // 문장마다 줄을 바꾼다
+// stagger: 막 받은 AI 답은 한 문장씩 0.7초마다 보여 준다. 투명하게 시작하는 CSS 대신 타이머로 하나씩 그린다
+//   (11-30 웹뷰가 애니메이션을 멈추면 투명한 채로 남던 문제를 고치며 한 번에 뜨게 됐다는 지적)
 function Lines({ text, stagger = false }: { text: string; stagger?: boolean }) {
-  return <>{splitSentences(text).map((l, i) => <span key={l} className={stagger ? 'kc-s kc-s--late' : 'kc-s'} style={stagger ? { animationDelay: `${i * 0.7}s` } : undefined}>{l}</span>)}</>;
+  const all = splitSentences(text);
+  const [n, setN] = useState(stagger ? 1 : all.length);
+  useEffect(() => {
+    if (n >= all.length) return;
+    const t = window.setTimeout(() => setN((x) => x + 1), 700);
+    return () => window.clearTimeout(t);
+  }, [n, all.length]);
+  return <>{all.slice(0, n).map((l) => <span key={l} className={stagger ? 'kc-s kc-s--late' : 'kc-s'}>{l}</span>)}</>;
 }
 // 쪽지 한 장. 쪽지를 열면 이것부터 보이고, 대화는 그 아래에서 한다
 // (사장님 11-24: 쪽지를 열어 보면 쪽지를 알려 주고 그다음에 대화를 해야지)
@@ -181,7 +192,8 @@ function shiftDay(k: string, n: number): string {
 export function KkachiChat(p: Props) {
   const [past, setPast] = useState(() => loadTalk('pastHit'));
   // 고민·상황 열쇠. 대화 기록은 모두 이 열쇠를 붙여 따로 둔다
-  const ck = `${p.concernKey}/${p.read.optionKey ?? ''}`;
+  // 같은 고민이라도 다른 쪽지를 뽑으면 새 대화다(11-30). 어제 정한 일은 sameConcern 으로 고민 단위로 잇는다
+  const ck = `${p.concernKey}/${p.read.optionKey ?? ''}/${p.note.id}`;
   const [plan, setPlan] = useState(() => loadTalk(`plan:${p.dateKey}:${ck}`));
   const [steps, setSteps] = useState<string[]>(() => { try { return JSON.parse(loadTalk(`steps:${p.dateKey}:${ck}`) ?? '[]') as string[]; } catch { return []; } });
   // 어제만이 아니라 7일 안에 이 고민으로 정한 일 가운데 가장 최근 것을 묻는다(하루 건너뛰고 와도 이어지게, 11-25)
@@ -197,7 +209,8 @@ export function KkachiChat(p: Props) {
   const readJson = <T,>(k: string, d: T): T => { try { return (JSON.parse(loadTalk(k) ?? 'null') as T) ?? d; } catch { return d; } };
   const [ai, setAi] = useState<Record<string, string>>(() => readJson(`ai:${p.dateKey}:${ck}`, {}));
   const [frees, setFrees] = useState<string[]>(() => readJson(`aiq:${p.dateKey}:${ck}`, []));
-  const [bonus, setBonus] = useState(() => Number(loadTalk(`aibonus:${p.dateKey}:${ck}`) ?? 0));
+  // 질문 한도는 쪽지가 아니라 고민 하나에 하루로 센다(11-30: 쪽지를 다시 뽑으면 한도가 처음부터 다시 생겼다)
+  const [bonus, setBonus] = useState(() => Number(loadTalk(`aibonus:${p.dateKey}:${p.concernKey}`) ?? 0));
   const [pending, setPending] = useState<string | null>(null);
   const [adFail, setAdFail] = useState(false);
   const [nexts, setNexts] = useState<string[]>(() => readJson(`ainext:${p.dateKey}:${ck}`, []));
@@ -224,7 +237,7 @@ export function KkachiChat(p: Props) {
   const pillar = p.read.chart.dayPillar;
   // 오늘의 답은 같은 구간이어도 날마다 다른 벌(원래 1벌 + 4벌). 같은 날엔 같은 답
   const alts = [p.answer[p.band], ...(ANSWER_ALT[p.concernKey]?.[p.read.optionKey ?? '']?.[p.band] ?? [])];
-  const seed = [...`${p.dateKey}${p.concernKey}${p.read.optionKey}`].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
+  const seed = [...`${p.dateKey}${p.concernKey}${p.read.optionKey}${p.note.id}`].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
   const pick = alts[seed % alts.length];
 
   // 말풍선을 차례로 쌓다가, 아직 답하지 않은 질문에서 멈춘다. 답을 눌러야 다음 말이 나온다.
@@ -317,10 +330,10 @@ export function KkachiChat(p: Props) {
   const whenOpt = WHEN_OPT[`${p.concernKey}/${opt}`];
   const turns: { k: string; btn: string; say: ReactNode }[] = [
     ...(p.delta && Math.abs(p.delta) >= 5 ? [{
-      k: 'delta', btn: `어제보다 왜 ${p.delta > 0 ? '올랐어' : '떨어졌어'}?`,
+      k: 'delta', btn: `어제보다 ${withJosa(luckName, '이가')} 왜 ${p.delta > 0 ? '올랐어' : '떨어졌어'}?`,
       say: <Lines text={changeWhy(p.delta > 0 ? 'up' : 'down')} />,
     }] : [{
-      k: 'delta', btn: `${p.score}점이면 괜찮은 거야?`,
+      k: 'delta', btn: `오늘 ${luckName} ${p.score}점이면 괜찮은 거야?`,
       say: <><span className="kc-s">오늘 {luckName}은 {p.score}점으로 {bandWord}.</span><span className="kc-s">{restDay ? '이런 날은 무리하지 않고 쉬어 가는 게 좋아요.' : BAND_WHY[p.band]}</span></>,
     }]),
     // 쪽지에 적은 할 일·하지 말 일의 이유를 묻는다
@@ -337,9 +350,15 @@ export function KkachiChat(p: Props) {
 
   // 1) 쪽지부터: 질문, 답, 점수, 하면 좋은 것과 주의할 것, 행운의 아이템
   note(<>
-    <p className="kc-note__top"><span>오늘의 쪽지</span><span>{dayLabel(p.dateKey)}</span></p>
+    <p className="kc-note__top"><span><span className={`rn-note__kind rn-note__kind--${p.note.kindClass}`}>{p.note.kind}</span> {p.note.name} 쪽지</span><span>{dayLabel(p.dateKey)}</span></p>
     <p className="kc-note__q">{p.answer.q.replace(/까\?$/, '까요?')}</p>
     <p className="kc-note__ans">{splitSentences(pick.line)[0]}</p>
+    {p.note.msg ? (
+      <div className="kc-note__sec">
+        <p className="kc-note__k">쪽지 한마디</p>
+        <p className="kc-note__v"><Lines text={p.note.msg} /></p>
+      </div>
+    ) : null}
     <div className="kc-note__sec">
       <p className="kc-note__k">오늘 생길 일</p>
       <p className="kc-note__v"><Lines text={`${scene.head} ${scene.scene}`} /></p>
@@ -364,6 +383,9 @@ export function KkachiChat(p: Props) {
   // 하루 흐름(11-26 순서 바꿈): 쪽지 → 어제 정한 일 확인 → 까치 질문 하나 → 오늘 할 일 정하기 → 궁금한 것(AI) → '이제 됐어' 면 바로 끝인사.
   // 어느 질문에서든 '오늘은 그만할래' 로 끝낼 수 있다.
   // 쪽지 내용을 먼저 다 보여 주고, 묻는 건 그다음에 한다(사장님 11-24: 쪽지를 뽑았는데 질문부터 나오면 말이 안 된다)
+  // 뽑은 쪽지를 까치가 받아 준다. 다시 뽑아도 어떤 쪽지가 왔는지 대화가 먼저 짚는다(11-30)
+  bot(`까치가 ${p.note.name} 쪽지를 물어 왔어요.`, KKACHI.happy);
+
   if (yPlan) {
     bot(<>{lastWhen} {didOf(yPlan)} 했죠. 해 보니 어땠어요?</>, KKACHI.base);
     if (yHow) {
@@ -503,6 +525,7 @@ export function KkachiChat(p: Props) {
   const ctx = [
     `오늘 날짜: ${dayLabel(p.dateKey)} (내일은 ${dayLabel(shiftDay(p.dateKey, 1))}, 모레는 ${dayLabel(shiftDay(p.dateKey, 2))}). 자료의 날짜는 모두 오늘 이후다`,
     `고민: ${p.concernLabel}`,
+    `뽑은 쪽지: ${p.note.name}(${p.note.kind})${p.note.msg ? `, 쪽지 한마디: ${p.note.msg}` : ''}`,
     `오늘 쪽지 질문: ${p.answer.q}`,
     `쪽지 결론과 풀이: ${pick.line}`,
     `오늘 ${luckName}: ${p.score}점(${bandWord.replace(/이에요$/, '')})${p.delta ? `, 어제 ${luckName} ${p.score - p.delta}점에서 ${Math.abs(p.delta)}점 ${p.delta > 0 ? '상승' : '하락'}` : ''}`,
@@ -526,7 +549,8 @@ export function KkachiChat(p: Props) {
   const history = (): AiTurn[] => steps.filter((k) => ai[k]).map((k) => ({ q: qOf(k), a: ai[k] }));
   const askAI = async (k: string, q: string) => {
     setPending(k);
-    const r = await askKkachi(q, ctx, history());
+    // 답이 빨리 와도 '쓰는 중' 을 잠깐은 보여 준다(11-30: 고민도 없이 바로 뜬다)
+    const [r] = await Promise.all([askKkachi(q, ctx, history()), new Promise((res) => window.setTimeout(res, 1200))]);
     if (r) {
       fresh.current.add(k);
       setAi((m) => { const nx = { ...m, [k]: r.a }; saveTalk(`ai:${p.dateKey}:${ck}`, JSON.stringify(nx)); return nx; });
@@ -537,7 +561,11 @@ export function KkachiChat(p: Props) {
   };
   const pushStep = (k: string) => { const nx = [...steps, k]; saveTalk(`steps:${p.dateKey}:${ck}`, JSON.stringify(nx)); setSteps(nx); };
 
-  bot(<><span className="kc-s">{p.name ? `${p.name}님, ` : ''}더 궁금한 거 있어요?</span><span className="kc-s">아래 질문을 누르면 까치가 답해요.</span><span className="kc-s">{AI_FREE}번은 무료예요.</span><span className="kc-s">광고를 보면 {AI_PER_AD}번씩 더 물을 수 있어요.</span><span className="kc-s kc-hint">질문에는 AI가 답해요</span></>, p.bird);
+  // 같은 고민의 다른 쪽지에서 이미 물었으면 '2번은 무료' 대신 이어서 묻는다고 말한다
+  const countKey = `aicount:${p.dateKey}:${p.concernKey}`;
+  const counts = readJson<Record<string, number>>(countKey, {});
+  const usedElsewhere = Object.entries(counts).some(([c, n]) => c !== ck && n > 0);
+  bot(<><span className="kc-s">{p.name ? `${p.name}님, ` : ''}더 궁금한 거 있어요?</span><span className="kc-s">아래 질문을 누르면 까치가 답해요.</span>{usedElsewhere ? <span className="kc-s">앞 쪽지에서 물은 것까지 더해서 남은 질문을 알려 드릴게요.</span> : <><span className="kc-s">{AI_FREE}번은 무료예요.</span><span className="kc-s">광고를 보면 {AI_PER_AD}번씩 더 물을 수 있어요.</span></>}<span className="kc-s kc-hint">질문에는 AI가 답해요</span></>, p.bird);
   const qSteps = steps.filter((k) => k !== 'done');
   for (const k of qSteps) {
     me(qOf(k));
@@ -549,7 +577,10 @@ export function KkachiChat(p: Props) {
   }
   if (steps.includes('done')) me(DONE);
   // 답을 못 받은 직접 질문은 횟수에서 뺀다(서버가 실패했는데 한도만 깎이지 않게)
-  const used = qSteps.filter((k) => ai[k] || turns.some((x) => x.k === k)).length;
+  const usedHere = qSteps.filter((k) => ai[k] || turns.some((x) => x.k === k)).length;
+  // 같은 고민의 다른 쪽지에서 물은 것까지 더한다. 대화마다 쓴 수를 적어 두고 합친다
+  if (usedHere > 0 && counts[ck] !== usedHere) saveTalk(countKey, JSON.stringify({ ...counts, [ck]: usedHere }));
+  const used = usedHere + Object.entries(counts).reduce((a, [c, n]) => a + (c === ck ? 0 : n), 0);
   const limit = AI_FREE + bonus * AI_PER_AD;
   const left = turns.filter((x) => !steps.includes(x.k));
   // 보여 줄 질문: AI 가 제안한 것 + 앞의 질문 + '내일은 어때?'
@@ -582,7 +613,7 @@ export function KkachiChat(p: Props) {
       ask([MORE, DONE], async (v) => {
         if (v === DONE) return pushStep('done');
         const r = await showRewardAd('concern');
-        if (isRewarded(r) || isUnsupportedFreePass(r)) { const nb = bonus + 1; saveTalk(`aibonus:${p.dateKey}:${ck}`, String(nb)); setBonus(nb); setAdFail(false); }
+        if (isRewarded(r) || isUnsupportedFreePass(r)) { const nb = bonus + 1; saveTalk(`aibonus:${p.dateKey}:${p.concernKey}`, String(nb)); setBonus(nb); setAdFail(false); }
         else setAdFail(true);
       }, true);
     }

@@ -99,10 +99,10 @@ export default function App() {
    * 고민·쪽지 고르기 화면도 되돌아가면 지금 고민으로 다시 그려진다.
    * 그래서 앞의 결과까지를 통째로 잘라내고 홈만 남긴다.
    */
-  // 쪽지를 받은 뒤 뒤로가면 홈으로 간다. 쪽지 고르기로 돌아가 다른 장을 눌러도 같은 쪽지가 나와서
-  // '다른 걸 뽑았는데 그대로' 가 됐다(11-30 사장님). 같은 날 같은 고민은 같은 쪽지다.
   function commitDraw() {
-    backStack.current = ['home'];
+    const last = backStack.current.lastIndexOf('result');
+    if (last < 0) return;
+    backStack.current = ['home', ...backStack.current.slice(last + 1)];
   }
 
   /** 처음으로 — 쌓인 길도 비운다 */
@@ -215,20 +215,6 @@ export default function App() {
   // 사주 여덟 글자 — 상담과 홈 배지가 같은 계산을 두 번 하지 않게 여기서 한 번만 세운다.
   const pillars = useMemo(() => (birthInput ? computeFourPillars(birthInput) : null), [birthInput]);
 
-  // 오늘 내 앞에 놓이는 쪽지 세 장 — 날짜·운세종류·기분에 더해 생년월일까지 반영한다.
-  // 사주를 넣었으면 오늘 기운이 모자란/넘치는 쪽에 따라 후보가 기운다.
-  const notePick = useMemo(
-    () =>
-      pickNotesFor(NOTES, 6, {
-        dateKey,
-        fortuneType: fortuneType ?? '',
-        mood: mood ?? '',
-        nonce: drawNonce,
-        birth: birthInput,
-      }),
-    [dateKey, fortuneType, mood, drawNonce, birthInput],
-  );
-  const shownNotes = notePick.notes;
 
   // 결과는 뽑는 순간 한 번만 생성 (편지 조합의 직전 회피 로직이 재계산에 영향받지 않도록)
   const [result, setResult] = useState<FortuneResult | null>(null);
@@ -547,6 +533,24 @@ export default function App() {
     return { timing, read: buildDeepRead(pillars, timing, concernKey, concernOption, dateKey, birth?.name ?? null) };
   }, [concernKey, concernOption, birthInput, pillars, birth?.gender, birth?.name, dateKey]);
 
+  // 오늘 내 앞에 놓이는 쪽지 여섯 장 — 날짜·운세종류·기분에 더해 생년월일까지 반영한다.
+  // 사주를 넣었으면 오늘 기운이 모자란/넘치는 쪽에 따라 후보가 기운다.
+  // 고민을 골랐으면 오늘 답과 정면으로 부딪히는 쪽지는 빼 둔다(11-30: '아껴야 하는 날' 에 '써도 괜찮아요' 쪽지가 나왔다)
+  const todayBand = deep?.read.todayAsk.band;
+  const notePick = useMemo(
+    () =>
+      pickNotesFor(NOTES, 6, {
+        dateKey,
+        fortuneType: fortuneType ?? '',
+        mood: mood ?? '',
+        nonce: drawNonce,
+        birth: birthInput,
+        avoid: todayBand === 'hard' ? 'push' : todayBand === 'good' ? 'hold' : undefined,
+      }),
+    [dateKey, fortuneType, mood, drawNonce, birthInput, todayBand],
+  );
+  const shownNotes = notePick.notes;
+
   // 그제, 어제의 '오늘' 기운 점수(일진). 결과 맨 위 흐름 곡선에 쓴다. 고민 총점은 날마다 거의 안 변해서 곡선이 평평했다. 날짜만 바꿔 같은 계산을 돌린다.
   const flow = useMemo(() => {
     if (!deep || !concernKey || !pillars) return null;
@@ -582,12 +586,6 @@ export default function App() {
   }
 
   function handleConcernOption(optionKey: string) {
-    // 오늘 같은 고민, 같은 상황으로 이미 받은 쪽지가 있으면 쪽지를 또 고르게 하지 않고 그 쪽지를 연다(11-30)
-    if (concernKey && loadTodayDraw(dateKey, concernKey)?.option === optionKey) {
-      flash(`오늘 ${findConcern(concernKey).shortName} 쪽지는 이미 받았어요. 받은 쪽지를 다시 열게요`);
-      reopenToday(concernKey);
-      return;
-    }
     setConcernOption(optionKey);
     logEvent('concern_picked', { concern: concernKey ?? '', option: optionKey });
     setScreen('pick');
@@ -746,7 +744,7 @@ export default function App() {
           onShareRanking={handleShareWeek}
           todayNoteName={todayDraw ? NOTES.find((x) => x.id === todayDraw.noteId)?.name ?? null : null}
           onReopen={() => reopenToday()}
-          today={todayDraw?.summary ? { ...todayDraw.summary, done: loadTodayChecks(dateKey, todayDraw.concernKey).done.length, ck: `${todayDraw.concernKey ?? ''}/${todayDraw.option ?? ''}` } : null}
+          today={todayDraw?.summary ? { ...todayDraw.summary, done: loadTodayChecks(dateKey, todayDraw.concernKey).done.length, ck: `${todayDraw.concernKey ?? ''}/${todayDraw.option ?? ''}/${todayDraw.noteId}` } : null}
           stamps={stamps}
           yesterdayDone={checksOn(yesterdayKey)}
           streak={streak}

@@ -50,9 +50,11 @@ export function pickNotesFor(
     mood: string;
     nonce: number;
     birth?: BirthInput | null;
+    /** 오늘 답과 부딪히는 방향. 이 방향 쪽지는 놓지 않는다 */
+    avoid?: NoteDirection;
   },
 ): NotePick {
-  const { dateKey, fortuneType, mood, nonce, birth = null } = args;
+  const { dateKey, fortuneType, mood, nonce, birth = null, avoid } = args;
 
   let leaning: NoteDirection | null = null;
   let birthKey = '';
@@ -71,6 +73,7 @@ export function pickNotesFor(
   const pool: Note[] = [];
   for (const n of all) {
     const dir = NOTE_DIRECTION[n.id] ?? 'any';
+    if (avoid && dir === avoid) continue;
     const weight = leaning === null ? 1 : dir === leaning ? 3 : dir === 'any' ? 2 : 1;
     for (let i = 0; i < weight; i += 1) pool.push(n);
   }
