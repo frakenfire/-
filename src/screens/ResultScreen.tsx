@@ -164,7 +164,9 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
       if (p < 1) raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
+    // 웹뷰가 rAF 를 멈추면 0점에 남는다 -> 끝날 시간에 최종 점수를 박는다
+    const done = window.setTimeout(() => setShownTotal(headScore), dur + 100);
+    return () => { cancelAnimationFrame(raf); window.clearTimeout(done); };
   }, [headScore]);
 
   // 뽑은 쪽지가 오늘 하는 말. 고민을 골라 들어왔으면 그 고민의 말로.

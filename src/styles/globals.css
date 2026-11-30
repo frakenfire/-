@@ -1800,9 +1800,10 @@ strong {
 .note--tint1 { background: #fff9e7; border-color: #ffefbf; }
 .note--tint2 { background: #ffeeee; border-color: #ffd4d6; }
 
+/* 들어오는 움직임은 transform 만: 웹뷰가 애니메이션을 멈춰도 글이 투명하게 갇히지 않게(11-30) */
 @keyframes rise-in {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: translateY(0); }
+  from { transform: translateY(8px); }
+  to { transform: translateY(0); }
 }
 .app__body > * {
   animation: rise-in 0.22s ease-out both;
@@ -1870,16 +1871,16 @@ strong {
 .note--idle:nth-child(2) { animation-delay: 80ms, 1.2s; }
 .note--idle:nth-child(3) { animation-delay: 160ms, 1.9s; }
 @keyframes note-in {
-  from { opacity: 0; transform: translateY(12px); }
-  to { opacity: 1; transform: translateY(0); }
+  from { transform: translateY(12px); }
+  to { transform: translateY(0); }
 }
 
 /* ── 결과 위 한 줄 ── */
 
 /* ── 화면 전환: 오른쪽에서 밀려 들어온다 ── */
 @keyframes screen-in {
-  from { opacity: 0; transform: translateX(18px); }
-  to { opacity: 1; transform: translateX(0); }
+  from { transform: translateX(18px); }
+  to { transform: translateX(0); }
 }
 .app__body {
   animation: screen-in 0.24s ease-out both;
@@ -1987,8 +1988,8 @@ strong {
   animation: faq-in 0.32s ease-out both;
 }
 @keyframes faq-in {
-  from { opacity: 0; transform: translateX(14px); }
-  to { opacity: 1; transform: translateX(0); }
+  from { transform: translateX(14px); }
+  to { transform: translateX(0); }
 }
 .faq__dots {
   display: flex;
@@ -3265,7 +3266,7 @@ strong {
 .rn-stamp--today .rn-stamp__dot { animation: rn-pulse 1.6s ease-in-out infinite; }
 .rn-stamp--new .rn-stamp__dot { animation: rn-stampin 0.5s var(--ease-spring) both; }
 @keyframes rn-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.1); border-color: var(--brand); } }
-@keyframes rn-stampin { 0% { transform: scale(1.8); opacity: 0; } 60% { transform: scale(0.9); opacity: 1; } 100% { transform: scale(1); } }
+@keyframes rn-stampin { 0% { transform: scale(0.8); } 60% { transform: scale(1.12); } 100% { transform: scale(1); } }
 .rn-gift { margin: 14px 0 0; display: flex; align-items: center; gap: 6px; padding: 10px 12px; border-radius: 12px; background: var(--brand-soft); font-size: 15px; line-height: 22.5px; font-weight: 600; color: var(--brand-strong); }
 .rn-stamps__hint + .rn-gift, .rn-gift + .rn-stamps__hint { margin-top: 10px; }
 .rn-left { margin: 0 0 10px; font-size: 15px; line-height: 22.5px; font-weight: 600; color: var(--gray-700); }
@@ -3344,12 +3345,12 @@ strong {
 .ih__steps { display: flex; justify-content: center; gap: 14px; margin: 16px 0 0; padding: 0; list-style: none; font-size: 13px; line-height: 19.5px; font-weight: 600; color: var(--gray-700); animation: ih-up 0.5s ease 0.75s both; }
 .ih__steps li { display: flex; align-items: center; gap: 6px; }
 .ih__steps b { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; background: var(--brand-soft); font-size: 12px; line-height: 1; font-weight: 700; color: var(--brand-strong); }
-@keyframes ih-fly { 0% { transform: translate(120px, -90px) rotate(18deg) scale(0.6); opacity: 0; } 60% { opacity: 1; } 100% { transform: none; opacity: 1; } }
+@keyframes ih-fly { 0% { transform: translate(24px, -16px) rotate(10deg) scale(0.86); } 100% { transform: none; } }
 @keyframes ih-bob { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-10px) rotate(2deg); } }
 @keyframes ih-shadow { 0%, 100% { transform: scaleX(1); opacity: 1; } 50% { transform: scaleX(0.78); opacity: 0.6; } }
-@keyframes ih-pop { 0% { transform: scale(0); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+@keyframes ih-pop { 0% { transform: scale(0.6); } 100% { transform: scale(1); } }
 @keyframes ih-twinkle { 0%, 100% { transform: scale(0.6); opacity: 0.35; } 50% { transform: scale(1.15); opacity: 1; } }
-@keyframes ih-up { 0% { transform: translateY(10px); opacity: 0; } 100% { transform: none; opacity: 1; } }
+@keyframes ih-up { 0% { transform: translateY(10px); } 100% { transform: none; } }
 /* 다시 온 사람: 까치 무대를 조금 낮게, 점수와 오늘 쪽지 질문은 가운데 한 줄로 */
 .ih__stage--done { height: 150px; }
 .ih__stage--done .ih__fly { top: 18px; width: 120px; margin-left: -60px; }
@@ -3699,8 +3700,8 @@ strong {
   justify-content: flex-end;
 }
 @keyframes kc-in {
-  from { opacity: 0; transform: translateY(6px); }
-  to { opacity: 1; transform: none; }
+  from { transform: translateY(6px); }
+  to { transform: none; }
 }
 .kc-face {
   flex: none;
