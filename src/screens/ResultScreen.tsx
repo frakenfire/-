@@ -200,6 +200,19 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
   });
 
   const chatMode = !!(deep && answer && talk);
+  // 오늘 평가. 까치 대화가 끝나면('이제 됐어' 든 '오늘은 그만할래' 든) 대화 바로 아래에서 묻는다(12-01 사장님)
+  const feedback = (
+    <FeedbackCard
+      kind="result"
+      doneKey={`fb:${todayKey()}:${deep ? deep.concernKey : 'none'}`}
+      context={{
+        concern: deep ? findConcern(deep.concernKey).label : '고민 없이',
+        option: deep ? findConcern(deep.concernKey).options.find((o) => o.key === deep.read.optionKey)?.label ?? null : null,
+        band: deep ? headGrade : null,
+        note: note.name,
+      }}
+    />
+  );
 
   return (
     <AppLayout
@@ -303,6 +316,7 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
 
       {chatMode && !chatDone ? null : (
       <>
+      {chatMode ? feedback : null}
       {/* 나머지는 접어 둔다. 지우지 않고, 궁금한 사람만 연다 */}
       {chatMode ? <p className="kk-more__head">더 자세히 보기</p> : null}
       <div className="kk-more">
@@ -402,16 +416,7 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
         ) : null}
       </div>
 
-      <FeedbackCard
-        kind="result"
-        doneKey={`fb:${todayKey()}:${deep ? deep.concernKey : 'none'}`}
-        context={{
-          concern: deep ? findConcern(deep.concernKey).label : '고민 없이',
-          option: deep ? findConcern(deep.concernKey).options.find((o) => o.key === deep.read.optionKey)?.label ?? null : null,
-          band: deep ? headGrade : null,
-          note: note.name,
-        }}
-      />
+      {chatMode ? null : feedback}
 
       <Disclaimer />
       </>

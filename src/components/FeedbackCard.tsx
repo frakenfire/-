@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Star } from 'lucide-react';
 import { sendFeedback, type Feedback } from '../lib/feedback.ts';
 
 type Props = {
@@ -15,15 +16,17 @@ const mark = (k?: string) => { try { if (k) localStorage.setItem(k, '1'); } catc
 
 // 사용자 의견 받기. 결과 화면은 한 번 누르는 평가가 먼저고, 한 줄 의견은 원하는 사람만 쓴다.
 export function FeedbackCard({ kind, context, doneKey }: Props) {
-  const [vote, setVote] = useState<Feedback['vote']>();
+  // 별점(1~5). 시트에는 '4점' 처럼 평가 칸에 들어간다
+  const [stars, setStars] = useState(0);
   const [open, setOpen] = useState(kind === 'general' ? false : undefined);
   const [text, setText] = useState('');
   const [sent, setSent] = useState(() => read(doneKey));
   const [busy, setBusy] = useState(false);
 
-  async function send(v = vote, t = text) {
+  async function send(t = text) {
     setBusy(true);
-    await sendFeedback({ kind, vote: v, text: t, ...context });
+    // 별점은 누를 때 이미 보냈다. 한마디를 적었을 때만 별점과 같이 한 번 더 보낸다(안 적었으면 그냥 끝)
+    if (t.trim() || kind === 'general') await sendFeedback({ kind, vote: stars ? `${stars}점` : undefined, text: t, ...context });
     mark(doneKey);
     setBusy(false);
     setSent(true);
@@ -49,28 +52,31 @@ export function FeedbackCard({ kind, context, doneKey }: Props) {
     <section className="sec-card rn-fb" aria-label="의견 보내기">
       <p className="cat4__head">{kind === 'result' ? '오늘의 운세는 어땠나요?' : '의견 보내기'}</p>
       {kind === 'result' ? (
-        <div className="rn-fb__votes">
-          {(['good', 'bad'] as const).map((v) => (
+        // 별 다섯 개(12-01 사장님: 별점으로). 누르는 순간 보낸다. 한마디까지 쓰고 가는 사람은 적다
+        <div className="rn-fb__stars" role="radiogroup" aria-label="별점">
+          {[1, 2, 3, 4, 5].map((n) => (
             <button
-              key={v}
+              key={n}
               type="button"
-              className={vote === v ? 'rn-fb__vote rn-fb__vote--on' : 'rn-fb__vote'}
-              aria-pressed={vote === v}
+              role="radio"
+              aria-checked={stars === n}
+              aria-label={`${n}점`}
+              className={n <= stars ? 'rn-fb__star rn-fb__star--on' : 'rn-fb__star'}
               onClick={() => {
-                // 평가는 누르는 순간 보낸다. 한 줄 의견까지 쓰고 가는 사람은 적다.
-                if (!vote) { void sendFeedback({ kind, vote: v, ...context }); mark(doneKey); }
-                setVote(v);
+                void sendFeedback({ kind, vote: `${n}점`, ...context });
+                mark(doneKey);
+                setStars(n);
               }}
             >
-              {v === 'good' ? '도움이 됐어요' : '아쉬워요'}
+              <Star size={34} strokeWidth={1.6} fill={n <= stars ? 'currentColor' : 'none'} aria-hidden />
             </button>
           ))}
         </div>
       ) : null}
-      {kind === 'general' || vote ? (
+      {kind === 'general' || stars ? (
         <>
           <label className="rn-fb__k" htmlFor={`fb-${kind}`}>
-            {kind === 'general' ? '불편했던 점이나 더 보고 싶은 풀이를 적어 주세요.' : vote === 'bad' ? '어떤 점이 아쉬웠는지 적어 주세요. 적지 않아도 괜찮아요.' : '어떤 점이 좋았는지 적어 주세요. 적지 않아도 괜찮아요.'}
+            {kind === 'general' ? '불편했던 점이나 더 보고 싶은 풀이를 적어 주세요.' : stars <= 3 ? '아쉬웠던 점이 있다면 적어 주세요.' : '좋았던 점이 있다면 적어 주세요.'}
           </label>
           <textarea
             id={`fb-${kind}`}
@@ -83,7 +89,8 @@ export function FeedbackCard({ kind, context, doneKey }: Props) {
           <button
             type="button"
             className="btn btn--primary rn-fb__send"
-            disabled={busy || !text.trim()}
+            // 결과 평가는 별점만으로도 보낼 수 있다. 적어 달라고 해 놓고 버튼을 막으면 안 된다(12-01)
+            disabled={busy || (kind === 'general' && !text.trim())}
             onClick={() => void send()}
           >
             보내기

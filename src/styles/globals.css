@@ -3399,9 +3399,9 @@ strong {
 .rn-me__star { display: inline-block; padding: 2px 10px; border-radius: 999px; background: var(--brand-soft); font-size: 15px; line-height: 22.5px; font-weight: 700; color: var(--brand-strong); }
 
 /* 의견 보내기: 결과 화면 끝 평가 카드, 홈 맨 아래 글자 버튼 */
-.rn-fb__votes { display: flex; gap: 8px; }
-.rn-fb__vote { flex: 1; min-height: 48px; border: 1px solid var(--gray-200); border-radius: 12px; background: var(--white); font-size: 16px; line-height: 24px; font-weight: 600; color: var(--gray-800); }
-.rn-fb__vote--on { border-color: var(--brand); background: var(--brand-soft); color: var(--brand-strong); }
+.rn-fb__stars { display: flex; justify-content: center; gap: 4px; }
+.rn-fb__star { display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; padding: 0; border: 0; background: none; color: var(--gray-300); }
+.rn-fb__star--on { color: var(--orange); }
 .rn-fb__k { display: block; margin: 16px 0 8px; font-size: 14px; line-height: 21px; font-weight: 500; color: var(--gray-700); word-break: keep-all; }
 .rn-fb__text { display: block; width: 100%; box-sizing: border-box; padding: 12px 14px; border: 1px solid var(--gray-200); border-radius: 12px; background: var(--gray-50); font: inherit; font-size: 16px; line-height: 24px; color: var(--gray-900); resize: none; }
 .rn-fb__text:focus { outline: none; border-color: var(--brand); background: var(--white); }

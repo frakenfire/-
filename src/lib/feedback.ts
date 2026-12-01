@@ -7,8 +7,8 @@ const FEEDBACK_URL = 'https://script.google.com/macros/s/AKfycbxz9MZyB28DrkXJGwX
 
 export type Feedback = {
   kind: 'result' | 'general';
-  /** 결과 화면 평가. 좋아요 / 아쉬워요 */
-  vote?: 'good' | 'bad';
+  /** 결과 화면 평가. 별점 '1점'~'5점'(12-01부터. 예전 값 good/bad 는 시트 스크립트가 글로 바꾼다) */
+  vote?: string;
   text?: string;
   concern?: string | null;
   option?: string | null;
