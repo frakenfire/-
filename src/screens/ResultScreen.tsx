@@ -23,20 +23,21 @@ import { Icon } from '../components/Icon.tsx';
 import { saveAnswer, loadAnswer } from '../lib/storage.ts';
 
 // 행운의 아이템 '시간', '방향' 을 고민에 맞는 일로 푸는 문장. 값(시간, 방향)을 문장 안에 넣는다
+// 고른 상황과 오늘 답을 모르는 줄이라 '~이 있다면' 으로 쓴다(11-30: 혼자인 사람에게 '마음이 가는 사람에게 연락', 쉬라는 날에 '운동은')
 const TILE_WHEN: Record<ConcernKey | 'none', (t: string) => string> = {
   work: (t) => `중요한 연락이나 보고는 ${t}에 하는 게 좋아요.`,
-  money: (t) => `결제나 이체는 ${t}에 하는 게 좋아요.`,
-  love: (t) => `마음이 가는 사람에게는 ${t}에 연락해 보세요.`,
+  money: (t) => `결제나 이체할 일이 있다면 ${t}에 하는 게 좋아요.`,
+  love: (t) => `마음 쓰이는 연락이 있다면 ${t}에 해 보세요.`,
   people: (t) => `꺼내기 어려운 이야기는 ${t}에 해 보세요.`,
-  health: (t) => `운동이나 산책은 ${t}에 해 보세요.`,
-  mind: (t) => `미뤄 둔 일은 ${t}에 시작해 보세요.`,
+  health: (t) => `몸을 움직인다면 ${t}에 해 보세요.`,
+  mind: (t) => `미뤄 둔 일을 한다면 ${t}에 시작해 보세요.`,
   none: (t) => `중요한 일은 ${t}에 하는 게 좋아요.`,
 };
 const TILE_WHERE: Record<ConcernKey | 'none', (d: string) => string> = {
   work: (d) => `미팅이나 외근 장소는 ${d}으로 잡아 보세요.`,
   money: (d) => `장을 보러 갈 때는 ${d}에 있는 가게를 골라 보세요.`,
-  love: (d) => `만날 장소는 ${d}으로 정해 보세요.`,
-  people: (d) => `약속 장소는 ${d}으로 잡아 보세요.`,
+  love: (d) => `만날 약속이 있다면 장소는 ${d}으로 정해 보세요.`,
+  people: (d) => `약속이 있다면 장소는 ${d}으로 잡아 보세요.`,
   health: (d) => `산책할 때는 ${d}으로 걸어 보세요.`,
   mind: (d) => `바람을 쐬러 갈 때는 ${d}으로 가 보세요.`,
   none: (d) => `약속 장소는 ${d}으로 잡아 보세요.`,
@@ -310,9 +311,10 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
           <TodayDecisionCard
             decision={decision}
             headInHero={!answer}
+            noVerdict={chatMode}
             scoreWhy={deep ? scoreWhyOf(deep.read, deep.concernKey, findConcern(deep.concernKey).label) : undefined}
             date={dateLabel(todayKey())}
-            intro={deep ? todayIntroOf(deep.concernKey, deep.read.todayGroup) : undefined}
+            intro={deep && !chatMode ? todayIntroOf(deep.concernKey, deep.read.todayGroup) : undefined}
             goods={goods}
             avoids={avoids}
             checked={checked}

@@ -6,6 +6,7 @@ import { dayLabel } from '../lib/kkachiTalk.ts';
 import { loadTalk, saveTalk } from '../lib/storage.ts';
 import { withJosa } from '../lib/josa.ts';
 import type { ConcernKey } from '../data/concerns.ts';
+import { BIG_MOVE, QUIET_DO } from '../lib/todayDecision.ts';
 import { KKACHI_ASK } from '../data/kkachiAsk.ts';
 import { FACT_LINE } from '../data/kkachiFacts.ts';
 import { ANSWER_ALT } from '../data/todayAnswerAlt.ts';
@@ -43,7 +44,8 @@ const GROUP_WHY: Record<GodGroup, [string, string]> = {
   self: ['친구와 경쟁자', '주변 사람이 자꾸 눈에 들어오기 쉬워요'],
   output: ['나를 표현하는 힘', '마음먹은 걸 밖으로 드러내고 싶어지기 쉬워요'],
   wealth: ['돈과 실속', '눈앞의 것을 먼저 챙기고 싶어지기 쉬워요'],
-  authority: ['일과 책임', '해야 할 일이 평소보다 무겁게 느껴지기 쉬워요'],
+  // 고민마다 같이 쓰는 줄이라 '해야 할 일' 처럼 일 고민에만 맞는 말은 쓰지 않는다(11-30 연애 쪽지에 '해야 할 일이 무겁게')
+  authority: ['책임과 규칙', '지켜야 할 것과 남의 눈이 평소보다 크게 느껴지기 쉬워요'],
   support: ['도움과 쉼', '잠시 기대고 쉬고 싶어지기 쉬워요'],
 };
 const WHY_TAIL: Record<'good' | 'ok' | 'hard', string> = {
@@ -174,14 +176,6 @@ function Pick({ options, onPick, onStop }: { options: string[]; onPick: (v: stri
 }
 
 // 조심할 날 할 일이 모자랄 때 채우는, 크게 움직이지 않는 일(상황 가리지 않게 씀)
-const QUIET_DO: Record<ConcernKey, string[]> = {
-  work: ['내일 할 일 세 가지를 오늘 밤에 미리 적어 두기', '오늘 맡은 일 하나를 마감 전에 끝내기'],
-  money: ['오늘 쓴 돈을 자기 전에 한 줄로 적어 두기', '장바구니에 담아 둔 물건을 하루 더 두고 보기'],
-  love: ['오늘 나를 기분 좋게 한 일 하나를 적어 두기', '연락을 기다리는 대신 내 할 일 하나를 먼저 끝내기'],
-  people: ['서운했던 일은 바로 말하지 말고 메모로 적어 두기', '오늘 고마웠던 사람 한 명을 떠올려 두기'],
-  health: ['자기 전에 휴대폰을 조금 일찍 내려놓기', '점심 전에 물 한 잔을 챙겨 마시기'],
-  mind: ['오늘 할 일을 하나만 남기고 나머지는 내일로 적어 두기', '잠깐 혼자 걷는 시간을 만들기'],
-};
 
 function shiftDay(k: string, n: number): string {
   const d = new Date(`${k}T12:00:00`);
@@ -285,7 +279,6 @@ export function KkachiChat(p: Props) {
   const ansWhy = ansSents.slice(1).filter((t) => !ansActs.includes(t));
   const restDay = p.band === 'hard' && ansActs.length > 0;
   // 조심할 날: 쪽지 답의 행동 문장 먼저, 모자라면 오늘 할 일 가운데 크게 움직이지 않는 것으로 3개를 채운다(11-25 점검: 1개만 나왔다)
-  const BIG_MOVE = /고백|먼저 (연락|말|다가|전화)|연락|통화|전화|말을 걸|지원하|결제|사기$|계약|투자|시작하|만나|옮기|그만두|빌려|약속|보내기$|묻기$/;
   // 쪽지 답 문장('~해 보세요.')을 목록 말투('~해 보기')로 맞춘다
   const asItem = (t: string) => t.replace(/ 보세요\.$/, ' 보기').replace(/ 두세요\.$/, ' 두기').replace(/(어|아) 보세요\.$/, '$1 보기');
   const decDos = [dec.do, ...(dec.more?.dos ?? [])];

@@ -58,6 +58,7 @@ test('열흘 연속 맨 위 결론 카드가 날마다 다르다', () => {
       const win = new Set(cards.slice(i, i + 10));
       assert.equal(win.size, 10, `${c.key}: ${i + 1}일부터 열흘 중 ${win.size}일만 다른 카드`);
     }
-    assert.ok(dos.size >= 10, `${c.key}: 할 것이 ${dos.size}가지뿐`);
+    // 약한 날엔 크게 움직이는 할 것을 빼므로(11-30) 혼자인 연애처럼 할 것이 거의 다 만남인 상황은 가짓수가 조금 준다
+    assert.ok(dos.size >= 8, `${c.key}: 할 것이 ${dos.size}가지뿐`);
   }
 });

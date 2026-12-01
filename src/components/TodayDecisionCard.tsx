@@ -22,6 +22,8 @@ type Props = {
   onToggle?: (i: number) => void;
   /** 판정 한 줄을 맨 위 점수 밑에 이미 띄웠으면 여기서는 풀이만 */
   headInHero?: boolean;
+  /** 까치 대화 쪽지에 결론이 이미 있으면 여기 결론과 풀이 글은 뺀다. 출처가 달라 서로 부딪혔다(11-30) */
+  noVerdict?: boolean;
 };
 
 type Item = { action: string; why: string };
@@ -31,7 +33,7 @@ type Item = { action: string; why: string };
 // 할 것과 미룰 것은 다섯 개씩, 모두 오늘 사주에서 나온다(오늘 십신, 같은 무리의 짝,
 // 오늘 지지 속 글자들의 십신). 목록 위에는 왜 오늘 이게 맞는지 두세 줄, 목록 아래에는
 // 바로 실천할 수 있게 빛깔, 음식, 음악, 친구를 붙인다(사장님 2026-10-12).
-export function TodayDecisionCard({ decision, scoreWhy, date, intro, goods, avoids, checked = [], onToggle, headInHero = false }: Props) {
+export function TodayDecisionCard({ decision, scoreWhy, date, intro, goods, avoids, checked = [], onToggle, headInHero = false, noVerdict = false }: Props) {
   // 결론 줄이 두 문장일 수 있다. 첫 문장만 크게, 나머지는 아래 설명 앞에 붙인다.
   const [head, ...rest] = decision.overall.headline.split(/(?<=[.!?])\s+/);
   const summary = [...rest, decision.overall.summary].join(' ');
@@ -47,8 +49,8 @@ export function TodayDecisionCard({ decision, scoreWhy, date, intro, goods, avoi
           <p className="cat4__head">오늘의 운세 풀이</p>
           {date ? <span className="tdc__date">{date}</span> : null}
         </div>
-        {headInHero ? null : <p className="tdc__headline">{head}</p>}
-        <Sentences className="tdc__summary" text={summary} />
+        {headInHero || noVerdict ? null : <p className="tdc__headline">{head}</p>}
+        {noVerdict ? null : <Sentences className="tdc__summary" text={summary} />}
         {/* 큰 점수 → 날짜 붙은 막대 → 한두 줄 풀이 → 해볼 것 상자. 사실은 숫자와 막대로 보여주고
             글은 줄인다(글만 많다는 사장님 말, 2026-10-12). */}
         {scoreWhy ? (

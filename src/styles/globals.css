@@ -1,3 +1,5 @@
+/* 움직임 줄이기(prefers-reduced-motion) 규칙은 두지 않는다(12-01). 폰에서 '동작 줄이기' 가 켜진 사람은 토스 안에서
+   까치 둥실거림, 말풍선 등장, 점 세 개까지 하나도 안 움직였다. 이 앱의 움직임은 몇 px 짜리라 어지럽지 않다. */
 @import './tokens.css';
 
 * {
@@ -1293,16 +1295,6 @@ strong {
   }
 }
 /* 접근성 — 모션 최소화 설정 사용자에겐 무한/과한 애니메이션을 끈다. */
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.001ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.001ms !important;
-    scroll-behavior: auto !important;
-  }
-}
 /* 내 데이터 삭제 링크 — 홈 하단, 눈에 안 띄지만 접근 가능 */
 /* 이번 달 등급 수집 — 레어 뽑기 자랑/재방문 유도 스트립 */
 /* 오늘의 나 — 기분 + 띠 + 별자리 조합 입력 */
@@ -1813,9 +1805,6 @@ strong {
 .app__body > *:nth-child(4) { animation-delay: 120ms; }
 .app__body > *:nth-child(5) { animation-delay: 160ms; }
 .app__body > *:nth-child(n + 6) { animation-delay: 200ms; }
-@media (prefers-reduced-motion: reduce) {
-  .app__body > * { animation: none; }
-}
 
 /* 쪽지 화면: 마스코트 + 쪽지 석 장 + 한 줄을 남은 공간 가운데에 */
 
@@ -1824,9 +1813,6 @@ strong {
    @keyframes 는 뒤에 쓴 것이 앞의 것을 통째로 갈아치우므로, 여기 있던
    첫 정의는 한 프레임도 쓰인 적이 없었다. 지웠다. */
 
-@media (prefers-reduced-motion: reduce) {
-  .note--idle { animation: none; }
-}
 
 /* 움직임을 눈에 보이게: 4px 는 안 보였다. 숨 쉬듯 8px + 살짝 기울기, 깜빡임은 3초마다 */
 @keyframes mascot-bob {
@@ -1838,9 +1824,6 @@ strong {
 @keyframes mascot-blink {
   0%, 92%, 100% { transform: scaleY(1); }
   95% { transform: scaleY(0.1); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .compat-result__mascot svg { animation: none; }
 }
 
 /* ── 쪽지 석 장: 가로로 긴 봉투 세 줄. 작은 카드 셋보다 크고, 누르기 쉽다 ── */
@@ -1884,9 +1867,6 @@ strong {
 }
 .app__body {
   animation: screen-in 0.24s ease-out both;
-}
-@media (prefers-reduced-motion: reduce) {
-  .app__body { animation: none; }
 }
 
 /* 화면 전환 중 옆으로 삐져나오는 폭을 가둔다 */
@@ -1960,9 +1940,6 @@ strong {
   font-weight: 500;
   color: var(--gray-700);
 }
-@media (prefers-reduced-motion: reduce) {
-  .note-fan .note { animation: none; }
-}
 
 /* ── 이렇게 뽑혀요: 한 칸만 보이며 돌아간다 ── */
 .faq__count {
@@ -2007,7 +1984,6 @@ strong {
   border-radius: 3px;
   background: var(--brand);
 }
-@media (prefers-reduced-motion: reduce) { .faq__inner { animation: none; } }
 /* ── 쪽지 화면: 남는 여백 없이. 부채꼴은 가운데, 질문답은 바닥에 ── */
 /* 남는 자리를 가운데 정렬로 먹였더니 질문과 카드 사이가 69px 벌어졌다.
    고를 것은 질문 바로 밑에 있어야 한다. 카드는 위로 붙이고, 남는 자리는
@@ -3273,9 +3249,6 @@ strong {
 .rn-stamps__hint + .rn-gift, .rn-gift + .rn-stamps__hint { margin-top: 10px; }
 .rn-left { margin: 0 0 10px; font-size: 15px; line-height: 22.5px; font-weight: 600; color: var(--gray-700); }
 .rn-left b { font-size: 20px; line-height: 29px; color: var(--brand-strong); }
-@media (prefers-reduced-motion: reduce) {
-  .rn-stamp--today .rn-stamp__dot, .rn-stamp--new .rn-stamp__dot { animation: none; }
-}
 
 /* 리뉴얼 3: 점신식 흐름 곡선, 구역 탭, 행운 목록 */
 .score-hero.rn-hero { background: var(--white); border: 1px solid var(--gray-200); box-shadow: none; }
@@ -3359,9 +3332,6 @@ strong {
 .ih__stage--done .ih__bird { width: 120px; height: 120px; }
 .ih__stage--done .ih__bubble { margin-left: 22px; }
 .ih__score { justify-content: center; margin-top: 10px; text-align: left; animation: ih-up 0.5s ease 0.45s both; }
-@media (prefers-reduced-motion: reduce) {
-  .ih * { animation: none !important; }
-}
 .score-hero.rn-hero { position: relative; }
 .reveal-orb { animation: hx-float 2.4s ease-in-out infinite; filter: drop-shadow(0 14px 18px rgba(0, 29, 58, 0.14)); }
 .compat-q { display: flex; align-items: center; justify-content: center; width: 72px; height: 72px; border-radius: 50%; border: 2px dashed var(--gray-300); font-size: 22px; line-height: 31px; font-weight: 700; color: var(--gray-400); }
@@ -3702,7 +3672,7 @@ strong {
   justify-content: flex-end;
 }
 @keyframes kc-in {
-  from { transform: translateY(6px); }
+  from { transform: translateY(12px) scale(0.98); }
   to { transform: none; }
 }
 .kc-face {

@@ -472,11 +472,14 @@ export function dailyZodiacRanking(dateKey: string): ZodiacRank[] {
       relation: rel,
       tone: toneOf(score),
       score,
+      // 화면에 붙는 이름표는 띠 관계(삼합, 육합...)다. 순위도 관계로 먼저 세우고 오행은 같은 관계끼리만 가른다.
+      // 합친 점수로 세웠더니 5위가 1위와 같은 '아주 잘 맞는 사이' 로 4위 '무난한 사이' 밑에 왔다(11-30)
+      relScore: toneScore(rel, 'none' as ElementFlow),
       tiebreak: hashSeed(`rank|${dateKey}|${b.animal}`),
     };
   });
 
-  scored.sort((a, b) => b.score - a.score || a.tiebreak - b.tiebreak);
+  scored.sort((a, b) => b.relScore - a.relScore || b.score - a.score || a.tiebreak - b.tiebreak);
 
   return scored.map((s, i) => ({
     animal: s.animal,

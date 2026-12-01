@@ -33,6 +33,16 @@ export function DeepSections({ concernKey, read, userName, compact = false }: Pr
     else traitRows.push({ trait: c.trait, ks: [c.k] });
   }
 
+  // 오늘 점수(맨 위 점수). 종합 점수와 다르면 어느 쪽인지 밝힌다(11-30: 81점 밑에 '더하면 75점')
+  const todayScore = read.score.parts.find((x) => x.k === '오늘')?.score;
+  // 두 자리가 오늘과 같은 관계면 같은 문단이 두 번 나왔다(11-30). 자리 이름을 묶어 한 줄로
+  const meetRows: { k: string; rel: string; v: string }[] = [];
+  for (const r of read.todayMeet.rows) {
+    const hit = meetRows.find((x) => x.v === r.v && x.rel === r.rel);
+    if (hit) hit.k = `${hit.k.replace(/[과와] 오늘$/, '')}, ${r.k}`;
+    else meetRows.push({ k: r.k, rel: r.rel, v: r.v });
+  }
+
   return (
     <>
       {/* 결과 화면 안에서는 맨 위 쪽지 카드가 이미 결론을 말했다. 상담 단독 화면일 때만 세운다. */}
@@ -53,7 +63,8 @@ export function DeepSections({ concernKey, read, userName, compact = false }: Pr
       )}
 
       {/* 여기부터는 답이 아니라 근거다. 더 볼 사람만 연다. */}
-      <Chapter title="사주 상세 풀이" fold>
+      {/* 결과 화면의 접힌 칸(compact) 안에서는 또 접지 않는다. 두 번 눌러야 내용이 보였다(11-30) */}
+      <Chapter title="사주 상세 풀이" fold={!compact}>
       {/* 점수가 어디서 나왔는지 — '87점입니다' 하고 끝내면 아무도 안 믿는다. */}
       <div className="sec-card">
         <p className="cat4__head">점수 계산표</p>
@@ -80,7 +91,7 @@ export function DeepSections({ concernKey, read, userName, compact = false }: Pr
         </ul>
         <Sentences
           className="mflow__foot"
-          text={`다섯 항목의 점수에 오른쪽 비율을 곱해 더하면 ${read.score.total}점이에요.`}
+          text={`다섯 항목의 점수에 오른쪽 비율을 곱해 더한 종합 점수는 ${read.score.total}점이에요.${todayScore !== undefined && todayScore !== read.score.total ? ` 맨 위에 보이는 ${todayScore}점은 이 가운데 오늘 점수예요.` : ''}`}
         />
       </div>
 
@@ -178,7 +189,7 @@ export function DeepSections({ concernKey, read, userName, compact = false }: Pr
             <span className="read6__k">오늘의 컨디션</span>
             <Sentences className="read6__v" text={`${read.todayMeet.step}. ${read.todayMeet.stepLine}`} />
           </li>
-          {read.todayMeet.rows.map((r, i) => (
+          {meetRows.map((r, i) => (
             <li key={`${r.k}${r.rel}${i}`} className="read6__row">
               <span className="read6__k">
                 {r.k}
