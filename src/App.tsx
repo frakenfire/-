@@ -721,15 +721,18 @@ export default function App() {
 
   // 알림 동의. 콘솔 템플릿이 없으면 애초에 줄이 안 나오므로 여기까지 안 온다.
   // 한 번 물으면 다시 묻지 않는다 - 거절한 사람에게 또 묻는 건 그 자체로 이탈이다.
-  async function handleAskNoti() {
+  // 까치가 대화 끝에 물을 때는(quiet) 까치가 답하니 아래 알림 글을 띄우지 않는다(12-02)
+  async function handleAskNoti(quiet = false) {
     setNotiAsked(true);
     const r = await askNotificationAgreement();
-    logEvent('noti_asked', { result: r });
+    logEvent('noti_asked', { result: r, from: quiet ? 'kkachi' : 'button' });
     // 여기서 못 쓰는 거면 물어본 걸로 치지 않는다. 다음에 되는 곳에서 다시 물을 수 있게.
     if (r !== 'unsupported') markNotiAsked();
+    if (quiet) return r;
     if (r === 'newAgreement' || r === 'alreadyAgreed') flash('매일 오전 10시에 새 쪽지가 열리면 알려 드릴게요');
     else if (r === 'agreementRejected') flash('알림은 언제든 다시 켤 수 있어요');
     else flash('여기서는 알림을 켤 수 없어요');
+    return r;
   }
 
   async function handleCompatAdUnlock(): Promise<boolean> {

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Mascot, KKACHI } from './Mascot.tsx';
 import type { DeepRead } from '../lib/deepRead.ts';
 import type { TodayAnswer } from '../data/todayAnswer.ts';
-import { dayLabel } from '../lib/kkachiTalk.ts';
+import { dayLabel, readLog, writeLog, weekAgo } from '../lib/kkachiTalk.ts';
 import { loadTalk, saveTalk } from '../lib/storage.ts';
 import { withJosa } from '../lib/josa.ts';
 import { findConcern, type ConcernKey } from '../data/concerns.ts';
@@ -22,12 +22,8 @@ import { splitSentences } from '../lib/sentences.ts';
 import { askKkachi, AI_FREE, AI_PER_AD, MAX_ADS, type AiTurn } from '../lib/kkachiAI.ts';
 import { showRewardAd, isRewarded, isUnsupportedFreePass } from '../lib/ads.ts';
 import { AdBadge } from './AdNotice.tsx';
+import type { NotiAgreement } from '../lib/toss.ts';
 
-// 까치랑 정한 날의 기록. 다음 날 결과까지 붙는다. '기억하고 있어요' 에 쓴다
-type LogRow = { d: string; c?: string; plan: string; how?: string };
-const readLog = (): LogRow[] => { try { return JSON.parse(loadTalk('log') ?? '[]') as LogRow[]; } catch { return []; } };
-const writeLog = (rows: LogRow[]) => saveTalk('log', JSON.stringify(rows.slice(-60)));
-const weekAgo = (key: string) => { const d = new Date(`${key}T12:00:00`); d.setDate(d.getDate() - 6); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 
 const LUCK_NAME: Record<ConcernKey, string> = { love: '연애운', work: '직장운', money: '금전운', people: '대인운', health: '건강운', mind: '마음운' };
 // 오늘 들어온 기운이 나에게 무슨 날인지, 쉬운 말로(왜 그런가요 칸)
@@ -112,6 +108,16 @@ type Props = {
   note: { id: string; name: string; kind: string; kindClass: string; msg: string | null };
   /** 마지막 질문에 답하면 부른다. 결과 화면은 그때 아래 내용을 연다 */
   onDone?: () => void;
+  /** 알림을 아직 안 물었을 때만 온다. 대화 끝에 까치가 직접 묻는다(12-02 사장님: 계속 들어올 수 있는 통로) */
+  onAskNoti?: () => Promise<NotiAgreement>;
+};
+
+const NOTI_YES = '응, 알려 줘';
+const NOTI_NO = '괜찮아';
+// '괜찮아' 는 토스 동의 창을 띄우기 전이라 한 번 더 묻는다. 사흘 뒤에 한 번만(두 번 거절하면 더 안 묻는다)
+const notiNoOk = (today: string) => {
+  const [d, n] = (loadTalk('notiNo') ?? '|0').split('|');
+  return Number(n) < 2 && (!d || d <= shiftDay(today, -3));
 };
 
 function Bot({ children, face }: { children: ReactNode; face?: string }) {
@@ -200,6 +206,8 @@ export function KkachiChat(p: Props) {
   const lastWhen = lastKey === p.yesterdayKey ? '어제' : `${dayLabel(lastKey)}에`;
   const yPlan = loadTalk(`plan:${lastKey}:${lastCk}`);
   const [ended, setEnded] = useState(() => loadTalk(`end:${p.dateKey}:${ck}`) === '1');
+  // 오늘 까치가 알림을 물었을 때 고른 답. 고민마다가 아니라 하루에 한 번 묻는다
+  const [notiPick, setNotiPick] = useState(() => loadTalk(`noti:${p.dateKey}`));
   // AI 답: 질문 열쇠 → 답. 직접 물은 질문 목록. 광고로 늘린 횟수. 기다리는 질문
   const readJson = <T,>(k: string, d: T): T => { try { return (JSON.parse(loadTalk(k) ?? 'null') as T) ?? d; } catch { return d; } };
   const [ai, setAi] = useState<Record<string, string>>(() => readJson(`ai:${p.dateKey}:${ck}`, {}));
@@ -648,13 +656,44 @@ export function KkachiChat(p: Props) {
     }
   }
 
+  // 끝인사 뒤에 까치가 내일 알림을 묻는다. 결과를 다 본 자리라 받겠다는 사람이 많다(조사: 가치 본 뒤 묻기).
+  // '응' 이면 토스 동의 창이 뜬다. 오늘 이미 답했으면 그 답을 그대로 다시 보여 준다
+  function notiTalk() {
+    if (stopped || (!notiPick && (!p.onAskNoti || !notiNoOk(p.dateKey)))) return;
+    bot(<Lines text="내일 아침 10시에 새 쪽지를 물고 오면 알림으로 알려 드릴까요?" />, KKACHI.happy);
+    if (!notiPick) {
+      items.push(<Pick options={[NOTI_YES, NOTI_NO]} onStop={null} onPick={(v) => {
+        acted.current = true;
+        if (v === NOTI_NO) {
+          const n = Number((loadTalk('notiNo') ?? '|0').split('|')[1]) + 1;
+          saveTalk('notiNo', `${p.dateKey}|${n}`);
+          saveTalk(`noti:${p.dateKey}`, 'no'); setNotiPick('no');
+          return;
+        }
+        setNotiPick('wait');
+        void p.onAskNoti?.().then((r) => { saveTalk(`noti:${p.dateKey}`, r); setNotiPick(r); });
+      }} />);
+      stopped = true;
+      return;
+    }
+    me(notiPick === 'no' ? NOTI_NO : NOTI_YES);
+    if (notiPick === 'wait') { items.push(<Typing />); stopped = true; return; }
+    bot(<Lines text={
+      notiPick === 'newAgreement' || notiPick === 'alreadyAgreed' ? '좋아요. 내일 아침 10시에 새 쪽지 물고 찾아갈게요.'
+        : notiPick === 'agreementRejected' ? '알겠어요. 알림이 없어도 내일 여기 오면 새 쪽지가 기다리고 있어요.'
+          : notiPick === 'no' ? '알겠어요. 내일 들어오면 새 쪽지가 기다리고 있을게요.'
+            : '지금은 여기서 알림을 켤 수 없어요. 내일 들어오면 새 쪽지가 기다리고 있을게요.'
+    } />, KKACHI.happy);
+  }
+
   // '이제 됐어' 를 누르면 더 묻지 않고 바로 끝인사(11-26 사장님: 이제 됐어 눌렀는데 왜 또 질문이 나와)
-  if (plan && steps.includes('done')) bot(<Lines text={closing} />);
+  if (plan && steps.includes('done')) { bot(<Lines text={closing} />); notiTalk(); }
 
   if (cut) {
     stopped = false;
     me('오늘은 그만할래');
     bot(<Lines text={`알겠어요. 오늘은 여기까지 할게요. 쪽지에 적은 할 일 하나만 기억해 두세요. ${luckyBye} 내일 새 쪽지로 다시 만나요.`} />, KKACHI.happy);
+    notiTalk();
     stopped = true;
   }
 

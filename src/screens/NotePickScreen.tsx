@@ -5,6 +5,7 @@ import { NOTE_PICK_TITLE, NOTE_PICK_LEAD, FAQ_POOL } from '../data/copy.ts';
 import type { Note } from '../types/fortune.ts';
 import { Sentences } from '../components/Sentences.tsx';
 import { AdBadge } from '../components/AdNotice.tsx';
+import { Mascot } from '../components/Mascot.tsx';
 
 type Props = {
   notes: Note[];
@@ -48,8 +49,16 @@ export function NotePickScreen({
 
   return (
     <AppLayout onBack={busy ? undefined : onBack} step={4} totalSteps={4}>
-      <h2 className="h2" data-screen="pick">{NOTE_PICK_TITLE}</h2>
-      {personal ? <p className="pick-basis">{NOTE_PICK_LEAD}</p> : null}
+      {/* 고민 고르기와 같이 까치가 말을 건다(12-02 사장님: 까치를 화면 전체에) */}
+      <div className="ask-hero">
+        <span className="ask-hero__art" aria-hidden>
+          <Mascot mood="grin" size={72} />
+        </span>
+        <div className="ask-hero__text">
+          <h2 className="h2" data-screen="pick">{NOTE_PICK_TITLE}</h2>
+          {personal ? <p className="lead">{NOTE_PICK_LEAD}</p> : null}
+        </div>
+      </div>
       {/* 누르기 전에 알려야 한다. 로딩 화면에만 두었더니 검토에서 '예상 못 한 시점 광고'로 반려(11-18) */}
       {adNext ? (
         <p className="pick-ad">

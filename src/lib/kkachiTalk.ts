@@ -1,4 +1,22 @@
 // 까치 대화형 결과(11-24)에 쓰는 계산. 화면 글은 KkachiChat 이 짓고, 여기는 숫자만 낸다.
+import { loadTalk, saveTalk } from './storage.ts';
+import type { ConcernKey } from '../data/concerns.ts';
+
+// 까치랑 정한 날의 기록. 다음 날 결과까지 붙는다. '기억하고 있어요' 에 쓴다
+export type LogRow = { d: string; c?: string; plan: string; how?: string };
+export const readLog = (): LogRow[] => { try { return JSON.parse(loadTalk('log') ?? '[]') as LogRow[]; } catch { return []; } };
+export const writeLog = (rows: LogRow[]) => saveTalk('log', JSON.stringify(rows.slice(-60)));
+export const weekAgo = (key: string) => { const d = new Date(`${key}T12:00:00`); d.setDate(d.getDate() - 6); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+
+/** 7일 안에 까치와 정했는데 아직 어땠는지 못 들은 일 가운데 가장 최근 것.
+ *  홈과 고민 고르기에서 까치가 먼저 꺼내 그 고민으로 이어지게 한다(12-02 사장님: 까치를 화면 전체에) */
+export function recentPlan(today: string): { concern: ConcernKey; did: string; when: string } | null {
+  const r = readLog().filter((x) => x.plan && !x.how && x.d < today && x.d >= weekAgo(today)).sort((a, b) => (a.d < b.d ? 1 : -1))[0];
+  if (!r) return null;
+  const y = new Date(`${today}T12:00:00`); y.setDate(y.getDate() - 1);
+  const yKey = `${y.getFullYear()}-${String(y.getMonth() + 1).padStart(2, '0')}-${String(y.getDate()).padStart(2, '0')}`;
+  return { concern: (r.c ?? '').split('/')[0] as ConcernKey, did: r.plan.split('|')[1] ?? `${r.plan} 쪽으로`, when: r.d === yKey ? '어제' : `${dayLabel(r.d)}에` };
+}
 
 /** 연도의 지지(자=0 … 해=11). 서기 4년이 갑자년이다 */
 export const yearBranch = (y: number) => (((y - 4) % 12) + 12) % 12;

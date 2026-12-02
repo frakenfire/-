@@ -1,4 +1,5 @@
 import type { GodGroup } from '../lib/tenGods.ts';
+import type { NotiAgreement } from '../lib/toss.ts';
 import { useEffect, useState } from 'react';
 import { Mascot, kkachiFor } from '../components/Mascot.tsx';
 import { KkachiChat } from '../components/KkachiChat.tsx';
@@ -85,7 +86,7 @@ type Props = {
   /** 이미 열린 고민으로 간다 */
   onOpenConcern?: (key: ConcernKey) => void;
   /** 내일 알림을 받겠다고 하면 동의 UI 를 띄운다. 없으면 줄이 안 나온다 */
-  onAskNoti?: () => void;
+  onAskNoti?: (quiet?: boolean) => Promise<NotiAgreement>;
   /** 오늘 해보면 좋은 것 체크 */
   checked?: number[];
   onToggleCheck?: (i: number) => void;
@@ -248,6 +249,7 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
           bird={kkachiFor(headScore, todayBand, deep.concernKey)}
           note={{ id: note.id, name: note.name, kind: NOTE_KIND[note.id] ?? '응원', kindClass: NOTE_KIND_CLASS[NOTE_KIND[note.id] ?? '응원'], msg: noteMsg }}
           onDone={() => setChatDone(true)}
+          onAskNoti={onAskNoti ? () => onAskNoti(true) : undefined}
         />
       ) : (
       <>
@@ -410,7 +412,7 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
           <Icon name="lock" size={16} /> <b className="num">{Math.floor(leftMin / 60)}</b>시간 <b className="num">{leftMin % 60}</b>분 뒤에 열려요
         </p>
         {onAskNoti ? (
-          <button type="button" className="btn btn--weak tmr__btn" onClick={onAskNoti}>
+          <button type="button" className="btn btn--weak tmr__btn" onClick={() => void onAskNoti()}>
             매일 오전 10시, 새 쪽지 알림 받기
           </button>
         ) : null}

@@ -2195,6 +2195,8 @@ strong {
 .concern-row__body { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
 .concern-row__label { font-size: 17px; line-height: 25.5px; font-weight: 700; color: var(--gray-900); }
 .concern-row__hook { font-size: 15px; line-height: 22.5px; font-weight: 500; color: var(--gray-700); word-break: keep-all; }
+/* 까치와 정한 일이 남은 고민(12-02) */
+.concern-row__follow { font-size: 15px; line-height: 22.5px; font-weight: 600; color: var(--brand-strong); word-break: keep-all; }
 .concern-row__c,
 .opt-row__c { margin-left: auto; flex: none; font-size: 20px; line-height: 29px; color: var(--gray-500); }
 .opt-row__label { font-size: 17px; line-height: 25.5px; font-weight: 600; color: var(--gray-900); word-break: keep-all; }
@@ -3316,6 +3318,9 @@ strong {
 .ih__kw { font-size: 13px; line-height: 19.5px; font-weight: 600; color: var(--brand-strong); animation: ih-up 0.5s ease 0.35s both; }
 .ih__line { margin: 6px 0 0; font-size: 22px; line-height: 31px; font-weight: 700; letter-spacing: -0.02em; color: var(--gray-900); word-break: keep-all; text-wrap: balance; animation: ih-up 0.5s ease 0.45s both; }
 .ih__hint { margin: 8px 0 0; font-size: 15px; line-height: 22.5px; font-weight: 500; color: var(--gray-700); word-break: keep-all; text-wrap: pretty; animation: ih-up 0.5s ease 0.55s both; }
+.ih__follow span { display: block; }
+/* 까치가 어제 정한 일을 먼저 묻는 말풍선(12-02). 흰 바탕 말풍선이라 그냥 설명 글과 갈린다 */
+.ih__follow { margin: 12px 0 0; padding: 12px 16px; border-radius: 16px 16px 16px 4px; background: var(--white); box-shadow: 0 4px 12px rgba(0, 29, 58, 0.06); font-size: 15px; line-height: 22.5px; font-weight: 600; color: var(--gray-800); text-align: left; word-break: keep-all; text-wrap: pretty; animation: ih-up 0.5s ease 0.55s both; }
 .ih__cta { margin-top: 20px; animation: ih-up 0.5s ease 0.65s both; }
 .ih__steps { display: flex; justify-content: center; gap: 14px; margin: 16px 0 0; padding: 0; list-style: none; font-size: 13px; line-height: 19.5px; font-weight: 600; color: var(--gray-700); animation: ih-up 0.5s ease 0.75s both; }
 .ih__steps li { display: flex; align-items: center; gap: 6px; }

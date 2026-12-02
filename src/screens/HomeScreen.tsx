@@ -8,7 +8,8 @@ import { sajuToday, dailyZodiacRanking } from '../lib/saju.ts';
 import type { BranchRelation } from '../lib/saju.ts';
 import { buildRankingShareText } from '../lib/share.ts';
 import { findZodiac, type Zodiac } from '../data/zodiac.ts';
-import { type ConcernKey } from '../data/concerns.ts';
+import { findConcern, type ConcernKey } from '../data/concerns.ts';
+import { recentPlan } from '../lib/kkachiTalk.ts';
 import { personaKeyword } from '../data/todayPersona.ts';
 import { useState } from 'react';
 import { loadTalk } from '../lib/storage.ts';
@@ -91,6 +92,7 @@ export function HomeScreen({
   // 오늘 까치 대화를 끝냈는지(마무리 선택을 했거나 그만하기를 눌렀는지)
   const dk = todayKey(new Date());
   // 끝까지 갔는지: 궁금한 것까지 '이제 됐어' 를 눌렀거나 그만하기를 눌렀는지(할 일만 정한 건 아직 덜 끝난 것)
+  const follow = today ? null : recentPlan(dk);
   const talkDone = !!((loadTalk(`steps:${dk}:${today?.ck ?? ''}`) ?? '').includes('"done"') || loadTalk(`end:${dk}:${today?.ck ?? ''}`));
   // 순위는 그 띠와 오늘 날짜(일진)의 사이로 매긴다. '찰떡 사이' 만 적으면 누구와
   // 찰떡인지가 없다. 오늘 날의 띠는 순위에서 자기 자신(비화·자형)인 띠다.
@@ -169,13 +171,18 @@ export function HomeScreen({
         <section className="ih">
           <div className="ih__stage" aria-hidden>
             <i className="ih__star ih__star--1" /><i className="ih__star ih__star--2" /><i className="ih__star ih__star--3" /><i className="ih__star ih__star--4" />
-            <span className="ih__bubble">오늘 쪽지 왔어요!</span>
+            <span className="ih__bubble">{follow ? `${follow.when === '어제' ? '어제' : '지난번'} 일 어땠어요?` : '오늘 쪽지 왔어요!'}</span>
             <span className="ih__fly"><img className="ih__bird" src={KKACHI.happy} alt="" width={148} height={148} /></span>
             <i className="ih__shadow" />
           </div>
           <span className="ih__kw">{zodiac && saju ? `오늘의 ${zodiac.label} 운세` : '까치가 물고 온 오늘의 한마디'}</span>
           <p className="ih__line">{glue(zodiac && saju ? saju.title : vibe.head)}</p>
-          <p className="ih__hint">{glue(zodiac && saju ? saju.headline.split(/(?<=\.)\s+/)[0] : vibe.line)}</p>
+          {/* 까치와 정한 일이 남아 있으면 까치가 먼저 묻는다. 쪽지를 열면 그 고민 대화에서 이어진다(12-02) */}
+          {follow ? (
+            <p className="ih__follow"><span>{follow.when} {findConcern(follow.concern).label} 고민에서 {follow.did} 했죠.</span><span>해 보니 어땠는지 오늘 쪽지에서 들려주세요.</span></p>
+          ) : (
+            <p className="ih__hint">{glue(zodiac && saju ? saju.headline.split(/(?<=\.)\s+/)[0] : vibe.line)}</p>
+          )}
           <button type="button" className="btn btn--primary hx__cta ih__cta" onClick={() => onStart()}>
             {todayNoteName ? '다른 고민도 보기' : '오늘 쪽지 열기'}
           </button>
