@@ -1,6 +1,7 @@
 import type { ConcernKey } from '../concerns.ts';
 import partA from './partA.ts';
 import partB from './partB.ts';
+import { clashes } from '../situationClash.ts';
 
 // 뽑은 쪽지가 오늘 무엇을 말하는가.
 //
@@ -75,5 +76,9 @@ const BY_OPTION: Record<string, Record<string, string>> = {
 
 export function noteTodayOf(noteId: string, concern: ConcernKey | null, optionKey: string | null = null): string | null {
   const over = concern && optionKey ? BY_OPTION[`${concern}/${optionKey}`]?.[noteId] : undefined;
-  return over ?? NOTE_TODAY[noteId]?.[concern ?? 'none'] ?? null;
+  if (over) return over;
+  const own = NOTE_TODAY[noteId]?.[concern ?? 'none'] ?? null;
+  // 고른 상황에 없는 자리(쉬는 사람에게 '동료', 혼자인 사람에게 '그 사람')를 말하면 고민 없는 쪽지 말로 대신한다(12-02)
+  if (concern && own && clashes(concern, optionKey, own)) return NOTE_TODAY[noteId]?.none ?? null;
+  return own;
 }

@@ -1,7 +1,7 @@
 // 까치 AI 답변 서버(11-25). 앱은 키를 갖지 않고 여기로 묻는다. 키는 Vercel 환경변수 GEMINI_API_KEY.
 // 한도: 기기마다 하루 60번(고민 여섯 개 x 무료 2 + 광고 3번 x 2 = 48, 11-30), 서버 전체 하루 4000번(인스턴스마다 메모리로 센다).
 // ponytail: 메모리 카운터라 인스턴스가 여럿이면 느슨하다. 진짜 상한은 Gemini 쪽 할당량. 남용이 보이면 KV 로 옮긴다.
-const PER_DEVICE = 60;
+const PER_DEVICE = 150; // 12-02: 버튼 답(mode reply)도 AI 가 쓰니 대화 하나에 네 번쯤 더 부른다
 const GLOBAL = 4000;
 const used = new Map();
 let day = '';
@@ -11,6 +11,7 @@ const SYSTEM = `너는 '까치가 물어다 준 운세' 앱의 까치 캐릭터�
 반드시 지킬 것:
 - 자연스러운 해요체 2~3문장. 사용자가 반말로 물어도 답의 모든 문장은 '~요'로 끝낸다(반말은 '다음 질문' 줄에만). 친근하고 차분하게. 합쇼체(~습니다), ~답니다, ~하시(높임) 금지.
 - 질문에 첫 문장에서 바로 답한다. 그다음 이유는 아래 '오늘 사주 자료'에서만 댄다.
+- 자료의 '고른 상황'(예: 만나는 사람이 있어요, 끝난 사이가 남아 있어요)에 맞는 관계로만 말한다. 사귀는 사람에게 썸처럼, 헤어진 사람에게 연애 중처럼 말하지 않는다.
 - 쪽지 결론과 반대로 권하지 않는다. 결론이 어디까지만 하라거나 미루라고 했는데 그 선을 넘는 행동(고백, 만남 약속, 큰 결제, 퇴사 통보 등)을 물으면, 오늘은 결론에서 말한 데까지만 하라고 답하고 자료의 앞으로 좋은 날 가운데 하나를 그 행동을 할 날로 알려 준다.
 - 사용자는 쪽지의 할 일과 하지 말 일을 이미 읽었다. 그 행동을 답 끝에 다시 권하지 않는다. 행동 제안은 질문이 무엇을 할지 물을 때만, 쪽지에 없는 새 행동으로 한다.
 - 답마다 첫머리와 문장 짜임을 바꾼다. '오늘은 ~날이라'로 시작하는 답을 되풀이하지 않는다.
@@ -40,8 +41,18 @@ const dropWrong = (t, ctx) => t.split(/(?<=[.?!])\s+/).filter((x) => !wrongNums(
 function bad(t) {
   return !t || t.length < 8 || BANNED.test(t) || BANMAL(t);
 }
+// 까치는 해요체다. AI 가 붙이는 높임말(~하셨군요, ~계시군요)을 큰따옴표 밖에서만 푼다(12-02 '결정하셨군요' 가 계속 나왔다)
+const PLAIN = [
+  [/계시군요/g, '있군요'], [/계시다면/g, '있다면'], [/계세요/g, '있어요'], [/계신/g, '있는'],
+  [/있으시군요/g, '있군요'], [/있으시면/g, '있으면'], [/있으신/g, '있는'],
+  [/하셨/g, '했'], [/되셨/g, '됐'], [/보셨/g, '봤'], [/주셨/g, '줬'], [/오셨/g, '왔'], [/으셨/g, '었'],
+  [/하시면/g, '하면'], [/보시면/g, '보면'], [/주시면/g, '주면'], [/가시면/g, '가면'],
+  [/하셔도/g, '해도'], [/보셔도/g, '봐도'], [/가셔도/g, '가도'],
+  [/주신/g, '준'], [/하신/g, '한'],
+];
+const plain = (t) => t.split('"').map((seg, i) => (i % 2 ? seg : PLAIN.reduce((s, [re, to]) => s.replace(re, to), seg))).join('"');
 function clean(t) {
-  return t.replace(/[“”]/g, '"').replace(/[‘’']/g, '').replace(/[·…]/g, ' ').replace(/습니다/g, '어요').replace(/그렇답니다/g, '그래요').replace(/답니다/g, '대요').replace(/이유에요/g, '이유예요').replace(/당신의/g, '내').replace(/당신이/g, '내가').replace(/당신을/g, '나를').replace(/당신은/g, '나는').replace(/당신\s?/g, '').replace(/\s+\n/g, '\n').trim();
+  return plain(t).replace(/[“”]/g, '"').replace(/[‘’']/g, '').replace(/[·…]/g, ' ').replace(/습니다/g, '어요').replace(/그렇답니다/g, '그래요').replace(/답니다/g, '대요').replace(/이유에요/g, '이유예요').replace(/당신의/g, '내').replace(/당신이/g, '내가').replace(/당신을/g, '나를').replace(/당신은/g, '나는').replace(/당신\s?/g, '').replace(/\s+\n/g, '\n').trim();
 }
 
 async function gemini(key, prompt, withThink) {
@@ -71,7 +82,8 @@ export default async function handler(req, res) {
 
   const b = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body ?? {};
   const did = String(b.did ?? '').slice(0, 64);
-  const q = String(b.q ?? '').trim().slice(0, 120);
+  const mode = b.mode === 'reply' ? 'reply' : 'ask';
+  const q = String(b.q ?? '').trim().slice(0, mode === 'reply' ? 260 : 120);
   const ctx = String(b.ctx ?? '').slice(0, 3500);
   const history = Array.isArray(b.history) ? b.history.slice(-6) : [];
   if (!did || !q || !ctx) return res.status(400).json({ error: 'input' });
@@ -85,7 +97,10 @@ export default async function handler(req, res) {
   total++;
 
   const past = history.map((h) => `사용자: ${String(h.q ?? '').slice(0, 120)}\n까치: ${String(h.a ?? '').slice(0, 400)}`).join('\n');
-  const prompt = `오늘 사주 자료(이 안에서만 근거를 댄다):\n${ctx}\n\n${past ? `오늘 이미 나눈 대화:\n${past}\n\n` : ''}사용자 질문: ${q}\n\n까치의 답:`;
+  // reply: 까치가 버튼으로 물은 것에 사용자가 답했다. 그 답을 받아 이어 말한다(12-02 사장님: AI가 다 개입하게, 똑같은 얘기만 하지 않게)
+  const prompt = mode === 'reply'
+    ? `오늘 사주 자료(이 안에서만 근거를 댄다):\n${ctx}\n\n${past ? `오늘 이미 나눈 대화:\n${past}\n\n` : ''}${q}\n\n이번에는 질문에 답하는 게 아니라, 까치가 물은 것에 사용자가 버튼으로 답한 걸 받아 이어 말한다. 해요체 두세 문장(~하셨군요, ~계시군요 같은 높임말 금지). 오늘 이미 나눈 대화에 나온 말(일주 소개, 점수, 날의 성격)은 되풀이하지 않는다. 첫 문장은 사용자가 누른 답을 그대로 받아 준다(답과 어긋나는 말, 사용자가 말하지 않은 사정이나 사람을 지어내지 않는다). 다음 문장은 오늘 사주 자료와 고른 상황에 맞는 구체적인 행동 하나(언제, 어떻게). 쪽지 결론의 선을 넘게 권하지 않는다. 사용자가 쪽지 결론과 다른 쪽을 골랐으면 존중하면서 결론의 선을 짧게 짚는다. '다음 질문:' 줄은 쓰지 않는다.\n\n까치의 말:`
+    : `오늘 사주 자료(이 안에서만 근거를 댄다):\n${ctx}\n\n${past ? `오늘 이미 나눈 대화:\n${past}\n\n` : ''}사용자 질문: ${q}\n\n까치의 답:`;
   // 답과 '다음 질문:' 줄을 나눈다. 금지 말 검사는 답에만
   const ask1 = async () => {
     let o = await gemini(key, prompt, true);
@@ -99,7 +114,7 @@ export default async function handler(req, res) {
   if (out.a && BANNED.test(out.a)) out.a = out.a.replace(/(기운|에너지|흐름)(이|가)/g, '분위기가').replace(/(기운|에너지|흐름)(을|를)/g, '분위기를').replace(/(기운|에너지|흐름)(은|는)/g, '분위기는').replace(/기운|에너지|흐름/g, '분위기');
   if (out.a && !ctx.includes('어제 사용자가')) out.a = out.a.replace(FAKE_YDAY, '').trim();
   if (!out.a || out.a.length < 8) return res.status(502).json({ error: 'empty', status: out.status });
-  return res.status(200).json({ a: clean(out.a), next: out.next, left: PER_DEVICE - n - 1 });
+  return res.status(200).json({ a: clean(out.a), next: mode === 'reply' ? [] : out.next, left: PER_DEVICE - n - 1 });
 }
 
 function split(text) {

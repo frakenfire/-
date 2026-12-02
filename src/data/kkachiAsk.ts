@@ -9,14 +9,14 @@ export type KkachiAsk = { id: string; skip?: string[]; q: string; k: string; opt
 
 export const KKACHI_ASK: Record<ConcernKey, KkachiAsk[]> = {
   love: [
-    { id: 'meet', skip: ['alone', 'past'], q: '그 사람과는 어디에서 처음 알게 됐어요?', k: '알게 된 곳', options: ['회사나 학교', '친구 소개', '앱이나 모임'] },
-    { id: 'first', skip: ['alone', 'past'], q: '연락은 주로 누가 먼저 하는 편이에요?', k: '먼저 연락하는 사람', options: ['내가 먼저', '그 사람이 먼저', '반반'] },
-    { id: 'long', skip: ['alone', 'past'], q: '알고 지낸 지는 얼마나 됐어요?', k: '알고 지낸 기간', options: ['한 달 안', '석 달 안', '그보다 오래'] },
-    { id: 'lastSeen', skip: ['alone', 'couple'], q: '그 사람을 마지막으로 만난 건 언제예요?', k: '마지막으로 본 때', options: ['이번 주', '이번 달', '한참 전'] },
+    { id: 'meet', skip: ['alone', 'past', 'couple'], q: '그 사람과는 어디에서 처음 알게 됐어요?', k: '알게 된 곳', options: ['회사나 학교', '친구 소개', '앱이나 모임'] },
+    { id: 'first', skip: ['alone', 'past', 'couple'], q: '연락은 주로 누가 먼저 하는 편이에요?', k: '먼저 연락하는 사람', options: ['내가 먼저', '그 사람이 먼저', '반반'] },
+    { id: 'long', skip: ['alone', 'past', 'couple'], q: '알고 지낸 지는 얼마나 됐어요?', k: '알고 지낸 기간', options: ['한 달 안', '석 달 안', '그보다 오래'] },
+    { id: 'lastSeen', skip: ['alone', 'couple', 'past'], q: '그 사람을 마지막으로 만난 건 언제예요?', k: '마지막으로 본 때', options: ['이번 주', '이번 달', '한참 전'] },
     { id: 'confess', skip: ['alone', 'couple', 'past'], q: '그 사람에게 마음을 표현해 본 적이 있어요?', k: '마음을 말한 적', options: ['아직 없어', '돌려서 해 봤어', '직접 말했어'] },
-    { id: 'call', skip: ['alone', 'past'], q: '그 사람은 나를 주로 어떻게 불러요?', k: '나를 부르는 말', options: ['이름으로', '별명으로', '님이나 직함으로'] },
+    { id: 'call', skip: ['alone', 'past', 'couple'], q: '그 사람은 나를 주로 어떻게 불러요?', k: '나를 부르는 말', options: ['이름으로', '별명으로', '님이나 직함으로'] },
     { id: 'alone', skip: ['alone', 'couple', 'past'], q: '그 사람과 둘이서만 만나 본 적이 있어요?', k: '둘이서 만난 적', options: ['아직 없어', '한두 번', '자주 만나'] },
-    { id: 'known', skip: ['alone', 'past'], q: '주변 사람들도 두 사람 사이를 알고 있어요?', k: '둘 사이를 아는 사람', options: ['아무도 몰라', '친한 친구만', '다 알아'] },
+    { id: 'known', skip: ['alone', 'past', 'couple'], q: '주변 사람들도 두 사람 사이를 알고 있어요?', k: '둘 사이를 아는 사람', options: ['아무도 몰라', '친한 친구만', '다 알아'] },
   ],
   work: [
     { id: 'years', skip: ['rest', 'start', 'own'], q: '지금 하는 일은 몇 년째 하고 있어요?', k: '지금 일 경력', options: ['1년 안', '3년 안', '그보다 오래'] },
@@ -38,11 +38,11 @@ export const KKACHI_ASK: Record<ConcernKey, KkachiAsk[]> = {
   ],
   people: [
     { id: 'long', skip: ['new'], q: '그 사람과 알고 지낸 지 얼마나 됐어요?', k: '알고 지낸 기간', options: ['1년 안', '몇 년', '아주 오래'] },
-    { id: 'clash', q: '그 사람과 의견이 부딪히면 보통 어떻게 해요?', k: '의견이 부딪힐 때', options: ['참아', '말해', '피해'] },
-    { id: 'lastTalk', q: '그 사람과 마지막으로 제대로 이야기를 나눈 건 언제예요?', k: '마지막 대화', options: ['요 며칠 사이', '한 달쯤 전', '한참 전'] },
+    { id: 'clash', skip: ['new'], q: '그 사람과 의견이 부딪히면 보통 어떻게 해요?', k: '의견이 부딪힐 때', options: ['참아', '말해', '피해'] },
+    { id: 'lastTalk', skip: ['new'], q: '그 사람과 마지막으로 제대로 이야기를 나눈 건 언제예요?', k: '마지막 대화', options: ['요 며칠 사이', '한 달쯤 전', '한참 전'] },
     { id: 'start', skip: ['new'], q: '이번 일은 누가 먼저 서운하게 했다고 느껴요?', k: '먼저 서운하게 한 사람', options: ['그 사람', '나', '잘 모르겠어'] },
     { id: 'often', q: '그 사람과는 얼마나 자주 마주쳐요?', k: '보는 횟수', options: ['매일', '가끔', '거의 안 봐'] },
-    { id: 'mid', q: '두 사람 사이에 끼어 있는 다른 사람이 있어요?', k: '사이에 낀 사람', options: ['있어', '없어'] },
+    { id: 'mid', skip: ['new'], q: '두 사람 사이에 끼어 있는 다른 사람이 있어요?', k: '사이에 낀 사람', options: ['있어', '없어'] },
     { id: 'want', skip: ['new'], q: '그 사람과 앞으로 어떻게 지내고 싶어요?', k: '바라는 사이', options: ['다시 가까이', '적당히', '멀어지고 싶어'] },
   ],
   health: [

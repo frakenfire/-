@@ -23,7 +23,7 @@ export const KKACHI_TODAY_G: Record<ConcernKey, TodayAsk[]> = {
       },
     },
     {
-      id: 'g_spend', q: '오늘 데이트하면서 돈 쓸 일이 있어요?', options: ['많이 쓸 거야', '조금만 써', '그런 사람 없어'],
+      id: 'g_spend', skip: ['past'], q: '오늘 데이트하면서 돈 쓸 일이 있어요?', options: ['많이 쓸 거야', '조금만 써', '그런 사람 없어'],
       reply: {
         '많이 쓸 거야': {
           good: '오늘 데이트에 돈을 넉넉히 쓸 생각이라면, 그 사람이 가 보고 싶다고 했던 식당을 미리 예약해 보세요. 기억해 두었다는 마음이 비싼 메뉴보다 더 크게 전해질 거예요.',
@@ -43,7 +43,7 @@ export const KKACHI_TODAY_G: Record<ConcernKey, TodayAsk[]> = {
       },
     },
     {
-      id: 'g_confess', skip: ['alone'], q: '오늘 그 사람에게 마음을 고백할 생각이에요?', options: ['말할 거야', '아직 안 해', '그런 사람 없어'],
+      id: 'g_confess', skip: ['alone', 'past', 'couple'], q: '오늘 그 사람에게 마음을 고백할 생각이에요?', options: ['말할 거야', '아직 안 해', '그런 사람 없어'],
       reply: {
         '말할 거야': {
           good: '오늘 마음을 고백하기로 했다면, 미루지 말고 그 사람과 마주 앉은 자리에서 좋아한다고 직접 말해 보세요. 얼굴을 보고 전한 진심은 메시지보다 또렷하게 남아요.',
@@ -63,7 +63,7 @@ export const KKACHI_TODAY_G: Record<ConcernKey, TodayAsk[]> = {
       },
     },
     {
-      id: 'g_together', skip: ['alone'], q: '오늘은 그 사람과 함께 있고 싶은 마음이 들어요?', options: ['같이 있고 싶어', '혼자 있고 싶어', '그런 사람 없어'],
+      id: 'g_together', skip: ['alone', 'past'], q: '오늘은 그 사람과 함께 있고 싶은 마음이 들어요?', options: ['같이 있고 싶어', '혼자 있고 싶어', '그런 사람 없어'],
       reply: {
         '같이 있고 싶어': {
           good: '오늘 그 사람과 함께 있고 싶다면, 일정이 끝나는 시간을 물어보고 그 근처로 가겠다고 먼저 말해 보세요. 오늘은 그런 적극적인 마음이 반갑게 받아들여질 거예요.',
@@ -83,7 +83,7 @@ export const KKACHI_TODAY_G: Record<ConcernKey, TodayAsk[]> = {
       },
     },
     {
-      id: 'g_goodnews', skip: ['alone'], q: '오늘 그 사람에게 전하고 싶은 좋은 소식이 있어요?', options: ['있어', '없어', '그런 사람 없어'],
+      id: 'g_goodnews', skip: ['alone', 'past'], q: '오늘 그 사람에게 전하고 싶은 좋은 소식이 있어요?', options: ['있어', '없어', '그런 사람 없어'],
       reply: {
         '있어': {
           good: '그 사람에게 전할 좋은 소식이 있다면, 메시지보다 전화로 먼저 알려 보세요. 목소리로 기쁨을 나누고 나면 축하할 저녁 약속도 자연스럽게 잡을 수 있어요.',
@@ -103,7 +103,7 @@ export const KKACHI_TODAY_G: Record<ConcernKey, TodayAsk[]> = {
       },
     },
     {
-      id: 'g_attitude', skip: ['alone'], q: '오늘 그 사람 태도가 평소와 좀 다르게 느껴져요?', options: ['좀 달라', '평소 같아', '그런 사람 없어'],
+      id: 'g_attitude', skip: ['alone', 'past'], q: '오늘 그 사람 태도가 평소와 좀 다르게 느껴져요?', options: ['좀 달라', '평소 같아', '그런 사람 없어'],
       reply: {
         '좀 달라': {
           good: '그 사람 태도가 평소와 다르게 느껴진다면, 혼자 짐작하기보다 요즘 무슨 일이 있는지 직접 물어보세요. 오늘은 솔직하게 물어도 걱정하는 마음으로 전해질 거예요.',

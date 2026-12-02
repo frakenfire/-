@@ -22,14 +22,15 @@ function deviceId(): string {
 }
 
 /** 답과, 까치가 제안하는 다음 질문 두 개 */
-export async function askKkachi(q: string, ctx: string, history: AiTurn[]): Promise<{ a: string; next: string[] } | null> {
+/** mode 'reply': 까치가 물은 것에 버튼으로 답한 걸 받아 이어 말하기(무료 횟수에 안 셈) */
+export async function askKkachi(q: string, ctx: string, history: AiTurn[], mode: 'ask' | 'reply' = 'ask'): Promise<{ a: string; next: string[] } | null> {
   const ctrl = new AbortController();
   const t = setTimeout(() => ctrl.abort(), 15000);
   try {
     const r = await fetch(AI_URL, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ did: deviceId(), q, ctx, history: history.slice(-6) }),
+      body: JSON.stringify({ did: deviceId(), q, ctx, history: history.slice(-6), mode }),
       signal: ctrl.signal,
     });
     if (!r.ok) return null;

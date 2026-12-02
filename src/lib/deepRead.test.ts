@@ -129,7 +129,8 @@ test('지금 왜 이 고민이 커졌나 칸이 다 차 있다', () => {
       const t = computeTiming(INPUT, P, 'female', c.key, at);
       const r = buildDeepRead(P, t, c.key, o.key, '2026-09-17');
       assert.ok(r.now.head.length > 5, `${c.key} 제목 비었음`);
-      assert.ok(r.now.rows.length >= 2, `${c.key} 칸이 ${r.now.rows.length}개뿐`);
+      // 고른 상황과 어긋나는 줄은 뺀다(12-02, situationClash). 쉬는 사람에게 '팀장에게' 가 나가는 것보다 한 칸이 낫다
+      assert.ok(r.now.rows.length >= 1, `${c.key}/${o.key} 칸이 없음`);
       for (const row of r.now.rows) assert.ok(row.v.length > 15, `${c.key} ${row.k} 비었음`);
       // 세 칸이 같은 말을 반복하면 읽을 이유가 없다
       assert.equal(new Set(r.now.rows.map((x) => x.v)).size, r.now.rows.length, `${c.key} 같은 문장 반복`);

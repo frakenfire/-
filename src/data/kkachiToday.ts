@@ -8,7 +8,7 @@ export type TodayAsk = { id: string; skip?: string[]; q: string; options: string
 export const KKACHI_TODAY: Record<ConcernKey, TodayAsk[]> = {
   love: [
     {
-      id: 'see', skip: ['alone'], q: '오늘 그 사람과 만날 일이 있어요?', options: ['만나', '연락만 해', '그런 사람 없어'],
+      id: 'see', skip: ['alone', 'past'], q: '오늘 그 사람과 만날 일이 있어요?', options: ['만나', '연락만 해', '그런 사람 없어'],
       reply: {
         '만나': {
           good: '오늘 그 사람을 만난다면, 얼굴을 보며 나누는 이야기라 마음이 잘 전해질 거예요. 미뤄 둔 다음 약속 날짜를 그 자리에서 같이 정해 보세요.',
@@ -28,7 +28,7 @@ export const KKACHI_TODAY: Record<ConcernKey, TodayAsk[]> = {
       },
     },
     {
-      id: 'outfit', skip: ['alone'], q: '오늘은 옷차림에 신경 써서 나왔어요?', options: ['신경 썼어', '평소대로', '대충 입었어'],
+      id: 'outfit', skip: ['alone', 'past'], q: '오늘은 옷차림에 신경 써서 나왔어요?', options: ['신경 썼어', '평소대로', '대충 입었어'],
       reply: {
         '신경 썼어': {
           good: '옷차림에 신경 쓰고 나왔다면, 오늘은 그만큼 자신 있게 사람을 만나도 괜찮아요. 퇴근길에 바로 들어가기보다 마음 가는 사람과 짧은 약속을 하나 잡아 보세요.',
@@ -48,7 +48,7 @@ export const KKACHI_TODAY: Record<ConcernKey, TodayAsk[]> = {
       },
     },
     {
-      id: 'morning', skip: ['alone'], q: '오늘 아침에 그 사람에게서 연락이 왔어요?', options: ['왔어', '아직', '연락할 사람 없어'],
+      id: 'morning', skip: ['alone', 'past'], q: '오늘 아침에 그 사람에게서 연락이 왔어요?', options: ['왔어', '아직', '연락할 사람 없어'],
       reply: {
         '왔어': {
           good: '아침에 그 사람에게서 연락이 왔다면, 오늘은 짧게 답하고 끝내기보다 저녁에 통화하자고 먼저 말해 보세요.',
@@ -68,7 +68,7 @@ export const KKACHI_TODAY: Record<ConcernKey, TodayAsk[]> = {
       },
     },
     {
-      id: 'thought', skip: ['alone'], q: '오늘따라 그 사람 생각이 자주 나요?', options: ['자주 나', '가끔', '별로'],
+      id: 'thought', skip: ['alone', 'past', 'couple'], q: '오늘따라 그 사람 생각이 자주 나요?', options: ['자주 나', '가끔', '별로'],
       reply: {
         '자주 나': {
           good: '그 사람 생각이 자주 난다면, 혼자 품고 있기보다 생각났다는 말과 함께 먼저 연락해 보세요. 오늘은 그 마음이 부담 없이 전해질 거예요.',
@@ -88,7 +88,7 @@ export const KKACHI_TODAY: Record<ConcernKey, TodayAsk[]> = {
       },
     },
     {
-      id: 'evening', skip: ['alone'], q: '오늘 저녁에는 뭐 할 계획이에요?', options: ['약속 있어', '집에 있어', '아직 몰라'],
+      id: 'evening', skip: ['alone', 'past', 'couple'], q: '오늘 저녁에는 뭐 할 계획이에요?', options: ['약속 있어', '집에 있어', '아직 몰라'],
       reply: {
         '약속 있어': {
           good: '저녁에 약속이 있다면, 그 자리에서 마음 가는 사람에게 다음에 또 보자고 먼저 말해 보세요. 오늘은 그런 말이 자연스럽게 받아들여질 거예요.',
@@ -108,7 +108,7 @@ export const KKACHI_TODAY: Record<ConcernKey, TodayAsk[]> = {
       },
     },
     {
-      id: 'hurt', skip: ['alone'], q: '오늘 그 사람에게 서운했던 일이 있었어요?', options: ['있었어', '없었어', '그런 사람 없어'],
+      id: 'hurt', skip: ['alone', 'past'], q: '오늘 그 사람에게 서운했던 일이 있었어요?', options: ['있었어', '없었어', '그런 사람 없어'],
       reply: {
         '있었어': {
           good: '오늘 그 사람에게 서운한 일이 있었다면, 쌓아 두기보다 오늘 안에 무엇이 서운했는지 차분히 말해 보세요. 오늘은 내 마음이 오해 없이 전해질 거예요.',
@@ -128,7 +128,7 @@ export const KKACHI_TODAY: Record<ConcernKey, TodayAsk[]> = {
       },
     },
     {
-      id: 'sns', skip: ['alone'], q: '오늘 그 사람 SNS를 들여다봤어요?', options: ['봤어', '안 봤어', '그런 사람 없어'],
+      id: 'sns', skip: ['alone', 'past', 'couple'], q: '오늘 그 사람 SNS를 들여다봤어요?', options: ['봤어', '안 봤어', '그런 사람 없어'],
       reply: {
         '봤어': {
           good: '오늘 그 사람 SNS를 봤다면, 보고만 있기보다 게시물에 짧은 댓글이나 메시지를 남겨 보세요. 오늘은 그런 관심이 반갑게 전해질 거예요.',
@@ -148,7 +148,7 @@ export const KKACHI_TODAY: Record<ConcernKey, TodayAsk[]> = {
       },
     },
     {
-      id: 'newface', q: '오늘 새로운 사람을 만날 자리가 있어요?', options: ['있어', '없어'],
+      id: 'newface', skip: ['couple'], q: '오늘 새로운 사람을 만날 자리가 있어요?', options: ['있어', '없어'],
       reply: {
         '있어': {
           good: '오늘 새로운 사람을 만나는 자리가 있다면, 구석에 머물기보다 눈에 들어온 사람에게 먼저 이름을 물어보세요. 오늘은 첫인상이 좋게 남을 거예요.',
@@ -163,7 +163,7 @@ export const KKACHI_TODAY: Record<ConcernKey, TodayAsk[]> = {
       },
     },
     {
-      id: 'mood', skip: ['alone'], q: '오늘 아침 기분은 어땠어요?', options: ['설레', '그냥 그래', '가라앉아'],
+      id: 'mood', skip: ['alone', 'past'], q: '오늘 아침 기분은 어땠어요?', options: ['설레', '그냥 그래', '가라앉아'],
       reply: {
         '설레': {
           good: '아침부터 설렌다면, 그 마음이 식기 전에 마음 가는 사람에게 만나자고 먼저 연락해 보세요.',
@@ -183,7 +183,7 @@ export const KKACHI_TODAY: Record<ConcernKey, TodayAsk[]> = {
       },
     },
     {
-      id: 'gift', skip: ['alone'], q: '오늘 그 사람에게 줄 선물이 있어요?', options: ['있어', '없어', '줄 사람 없어'],
+      id: 'gift', skip: ['alone', 'past'], q: '오늘 그 사람에게 줄 선물이 있어요?', options: ['있어', '없어', '줄 사람 없어'],
       reply: {
         '있어': {
           good: '그 사람에게 줄 선물이 있다면, 미루지 말고 오늘 직접 만나 건네 보세요. 고른 마음이 그대로 전해질 거예요.',
@@ -203,7 +203,7 @@ export const KKACHI_TODAY: Record<ConcernKey, TodayAsk[]> = {
       },
     },
     {
-      id: 'voice', skip: ['alone'], q: '오늘 그 사람 목소리를 들었어요?', options: ['들었어', '못 들었어', '그런 사람 없어'],
+      id: 'voice', skip: ['alone', 'past'], q: '오늘 그 사람 목소리를 들었어요?', options: ['들었어', '못 들었어', '그런 사람 없어'],
       reply: {
         '들었어': {
           good: '오늘 그 사람 목소리를 들었다면, 반가운 마음이 남아 있을 때 다음에 만날 날을 먼저 정해 보세요.',
@@ -223,7 +223,7 @@ export const KKACHI_TODAY: Record<ConcernKey, TodayAsk[]> = {
       },
     },
     {
-      id: 'place', skip: ['alone'], q: '오늘은 어디에서 가장 오래 시간을 보내요?', options: ['회사나 학교', '집', '밖에서 돌아다녀'],
+      id: 'place', skip: ['alone', 'past', 'couple'], q: '오늘은 어디에서 가장 오래 시간을 보내요?', options: ['회사나 학교', '집', '밖에서 돌아다녀'],
       reply: {
         '회사나 학교': {
           good: '오늘 회사나 학교에 오래 머문다면, 마음 가는 사람에게 커피 한잔하자고 먼저 말을 걸어 보세요.',
@@ -243,7 +243,7 @@ export const KKACHI_TODAY: Record<ConcernKey, TodayAsk[]> = {
       },
     },
     {
-      id: 'first', skip: ['alone'], q: '오늘 그 사람에게 먼저 연락할 생각이 있어요?', options: ['할 거야', '안 할래', '그런 사람 없어'],
+      id: 'first', skip: ['alone', 'past'], q: '오늘 그 사람에게 먼저 연락할 생각이 있어요?', options: ['할 거야', '안 할래', '그런 사람 없어'],
       reply: {
         '할 거야': {
           good: '오늘 먼저 연락할 생각이라면, 망설이지 말고 오전 중에 보내 보세요. 오늘은 먼저 건넨 연락이 반갑게 받아들여질 거예요.',
@@ -263,7 +263,7 @@ export const KKACHI_TODAY: Record<ConcernKey, TodayAsk[]> = {
       },
     },
     {
-      id: 'praise', skip: ['alone'], q: '오늘 누군가에게 칭찬을 들었어요?', options: ['들었어', '아직'],
+      id: 'praise', skip: ['alone', 'past', 'couple'], q: '오늘 누군가에게 칭찬을 들었어요?', options: ['들었어', '아직'],
       reply: {
         '들었어': {
           good: '오늘 칭찬을 들었다면, 그 자신감이 남아 있을 때 마음 가는 사람에게 먼저 연락해 보세요.',
@@ -278,7 +278,7 @@ export const KKACHI_TODAY: Record<ConcernKey, TodayAsk[]> = {
       },
     },
     {
-      id: 'next', skip: ['alone'], q: '그 사람과 다음 약속이 잡혀 있어요?', options: ['잡혀 있어', '아직 없어', '그런 사람 없어'],
+      id: 'next', skip: ['alone', 'past'], q: '그 사람과 다음 약속이 잡혀 있어요?', options: ['잡혀 있어', '아직 없어', '그런 사람 없어'],
       reply: {
         '잡혀 있어': {
           good: '그 사람과 다음 약속이 잡혀 있다면, 그날 가고 싶은 곳을 먼저 골라 말해 보세요. 오늘 정해 두면 약속이 더 기다려질 거예요.',

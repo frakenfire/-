@@ -13,7 +13,7 @@ const labels = () => page.locator('.kc-pick').allInnerTexts();
 const log = [];
 
 async function talk(pickLast) {
-  for (let n = 0; n < 20; n++) {
+  for (let n = 0; n < 40; n++) {
     await sleep(1500);
     const l = (await labels()).map((x) => x.trim());
     if (!l.length) { if (await page.locator('.kk-more').count()) break; continue; }
@@ -34,8 +34,11 @@ async function open(ci, oi) {
   return on;
 }
 
-for (const pickLast of [true, false]) {
+// PAIRS="2:2,2:3" 처럼 주면 그 고민:상황만 걷는다(상황 순번은 0부터). 없으면 고민마다 첫·마지막 상황
+const PAIRS = process.env.PAIRS ? process.env.PAIRS.split(',').map((x) => x.split(':').map(Number)) : null;
+for (const pickLast of PAIRS ? [true] : [true, false]) {
   for (let ci = 0; ci < 6; ci++) {
+   for (const forced of PAIRS ? PAIRS.filter(([c]) => c === ci).map(([, o]) => o) : [null]) {
     await page.goto('http://localhost:5173/');
     await page.evaluate(() => localStorage.clear()); await page.reload(); await sleep(1000);
     await page.getByRole('button', { name: /쪽지 열기/ }).first().click(); await sleep(500);
@@ -45,7 +48,7 @@ for (const pickLast of [true, false]) {
     await page.getByRole('button', { name: '여자' }).first().click();
     await page.locator('button.btn--primary').click(); await sleep(700);
     const cn = (await page.locator('.concern-row').nth(ci).innerText()).split('\n')[0];
-    const oi = pickLast ? -1 : 0;
+    const oi = forced ?? (pickLast ? -1 : 0);
     const on = await open(ci, oi);
     const d1 = await talk(pickLast);
     // 하루 당기기
@@ -63,6 +66,7 @@ for (const pickLast of [true, false]) {
     const d2 = await talk(pickLast);
     log.push(`\n===== ${cn} / ${on} / ${pickLast ? '마지막 버튼' : '첫 버튼'}\n--- 첫날\n${d1}\n--- 다음 날\n${d2}`);
     console.log('끝', cn, on, pickLast ? 'last' : 'first');
+   }
   }
 }
 writeFileSync(out, log.join('\n'));

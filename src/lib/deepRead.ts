@@ -30,6 +30,7 @@ import {
 import { readNameSound, FLOW_KO } from './nameSound.ts';
 import { computeFourPillars, type FourPillars } from './fourPillars.ts';
 import { findZodiac } from '../data/zodiac.ts';
+import { clashes } from '../data/situationClash.ts';
 
 
 // 고민 하나에 대한 심층 답 — 결론, 시기, 근거, 할 일.
@@ -441,7 +442,9 @@ export function buildDeepRead(
       label: timing.thisMonth.label,
       v: CONCERN_NOW[concernKey][timing.thisMonth.tenGod].month,
     },
-  ].filter((r): r is { k: string; label: string; v: string } => r !== null);
+  ].filter((r): r is { k: string; label: string; v: string } => r !== null)
+    // 고른 상황에 없는 자리를 말하는 줄은 뺀다(쉬는 사람에게 '팀장에게', 혼자인 사람에게 '데이트 약속', 12-02)
+    .filter((r) => !clashes(concernKey, optionKey, r.v));
 
   const now = {
     head: NOW_HEAD[concernKey],

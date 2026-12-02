@@ -5,8 +5,9 @@ import type { TodayAnswer } from '../data/todayAnswer.ts';
 import { dayLabel } from '../lib/kkachiTalk.ts';
 import { loadTalk, saveTalk } from '../lib/storage.ts';
 import { withJosa } from '../lib/josa.ts';
-import type { ConcernKey } from '../data/concerns.ts';
+import { findConcern, type ConcernKey } from '../data/concerns.ts';
 import { BIG_MOVE, QUIET_DO } from '../lib/todayDecision.ts';
+import { clashes, fitOptions } from '../data/situationClash.ts';
 import { KKACHI_ASK } from '../data/kkachiAsk.ts';
 import { FACT_LINE } from '../data/kkachiFacts.ts';
 import { ANSWER_ALT } from '../data/todayAnswerAlt.ts';
@@ -209,11 +210,19 @@ export function KkachiChat(p: Props) {
   const [adFail, setAdFail] = useState(false);
   const [nexts, setNexts] = useState<string[]>(() => readJson(`ainext:${p.dateKey}:${ck}`, []));
   const fresh = useRef(new Set<string>());
+  // 버튼을 누르면 AI 가 그 답을 받아 이어 말한다(12-02 사장님: AI가 다 개입하게, 똑같은 얘기만 하지 않게).
+  // 미리 써 둔 말은 AI 가 못 줄 때만 쓴다. 이 답은 무료 질문 횟수에 안 센다
+  const [reacts, setReacts] = useState<Record<string, string>>(() => readJson(`react:${p.dateKey}:${ck}`, {}));
+  const [reacting, setReacting] = useState<string | null>(null);
+  const freshReact = useRef(new Set<string>());
   const [yHow, setYHow] = useState(() => loadTalk(`how:${lastKey}:${lastCk}`));
   // 내 이야기: '답|날짜' 로 둔다. 오늘 전에 답한 것만 기억 목록에 꺼낸다
   // 고른 상황과 겹치거나 맞지 않는 질문은 뺀다(사장님 11-24: 선택해 놓고 또 묻지 말 것)
   const opt = p.read.optionKey ?? '';
-  const asks = KKACHI_ASK[p.concernKey].filter((a) => !a.skip?.includes(opt));
+  // 고른 상황과 어긋나는 답 버튼은 빼고, 남는 버튼이 둘보다 적으면 질문째 뺀다(12-02, situationClash.ts)
+  const asks = KKACHI_ASK[p.concernKey].filter((a) => !a.skip?.includes(opt))
+    .map((a) => ({ ...a, options: fitOptions(p.concernKey, opt, a.q, a.options, (o) => Object.values(FACT_LINE[p.concernKey]?.[a.id]?.[o] ?? {})) }))
+    .filter((a): a is typeof a & { options: string[] } => a.options !== null);
   const [todayQ, setTodayQ] = useState(() => loadTalk(`todayQ:${p.dateKey}:${ck}`));
   const [answers, setAnswers] = useState(() => Object.fromEntries(asks.map((a) => [a.id, loadTalk(`ask:${p.concernKey}:${a.id}`)])));
   const known = asks.filter((a) => answers[a.id] && answers[a.id]!.split('|')[1] < p.dateKey);
@@ -226,7 +235,8 @@ export function KkachiChat(p: Props) {
   const pastAskedToday = loadTalk('pastHitDate') === p.dateKey && (loadTalk('pastHitCk') ?? ck) === ck;
   // 과거 맞히기와 일주 이름표는 처음 만난 날만 길게 한다. 다음 날부터는 '기억하고 있어요' 한 줄
   const firstDay = !log.length && (!past || pastAskedToday);
-  const month = p.read.now.rows.find((r) => r.k === '이번 달' || r.k === '이번 달 운세');
+  const month0 = p.read.now.rows.find((r) => r.k === '이번 달' || r.k === '이번 달 운세');
+  const month = month0 && !clashes(p.concernKey, opt, month0.v) ? month0 : undefined;
   const [thisYear, nextYear] = p.read.years;
   const pillar = p.read.chart.dayPillar;
   // 오늘의 답은 같은 구간이어도 날마다 다른 벌(원래 1벌 + 4벌). 같은 날엔 같은 답
@@ -379,14 +389,32 @@ export function KkachiChat(p: Props) {
   // 뽑은 쪽지를 까치가 받아 준다. 다시 뽑아도 어떤 쪽지가 왔는지 대화가 먼저 짚는다(11-30)
   bot(`까치가 ${p.note.name} 쪽지를 물어 왔어요.`, KKACHI.happy);
 
+  // AI 가 이어 말한 답(없으면 미리 써 둔 말). 받는 중이면 '쓰는 중' 에서 멈춘다
+  const said = (key: string, fallback: string, face?: string) => {
+    if (reacting === key) { if (!stopped) { items.push(<Typing />); stopped = true; } return; }
+    bot(<Lines text={reacts[key] ?? fallback} stagger={freshReact.current.has(key)} />, face);
+  };
+  const startReact = (key: string, q: string, a: string) => {
+    setReacting(key);
+    void (async () => {
+      const [r] = await Promise.all([askKkachi(`까치가 물은 것: ${q}
+내가 누른 답: ${a}`, ctx, history(), 'reply'), new Promise((res) => window.setTimeout(res, 1200))]);
+      if (r) {
+        freshReact.current.add(key);
+        setReacts((m) => { const nx = { ...m, [key]: r.a }; saveTalk(`react:${p.dateKey}:${ck}`, JSON.stringify(nx)); return nx; });
+      }
+      setReacting(null);
+    })();
+  };
+
   if (yPlan) {
     bot(<>{lastWhen} {didOf(yPlan)} 했죠. 해 보니 어땠어요?</>, KKACHI.base);
     if (yHow) {
       me(yHow);
-      bot(yHow === '잘 됐어'
+      said('how', yHow === '잘 됐어'
         ? (p.band === 'hard' ? `잘하셨어요. 다만 오늘은 ${luckName}이 ${p.score}점으로 조금 약한 날이라, 어제보다 조금 가볍게 이어 가 보세요.` : (p.band === 'good' ? `잘하셨어요. 오늘은 ${luckName}이 ${p.score}점으로 좋은 날이라 어제 하던 걸 그대로 이어 가 보세요.` : `잘하셨어요. 오늘은 ${luckName}이 ${p.score}점으로 무난한 날이라 어제 하던 걸 차분히 이어 가 보세요.`))
         : (p.band === 'good' ? `그랬군요. 그래도 오늘은 ${luckName}이 ${p.score}점으로 ${(p.delta ?? 0) > 0 ? '어제보다 나은' : '좋은'} 날이라 다시 해 보기 좋아요.` : `그랬군요. 그런 날도 있어요. 오늘은 쪽지에 적은 하지 말아야 할 일부터 피해 가 보세요.`));
-    } else ask(['잘 됐어', '별로였어'], (v) => { saveTalk(`how:${lastKey}:${lastCk}`, v); writeLog(readLog().map((r) => (r.d === lastKey && (r.c ?? ck) === lastCk ? { ...r, how: v } : r))); setYHow(v); });
+    } else ask(['잘 됐어', '별로였어'], (v) => { startReact('how', `${lastWhen} ${didOf(yPlan)} 했죠. 해 보니 어땠어요?`, v); saveTalk(`how:${lastKey}:${lastCk}`, v); writeLog(readLog().map((r) => (r.d === lastKey && (r.c ?? ck) === lastCk ? { ...r, how: v } : r))); setYHow(v); });
   }
 
   const yearTalk = thisYear && nextYear
@@ -403,7 +431,7 @@ export function KkachiChat(p: Props) {
   if (known.length) {
     const f = known[Number(p.dateKey.slice(8)) % known.length];
     const line = FACT_LINE[p.concernKey]?.[f.id]?.[answers[f.id]!.split('|')[0]]?.[p.band];
-    if (line) bot(<Lines text={line} />, KKACHI.base);
+    if (line && !clashes(p.concernKey, opt, line)) bot(<Lines text={line} />, KKACHI.base);
   }
 
   // 7일 출석 선물
@@ -441,11 +469,12 @@ export function KkachiChat(p: Props) {
     if (answers[today.id]) {
       me(answers[today.id]!.split('|')[0]);
       // 다음 날 '~라고 하셨죠' 로 쓰는 한마디에서 앞 문장만 빼면 오늘 바로 해 줄 조언이 된다
-      const said = answers[today.id]!.split('|')[0];
-      const tip = FACT_LINE[p.concernKey]?.[today.id]?.[said]?.[p.band];
-      bot(<Lines text={tip ? `그렇군요. ${tip.replace(/^[^.]*하셨죠\.\s*/, '')}` : '그렇군요. 기억해 둘게요.'} />);
+      const picked = answers[today.id]!.split('|')[0];
+      const tip = FACT_LINE[p.concernKey]?.[today.id]?.[picked]?.[p.band];
+      said(`ask:${today.id}`, tip && !clashes(p.concernKey, opt, tip) ? `그렇군요. ${tip.replace(/^[^.]*하셨죠\.\s*/, '')}` : '그렇군요. 기억해 둘게요.');
     } else {
       ask(today.options, (v) => {
+        startReact(`ask:${today.id}`, today.q, v);
         const val = `${v}|${p.dateKey}`;
         saveTalk(`ask:${p.concernKey}:${today.id}`, val);
         saveTalk(`askedIn:${p.dateKey}:${ck}`, today.id);
@@ -457,7 +486,10 @@ export function KkachiChat(p: Props) {
   // 나에 대해 물을 게 다 떨어지면 오늘 질문
   if (!today && pastDone) {
     // 사람이 쓴 질문과 제미나이 초안을 다듬은 질문을 섞는다. 날짜로 돌려서 한 달 가까이 겹치지 않는다
-    const pool = [...(KKACHI_TODAY[p.concernKey] ?? []), ...(KKACHI_TODAY_G[p.concernKey] ?? [])].filter((q) => !q.skip?.includes(opt));
+    const pool = [...(KKACHI_TODAY[p.concernKey] ?? []), ...(KKACHI_TODAY_G[p.concernKey] ?? [])].filter((q) => !q.skip?.includes(opt))
+      // 답은 AI 가 상황을 알고 쓰니 질문과 버튼 글만 상황에 맞으면 된다(못 받으면 위에서 어긋나는 미리 쓴 답은 안 쓴다)
+      .map((q) => ({ ...q, options: fitOptions(p.concernKey, opt, q.q, q.options, () => []) }))
+      .filter((q): q is typeof q & { options: string[] } => q.options !== null);
     const dayNo = Math.floor(Date.parse(`${p.dateKey}T12:00:00Z`) / 86400000);
     const tq = pool.length ? pool[dayNo % pool.length] : null;
     if (tq) {
@@ -465,9 +497,9 @@ export function KkachiChat(p: Props) {
       if (todayQ) {
         me(todayQ);
         const reply = tq.reply[todayQ]?.[p.band];
-        if (reply) bot(reply);
+        said(`tq:${tq.id}`, reply && !clashes(p.concernKey, opt, reply) ? reply : '그렇군요. 기억해 둘게요.');
       } else {
-        ask(tq.options, (v) => { saveTalk(`todayQ:${p.dateKey}:${ck}`, v); setTodayQ(v); });
+        ask(tq.options, (v) => { startReact(`tq:${tq.id}`, tq.q, v); saveTalk(`todayQ:${p.dateKey}:${ck}`, v); setTodayQ(v); });
       }
     }
   }
@@ -495,12 +527,13 @@ export function KkachiChat(p: Props) {
     const fit = k === 0
       ? (holdBack ? `쪽지에서는 ${noteSaid} 그래도 하기로 했다면 이렇게 해 보세요.` : p.band === 'hard' ? `좋아요. 오늘은 가볍게 해 보는 정도가 좋아요.` : p.band === 'good' ? `좋아요. 오늘은 ${luckName}이 ${p.score}점이라 해 볼 만한 날이에요.` : `좋아요. 쪽지에서는 ${noteSaid} 그 선을 지키면서 해 보세요.`)
       : (p.band === 'good' ? `좋아요. 오늘 ${luckName}이 ${p.score}점으로 좋긴 하지만, 서두르지 않는 것도 괜찮은 선택이에요.` : p.band === 'ok' ? '좋아요. 오늘은 그렇게 해도 괜찮아요.' : `좋아요. 쪽지에서 말한 대로 오늘은 그게 맞아요.`);
-    if (then) bot(<Lines text={`${fit} ${then}`} />, KKACHI.happy);
+    said('plan', then ? `${fit} ${then}` : fit, KKACHI.happy);
     // 내년 이야기는 아직 안 한 날만 내일로 미룬다(오늘 이미 했으면 또 미루지 않는다)
     const yearDone = !!yPlan; // 어제 기록이 없는 날(처음이거나 쉬었다 온 날)만 내년 이야기를 내일로 미룬다
     closing = `오늘은 여기까지 할게요. ${luckyBye} 해 보고 어땠는지${nextYear && !yearDone ? `, 그리고 ${nextYear.label} ${luckName} 이야기는` : '는'} 내일 쪽지에서 이어서 해요.`;
   } else ask(closeOpts.map((o) => o.btn), (v) => {
     const o = closeOpts.find((x) => x.btn === v)!;
+    startReact('plan', closeQ, v);
     const val = `${o.btn}|${o.did}`;
     saveTalk(`plan:${p.dateKey}:${ck}`, val);
     writeLog([...readLog().filter((r) => !(r.d === p.dateKey && r.c === ck)), { d: p.dateKey, c: ck, plan: val }]);
@@ -518,6 +551,8 @@ export function KkachiChat(p: Props) {
   const ctx = [
     `오늘 날짜: ${dayLabel(p.dateKey)} (내일은 ${dayLabel(shiftDay(p.dateKey, 1))}, 모레는 ${dayLabel(shiftDay(p.dateKey, 2))}). 자료의 날짜는 모두 오늘 이후다`,
     `고민: ${p.concernLabel}`,
+    // 고른 상황을 꼭 넘긴다. 없으면 사귀는 사람에게 썸처럼, 헤어진 사람에게 연애 중처럼 답했다(12-02)
+    `고른 상황: ${findConcern(p.concernKey).options.find((o) => o.key === p.read.optionKey)?.label ?? '안 고름'} (이 상황에 맞는 말만 한다. 다른 관계를 지어내지 않는다)`,
     `뽑은 쪽지: ${p.note.name}(${p.note.kind})${p.note.msg ? `, 쪽지 한마디: ${p.note.msg}` : ''}`,
     `오늘 쪽지 질문: ${p.answer.q}`,
     `쪽지 결론과 풀이: ${pick.line}`,
@@ -539,7 +574,8 @@ export function KkachiChat(p: Props) {
   ].filter(Boolean).join('\n');
   const MORE = `${AD_MARK}${AI_PER_AD}번 더 물어보기`;
   const qOf = (k: string) => (k.startsWith('f') ? frees[Number(k.slice(1))] ?? '' : turns.find((x) => x.k === k)?.btn ?? '');
-  const history = (): AiTurn[] => steps.filter((k) => ai[k]).map((k) => ({ q: qOf(k), a: ai[k] }));
+  // 버튼 답(reacts)도 넘겨야 같은 말(일주 소개 같은)을 되풀이하지 않는다(12-02)
+  const history = (): AiTurn[] => [...Object.values(reacts).map((a) => ({ q: '(까치가 물은 것에 버튼으로 답함)', a })), ...steps.filter((k) => ai[k]).map((k) => ({ q: qOf(k), a: ai[k] }))];
   const askAI = async (k: string, q: string) => {
     setPending(k);
     // 답이 빨리 와도 '쓰는 중' 을 잠깐은 보여 준다(11-30: 고민도 없이 바로 뜬다)
