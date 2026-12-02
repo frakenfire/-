@@ -2,6 +2,7 @@
 // 고민마다 여덟 개(11-24 사장님: 금방 바닥나면 안 된다, 매일 새로워야 한다). 한 번 답한 건 다시 묻지 않고,
 // 다음 날부터 '기억하고 있어요' 에 꺼낸다. 실명, 회사명, 금액, 병명은 묻지 않는다.
 // k 는 기억 목록에 붙는 짧은 이름표다.
+import { sitPacks } from './kkachiSituation.ts';
 import type { ConcernKey } from './concerns.ts';
 
 // skip: 이 질문이 안 맞는 상황 키. 고른 상황과 겹치거나 말이 안 되는 질문을 거른다
@@ -64,3 +65,8 @@ export const KKACHI_ASK: Record<ConcernKey, KkachiAsk[]> = {
     { id: 'hobby', q: '요즘 즐겨 하는 취미가 있어요?', k: '취미', options: ['있어', '예전엔 있었어', '없어'] },
   ],
 };
+
+// 상황 하나에만 쓰는 질문을 붙인다(12-02, kkachiSituation.ts)
+for (const c of Object.keys(KKACHI_ASK) as ConcernKey[]) {
+  for (const { skip, pack } of sitPacks(c)) KKACHI_ASK[c].push(...pack.asks.map(({ id, q, k, options }) => ({ id, skip, q, k, options })));
+}

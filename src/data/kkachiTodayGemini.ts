@@ -3,6 +3,7 @@
 // 사람이 쓴 kkachiToday.ts 와 섞어 쓴다. 스크립트를 다시 돌리면 다듬은 내용이 사라지니 이 파일을 직접 고친다.
 // 빈칸과 겹치는 문장, 금지어는 kkachiTodayGemini.test.ts 가 막는다.
 import type { TodayAsk } from './kkachiToday.ts';
+import { sitPacks } from './kkachiSituation.ts';
 import type { ConcernKey } from './concerns.ts';
 
 export const KKACHI_TODAY_G: Record<ConcernKey, TodayAsk[]> = {
@@ -699,3 +700,8 @@ export const KKACHI_TODAY_G: Record<ConcernKey, TodayAsk[]> = {
     },
   ],
 };
+
+// 상황 하나에만 쓰는 오늘 질문(12-02, kkachiSituation.ts)
+for (const c of Object.keys(KKACHI_TODAY_G) as ConcernKey[]) {
+  for (const { skip, pack } of sitPacks(c)) KKACHI_TODAY_G[c].push(...pack.today.map((t) => ({ ...t, skip })));
+}

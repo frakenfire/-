@@ -1,3 +1,4 @@
+import { sitPacks } from './kkachiSituation.ts';
 import type { ConcernKey } from './concerns.ts';
 import type { Band } from '../lib/timing.ts';
 // 까치가 물어서 받아 둔 내 이야기를 오늘 구간과 엮어 하는 한마디(11-24 사장님: 나의 정보가 쌓여야 한다).
@@ -730,3 +731,8 @@ export const FACT_LINE: Record<ConcernKey, Record<string, Record<string, Record<
     },
   },
 };
+
+// 상황 하나에만 쓰는 질문의 한마디(12-02, kkachiSituation.ts)
+for (const c of Object.keys(FACT_LINE) as ConcernKey[]) {
+  for (const { pack } of sitPacks(c)) for (const a of pack.asks) FACT_LINE[c][a.id] = a.lines;
+}

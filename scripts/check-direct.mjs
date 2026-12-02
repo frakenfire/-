@@ -23,6 +23,8 @@ const files = [
   '../lib/dayVibe.ts', '../lib/saju.ts', '../lib/compat.ts', 'copy.ts', 'concerns.ts', 'kkachiFacts.ts',
   'kkachiToday.ts',
   'kkachiTodayGemini.ts',
+  // 상황 하나에만 쓰는 질문(12-02)
+  'situation/work.ts', 'situation/ownNew.ts', 'situation/love.ts',
 ].filter((f) => f.endsWith('.ts') && !f.endsWith('.test.ts'));
 
 const HEDGE = /수 있어요|기 쉬워요|기 쉬운|편이에요|편이 나아요|기미가|것 같아요|지도 몰라요|ㄹ지도|싶어지기/g;
