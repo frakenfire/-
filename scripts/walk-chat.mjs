@@ -36,7 +36,7 @@ async function open(ci, oi) {
 
 // PAIRS="2:2,2:3" 처럼 주면 그 고민:상황만 걷는다(상황 순번은 0부터). 없으면 고민마다 첫·마지막 상황
 const PAIRS = process.env.PAIRS ? process.env.PAIRS.split(',').map((x) => x.split(':').map(Number)) : null;
-for (const pickLast of PAIRS ? [true] : [true, false]) {
+for (const pickLast of PAIRS ? [!process.env.FIRST] : [true, false]) {
   for (let ci = 0; ci < 6; ci++) {
    for (const forced of PAIRS ? PAIRS.filter(([c]) => c === ci).map(([, o]) => o) : [null]) {
     await page.goto('http://localhost:5173/');

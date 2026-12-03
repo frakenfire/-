@@ -42,7 +42,7 @@ type Props = {
   streak: number;
   zodiac: Zodiac | null;
   /** 쪽지 뽑기 시작 — 주제 고르기(1단계)로 간다 */
-  onStart: (concern?: ConcernKey) => void;
+  onStart: (concern?: ConcernKey | 'none') => void;
   /** 저장된 이름·생년월일·성별 한 줄. 없으면 아직 안 넣은 것 */
   savedBirth?: string | null;
   /** 넣어 둔 이름. 있으면 맨 위 인사에 부른다(사주핑처럼 '○○님, 반가워요') */
@@ -192,6 +192,11 @@ export function HomeScreen({
               <li><b>2</b>고민 고르기</li>
               <li><b>3</b>까치랑 이야기</li>
             </ol>
+          ) : null}
+          {!todayNoteName ? (
+            <button type="button" className="btn btn--weak hx__cta hx__cta--sub" onClick={() => onStart('none')}>
+              고민 없이 오늘 운세만 보기
+            </button>
           ) : null}
           {todayNoteName && onReopen ? (
             <button type="button" className="btn btn--weak hx__cta hx__cta--sub" onClick={onReopen}>

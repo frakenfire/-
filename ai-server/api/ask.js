@@ -51,7 +51,7 @@ const PLAIN = [
   [/([가-힣])으셨/g, (_, c) => c + ([0, 8].includes(Math.floor((c.charCodeAt(0) - 0xac00) / 28) % 21) ? '았' : '었')],
   [/하시면/g, '하면'], [/보시면/g, '보면'], [/주시면/g, '주면'], [/가시면/g, '가면'],
   [/하셔도/g, '해도'], [/보셔도/g, '봐도'], [/가셔도/g, '가도'],
-  [/주신/g, '준'], [/하신/g, '한'],
+  [/주신/g, '준'], [/하신/g, '한'], [/으시는/g, '는'],
 ];
 const plain = (t) => t.split('"').map((seg, i) => (i % 2 ? seg : PLAIN.reduce((s, [re, to]) => s.replace(re, to), seg))).join('"');
 function clean(t) {

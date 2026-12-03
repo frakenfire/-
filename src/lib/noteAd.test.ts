@@ -5,10 +5,10 @@ import { shouldShowNoteAd } from './adPolicy.ts';
 
 // 첫 장부터 광고를 붙인다. 하루 한 장 뽑고 나가는 사람이 대부분이라
 // 첫 장을 빼면 광고가 거의 안 뜬다.
-test('오늘 첫 장부터 광고 자리다', () => {
+test('전면 광고는 하루 첫 장에만 붙는다', () => {
   assert.equal(shouldShowNoteAd(1), true);
-  assert.equal(shouldShowNoteAd(2), true);
-  assert.equal(shouldShowNoteAd(9), true);
+  assert.equal(shouldShowNoteAd(2), false);
+  assert.equal(shouldShowNoteAd(9), false);
 });
 
 // 세지도 않고 부르면 규칙이 도는지 알 수 없다.
@@ -93,7 +93,7 @@ test('한 흐름에 광고를 두 번 붙이지 않는다', () => {
   // 입구에서 광고를 보고 들어온 길이면 쪽지 광고는 안 붙인다
   assert.equal(shouldShowNoteAd(2, true), false);
   assert.equal(shouldShowNoteAd(9, true), false);
-  assert.equal(shouldShowNoteAd(2, false), true);
+  assert.equal(shouldShowNoteAd(1, false), true);
   // 7일 도장 보상(bonus)도 광고를 건너뛰는 같은 자리로 들어간다
   assert.ok(/shouldShowNoteAd\(drawsToday, paidAtEntry\.current( \|\| bonus)?\)/.test(APP),
     'App 이 입구에서 낸 값을 안 보고 있어요');

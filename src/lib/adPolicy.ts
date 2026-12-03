@@ -22,5 +22,7 @@ export function shouldShowNoteAd(drawsToday: number, paidAtEntry = false): boole
   if (paidAtEntry) return false;
   // 뽑은 횟수가 안 세진 자리(0)에서 부르면 규칙이 도는지 알 수 없다.
   // 호출부가 반드시 먼저 세도록 못 박는다 - noteAd.test 가 순서를 본다.
-  return drawsToday >= 1;
+  // 전면 광고는 하루 첫 장에만 붙인다(12-03). 쪽지마다 붙였더니 두 번째 고민을 보는 사람이
+  // 한 흐름에 광고를 두 번 봤다(지인 피드백). 같은 사람 과다 노출은 광고 품질 기준에도 걸린다.
+  return drawsToday === 1;
 }

@@ -198,13 +198,19 @@ export function KkachiChat(p: Props) {
   const [plan, setPlan] = useState(() => loadTalk(`plan:${p.dateKey}:${ck}`));
   const [steps, setSteps] = useState<string[]>(() => { try { return JSON.parse(loadTalk(`steps:${p.dateKey}:${ck}`) ?? '[]') as string[]; } catch { return []; } });
   // 어제만이 아니라 7일 안에 이 고민으로 정한 일 가운데 가장 최근 것을 묻는다(하루 건너뛰고 와도 이어지게, 11-25)
-  //   같은 고민이면 상황을 바꿔 골라도 잇는다(같은 상황이 있으면 그걸 먼저, 11-30)
-  const sameConcern = (c?: string) => c === ck || (c ?? '').split('/')[0] === p.concernKey;
+  //   같은 고민, 같은 상황일 때만 잇는다(12-03 지인 피드백: 어제 '끝난 사이' 이야기가 오늘 '만나는 사람 있어요' 에 따라와
+  //   전 연인 설정이 굳었다). 쪽지는 달라도 된다
+  const sameConcern = (c?: string) => (c ?? '').startsWith(`${p.concernKey}/${p.read.optionKey ?? ''}/`);
   const lastRow = readLog().filter((r) => sameConcern(r.c) && r.plan && r.d < p.dateKey && r.d >= weekAgo(p.dateKey)).sort((a, b) => (a.d !== b.d ? (a.d < b.d ? 1 : -1) : a.c === ck ? -1 : b.c === ck ? 1 : 0))[0];
   const lastKey = lastRow?.d ?? p.yesterdayKey;
   const lastCk = lastRow?.c ?? ck;
   const lastWhen = lastKey === p.yesterdayKey ? '어제' : `${dayLabel(lastKey)}에`;
-  const yPlan = loadTalk(`plan:${lastKey}:${lastCk}`);
+  const yPlanSaved = loadTalk(`plan:${lastKey}:${lastCk}`);
+  // 지난 이야기를 이어 볼지 새로 볼지 사용자가 고른다(12-03 지인 피드백: 들어가면 어제 이야기가 강제로 이어졌다).
+  // 새로 보기를 고르면 오늘은 지난 할 일과 기억한 내 이야기를 꺼내지 않고 AI 에도 넘기지 않는다
+  const [startPick, setStartPick] = useState(() => loadTalk(`start:${p.dateKey}:${ck}`));
+  const startNew = startPick === 'new';
+  const yPlan = startNew ? null : yPlanSaved;
   const [ended, setEnded] = useState(() => loadTalk(`end:${p.dateKey}:${ck}`) === '1');
   // 오늘 까치가 알림을 물었을 때 고른 답. 고민마다가 아니라 하루에 한 번 묻는다
   const [notiPick, setNotiPick] = useState(() => loadTalk(`noti:${p.dateKey}`));
@@ -233,7 +239,7 @@ export function KkachiChat(p: Props) {
     .filter((a): a is typeof a & { options: string[] } => a.options !== null);
   const [todayQ, setTodayQ] = useState(() => loadTalk(`todayQ:${p.dateKey}:${ck}`));
   const [answers, setAnswers] = useState(() => Object.fromEntries(asks.map((a) => [a.id, loadTalk(`ask:${p.concernKey}:${a.id}`)])));
-  const known = asks.filter((a) => answers[a.id] && answers[a.id]!.split('|')[1] < p.dateKey);
+  const known = startNew ? [] : asks.filter((a) => answers[a.id] && answers[a.id]!.split('|')[1] < p.dateKey);
   // 답한 내용은 고민 전체에서 기억하지만, '이미 답한 질문' 으로 다시 보여 주는 건 그 질문을 받은 대화에서만 한다.
   // 다른 상황이나 고민을 열었는데 앞에서 한 답이 미리 눌린 채로 나오던 문제(11-25 사장님: 저절로 친구가 눌러지냐)
   const askedHere = loadTalk(`askedIn:${p.dateKey}:${ck}`);
@@ -415,6 +421,17 @@ export function KkachiChat(p: Props) {
     })();
   };
 
+  const CONT = '이어서 할래';
+  const NEW = '새로 볼래';
+  // 이어서 보기를 고르고 답까지 한 날도 고른 기록이 남아야 한다(답하고 나면 질문이 사라졌다)
+  if (yPlanSaved && (!yHow || startPick)) {
+    // 고르기 전에는 지난 이야기를 꺼내지 않는다
+    bot(<><span className="kc-s">{lastWhen === '어제' ? '어제' : '지난번'} {luckName} 이야기가 남아 있어요.</span><span className="kc-s">이어서 볼까요, 오늘은 새로 볼까요?</span></>, KKACHI.base);
+    if (startPick) {
+      me(startNew ? NEW : CONT);
+      if (startNew) bot('좋아요. 지난 이야기는 접어 두고 오늘 쪽지를 새로 펼쳐 볼게요.', KKACHI.happy);
+    } else ask([CONT, NEW], (v) => { const k = v === NEW ? 'new' : 'cont'; saveTalk(`start:${p.dateKey}:${ck}`, k); setStartPick(k); });
+  }
   if (yPlan) {
     bot(<>{lastWhen} {didOf(yPlan)} 했죠. 해 보니 어땠어요?</>, KKACHI.base);
     if (yHow) {
@@ -578,7 +595,7 @@ export function KkachiChat(p: Props) {
     known.length ? `사용자가 전에 알려 준 것: ${known.map((a) => `${a.k} ${answers[a.id]!.split('|')[0]}`).join(', ')}` : '',
     plan ? `오늘 사용자가 까치와 정한 일: ${didOf(plan)}(이 선택을 존중하고 반대로 권하지 않는다)` : '',
     yPlan ? `지난번 까치와 정한 일: ${didOf(yPlan)}${yHow ? `(결과: ${yHow})` : ''}` : '',
-    yAsked.length ? `어제 사용자가 까치에게 물었던 것: ${yAsked.join(' / ')}` : '',
+    yAsked.length && !startNew ? `어제 사용자가 까치에게 물었던 것: ${yAsked.join(' / ')}` : '',
   ].filter(Boolean).join('\n');
   const MORE = `${AD_MARK}${AI_PER_AD}번 더 물어보기`;
   const qOf = (k: string) => (k.startsWith('f') ? frees[Number(k.slice(1))] ?? '' : turns.find((x) => x.k === k)?.btn ?? '');
@@ -700,7 +717,7 @@ export function KkachiChat(p: Props) {
   // 이미 다 답한 날 다시 열면 한 번에 보여 준다. 처음이면 0.7초마다 한 칸씩.
   const doneAtMount = useRef(!stopped || cut);
   // 오늘 이미 한 번이라도 답한 대화를 '다시 보기' 로 열면, 본 데까지는 바로 펼치고 멈춘 질문부터 잇는다(11-25)
-  const resumed = useRef(steps.length > 0 || !!plan || !!todayQ || !!askedToday || pastAskedToday || (!!yPlan && !!yHow));
+  const resumed = useRef(steps.length > 0 || !!plan || !!todayQ || !!askedToday || pastAskedToday || (!!yPlan && !!yHow) || !!startPick);
   const [shown, setShown] = useState(() => (doneAtMount.current || resumed.current ? items.length : 1));
   const total = items.length;
   // 다음 말풍선은 앞 말풍선 길이만큼 기다렸다가 올린다(읽을 틈 없이 '막 나온다' 는 지적, 11-25). 쪽지 다음은 가장 오래 기다린다

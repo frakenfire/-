@@ -1,0 +1,21 @@
+// 고민 없이 오늘 운세만 보는 길을 끝까지 걸어 화면을 찍는다(12-03). node scripts/shot-daily.mjs <폴더>
+import { chromium } from 'playwright-core';
+const dir = process.argv[2] || '.';
+const b = await chromium.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe' });
+const page = await b.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 1 });
+await page.route(/script\.google\.com/, (r) => r.abort());
+const sleep = (ms) => page.waitForTimeout(ms);
+await page.goto('http://localhost:5173/');
+await page.evaluate(() => localStorage.clear()); await page.reload(); await sleep(1500);
+await page.screenshot({ path: `${dir}/daily-home.png`, fullPage: true });
+await page.getByRole('button', { name: /고민 없이 오늘 운세만 보기/ }).click(); await sleep(500);
+await page.getByPlaceholder('한글 이름').fill('김토스');
+await page.locator('[role=listbox][aria-label="태어난 해"] [role=option][aria-selected=true]').click();
+await page.getByRole('button', { name: /태어난 시각을 몰라요/ }).click();
+await page.getByRole('button', { name: '여자' }).first().click();
+await page.locator('button.btn--primary').click(); await sleep(1000);
+await page.screenshot({ path: `${dir}/daily-pick.png`, fullPage: true });
+await page.locator('.note-grid > *').first().click({ force: true });
+await sleep(9000);
+await page.screenshot({ path: `${dir}/daily-result.png`, fullPage: true });
+await b.close();

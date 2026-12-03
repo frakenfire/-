@@ -21,7 +21,7 @@ import { computeFourScores } from './lib/concernScore.ts';
 import { findConcern, type ConcernKey } from './data/concerns.ts';
 import { AppLayout } from './components/AppLayout.tsx';
 import {
-  incrementDailyDrawCount,
+  incrementDailyDrawCount, getDailyDrawCount,
   markVisit,
   updateStreak,
   peekStreak, loadSkipBirth } from './lib/storage.ts';
@@ -122,7 +122,8 @@ export default function App() {
   // 쪽지 광고를 한 번 더 붙이지 않는다.
   const paidAtEntry = useRef(false);
   const [askWho, setAskWho] = useState(false);
-  const pendingConcern = useRef<ConcernKey | null>(null);
+  // 'none' 은 고민 없이 오늘 운세만 보는 길(12-03 지인 피드백: 카테고리 없이 보는 오늘의 운세가 없다)
+  const pendingConcern = useRef<ConcernKey | 'none' | null>(null);
 
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
@@ -165,7 +166,7 @@ export default function App() {
   }
   // 쪽지를 고르면 광고가 나오는지. 고르는 화면과 로딩에서 미리 알린다.
   // handlePick 은 뽑은 횟수를 먼저 올리고 규칙을 보므로 그 시점의 값은 늘 1 이상이다.
-  const noteAdNext = shouldShowNoteAd(1, paidAtEntry.current || stampBonusDue());
+  const noteAdNext = shouldShowNoteAd(getDailyDrawCount(dateKey) + 1, paidAtEntry.current || stampBonusDue());
   function toggleCheck(i: number) {
     const done = checks.done.includes(i) ? checks.done.filter((x) => x !== i) : [...checks.done, i];
     // 체크는 지금 보고 있는 고민 몫으로 남긴다
@@ -623,7 +624,8 @@ export default function App() {
     // 홈에서 고민 칩을 눌러 들어왔으면 고민 고르기를 건너뛴다
     const c = pendingConcern.current;
     pendingConcern.current = null;
-    if (c) handleConcern(c);
+    if (c === 'none') setScreen('pick');
+    else if (c) handleConcern(c);
   }
 
   function handleSaveBirth(b: StoredBirth) {

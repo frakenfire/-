@@ -71,7 +71,7 @@ export function loadMyStarSign(): string | null {
 // 뽑기 카운트는 방문 기록(markVisit)과 분리된 자체 날짜 키를 쓴다.
 // (예전엔 lastVisitDate 를 공유해, 운세 선택 시 markVisit 이 먼저 날짜를
 //  갱신하면 날이 바뀌어도 카운트가 초기화되지 않는 버그가 있었다.)
-function getDailyDrawCount(dateKey: string): number {
+export function getDailyDrawCount(dateKey: string): number {
   if (safeGet(KEYS.dailyDrawDate) !== dateKey) return 0;
   const n = Number.parseInt(safeGet(KEYS.dailyDrawCount) ?? '0', 10);
   return Number.isFinite(n) ? n : 0;
