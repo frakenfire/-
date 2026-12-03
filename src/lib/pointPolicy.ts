@@ -8,6 +8,8 @@ const POINT_STEPS = [
 ] as const;
 
 /** 홈과 대화에 쓰는 안내 한 줄. 금액은 위 표에서 가져온다 */
+/** 대화 끝에 까치가 하는 말 */
+export const POINT_CHAT = `${POINT_STEPS[0].day}일 연속 오면 토스 포인트 ${POINT_STEPS[0].won}원, ${POINT_STEPS[1].day}일 연속이면 ${POINT_STEPS[1].won}원을 드려요. 자세한 건 홈에 있어요.`;
 export const POINT_RULE = `연속으로 쪽지를 받으면 ${POINT_STEPS[0].day}일째에 토스 포인트 ${POINT_STEPS[0].won}원, ${POINT_STEPS[1].day}일째에 ${POINT_STEPS[1].won}원을 드려요.`;
 
 /** 연속 n 일째에 주는 토스 포인트. 없으면 0 */

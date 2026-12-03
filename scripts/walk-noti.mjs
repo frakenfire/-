@@ -25,7 +25,7 @@ for (let n = 0; n < 40; n++) {
   const l = (await page.locator('.kc-pick').allInnerTexts()).map((x) => x.trim());
   if (l.includes('응, 알려 줘')) break;
   if (!l.length) continue;
-  const c = l.includes('이제 됐어') && /아래 질문을 누르면/.test(await text()) ? '이제 됐어' : l[l.length - 1];
+  const c = l.includes('이제 됐어') && /아래에서 골라 보세요/.test(await text()) ? '이제 됐어' : l[l.length - 1];
   await page.locator('.kc-pick').filter({ hasText: c }).first().click();
 }
 const t = await text();

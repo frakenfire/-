@@ -29,7 +29,7 @@ for (const [ci, oi, name] of CASES) {
   for (let n = 0; n < 40; n++) {
     await sleep(700);
     const l = await labels();
-    if (l.length && /아래 질문을 누르면 까치가 답해요/.test(await page.evaluate(() => document.querySelector('.kc')?.innerText ?? ''))) break;
+    if (l.length && /아래에서 골라 보세요/.test(await page.evaluate(() => document.querySelector('.kc')?.innerText ?? ''))) break;
     if (l.length) await page.locator('.kc-pick').first().click();
   }
   // 칩 두 개 + 직접 질문 하나

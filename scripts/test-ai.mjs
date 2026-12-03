@@ -25,7 +25,7 @@ await page.locator('.kc-note__q').waitFor({ timeout: 20000 });
 let qa = false;
 for (let n = 0; n < 60; n++) {
   await sleep(700);
-  if (/아래 질문을 누르면 까치가 답해요/.test(await text()) && (await labels()).length) { qa = true; break; }
+  if (/아래에서 골라 보세요/.test(await text()) && (await labels()).length) { qa = true; break; }
   const l = await labels();
   if (l.length) await page.locator('.kc-pick').first().click();
 }
@@ -78,6 +78,6 @@ check(!/더 궁금한 거 있어요[\s\S]*더 궁금한 거 있어요/.test(back
 check(!/kc-s--late/.test(await page.evaluate(() => document.querySelector('.kc')?.innerHTML ?? '')), '다시 열면 답이 한 문장씩 늦게 나오지 않고 바로 보인다');
 check(errs.length === 0, `페이지 오류 ${errs.length}개 ${errs.join(' ')}`);
 console.log(fails ? `실패 ${fails}개` : '모두 통과');
-console.log('\n#### 물은 것과 답\n' + back.slice(back.indexOf('아래 질문을 누르면')));
+console.log('\n#### 물은 것과 답\n' + back.slice(back.indexOf('아래에서 골라 보세요')));
 await b.close();
 process.exit(fails ? 1 : 0);

@@ -20,7 +20,7 @@ async function talk(pickLast) {
     await sleep(1500);
     const l = (await labels()).map((x) => x.trim());
     if (!l.length) { if (await page.locator('.kk-more').count()) break; continue; }
-    if (/아래 질문을 누르면 까치가 답해요/.test(await text()) && l.includes('이제 됐어')) { await page.locator('.kc-pick', { hasText: '이제 됐어' }).first().click(); await sleep(1500); break; }
+    if (/아래에서 골라 보세요/.test(await text()) && l.includes('이제 됐어')) { await page.locator('.kc-pick', { hasText: '이제 됐어' }).first().click(); await sleep(1500); break; }
     const c = pickLast ? l[l.length - 1] : l[0];
     await page.locator('.kc-pick').filter({ hasText: c }).first().click();
   }
