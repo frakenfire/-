@@ -30,7 +30,7 @@ import { loadHistory, clearAllData, saveTodayDraw, loadTodayDraw, drawnConcerns,
 import { personaOf, BAND_LABEL } from './data/todayPersona.ts';
 import { LUCK_NAME } from './data/scoreWhyCopy.ts';
 import { GRADE_KO } from './lib/luck.ts';
-import { getTrustedDateKey, subscribeSafeArea, subscribeBackEvent, closeAppView, logEvent, reportError, askReview, canAskNotification, askNotificationAgreement } from './lib/toss.ts';
+import { givePointToday, PROMO_AMOUNT, getTrustedDateKey, subscribeSafeArea, subscribeBackEvent, closeAppView, logEvent, reportError, askReview, canAskNotification, askNotificationAgreement } from './lib/toss.ts';
 import { findZodiac, ZODIACS } from './data/zodiac.ts';
 import type { Zodiac, ZodiacId } from './data/zodiac.ts';
 import { findStarSign } from './data/starSign.ts';
@@ -432,6 +432,8 @@ export default function App() {
         saveTodayDraw(d);
         setTodayDraw(d);
         setStamps(addStamp(dateKey));
+        // 하루 첫 쪽지면 토스 포인트를 조금 쌓는다(12-03). 실패해도 쪽지는 그대로 열린다
+        if (drawsToday === 1) void givePointToday(dateKey).then((r) => { if (r.ok) flash(`토스 포인트 ${PROMO_AMOUNT}원을 받았어요. 지금까지 ${r.total}원 모았어요`); });
         const fresh = { date: dateKey, done: [], total: 5, concern: concernKey };
         saveTodayChecks(fresh);
         setChecks(fresh);

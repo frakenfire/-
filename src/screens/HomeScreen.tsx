@@ -13,7 +13,7 @@ import { recentPlan } from '../lib/kkachiTalk.ts';
 import { personaKeyword } from '../data/todayPersona.ts';
 import { useState } from 'react';
 import { loadTalk } from '../lib/storage.ts';
-import { promoOn, PROMO_AMOUNT } from '../lib/toss.ts';
+import { promoOn, PROMO_AMOUNT, pointTotal } from '../lib/toss.ts';
 
 // 글자를 세 갈래로 묶는다. 같은 글자는 언제나 같은 색이 되도록, 점수가 아니라
 // 관계 자체로 가른다. 합(찰떡·짝꿍)은 파랑, 부딪히는 쪽은 진한 회색, 나머지는 회색.
@@ -187,7 +187,7 @@ export function HomeScreen({
           <p className="ih__line">{glue(zodiac && saju ? saju.title : vibe.head)}</p>
           {/* 까치와 정한 일이 남아 있으면 까치가 먼저 묻는다. 쪽지를 열면 그 고민 대화에서 이어진다(12-02) */}
           {follow ? (
-            <p className="ih__follow"><span>{follow.when} {findConcern(follow.concern).label} 고민에서 {follow.did} 했죠.</span><span>해 보니 어땠는지 오늘 쪽지에서 들려주세요.</span>{promoOn() && follow.when === '어제' && !loadTalk('pointDone') ? <span>알려 주면 토스 포인트 {PROMO_AMOUNT}원을 드려요.</span> : null}</p>
+            <p className="ih__follow"><span>{follow.when} {findConcern(follow.concern).label} 고민에서 {follow.did} 했죠.</span><span>해 보니 어땠는지 오늘 쪽지에서 들려주세요.</span></p>
           ) : (
             <p className="ih__hint">{glue(zodiac && saju ? saju.headline.split(/(?<=\.)\s+/)[0] : vibe.line)}</p>
           )}
@@ -214,6 +214,15 @@ export function HomeScreen({
         </section>
       )}
 
+
+      {/* 토스 포인트 모으기(12-03). 하루 첫 쪽지마다 조금씩 쌓인다 */}
+      {promoOn() ? (
+        <section className="sec-card hm-bank">
+          <p className="hm-bank__t">까치 저금통</p>
+          <p className="hm-bank__v"><b className="num">{pointTotal()}</b>원 모았어요</p>
+          <p className="hm-bank__s">하루 첫 쪽지를 받으면 토스 포인트 {PROMO_AMOUNT}원이 쌓여요. 받은 포인트는 토스 포인트로 바로 들어가요.</p>
+        </section>
+      ) : null}
 
       <StampCard stamps={stamps} streak={streak} yesterdayDone={yesterdayDone} id="home-stamp" />
 

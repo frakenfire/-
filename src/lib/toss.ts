@@ -189,15 +189,29 @@ export function reportError(where: string, error: unknown): void {
 // 운세 앱의 재방문은 '아침에 오는 알림'이 만든다(점신·포스텔러의 공통 장치).
 // 앱인토스는 콘솔에서 알림 템플릿을 등록하고, SDK 로 동의 UI 를 띄운 뒤
 // 콘솔에서 발송하는 구조다. 템플릿 코드를 아직 안 받았으면 기능 전체를 숨긴다.
-// 토스 포인트 미션(12-03 사장님: 토스 포인트 줄 수 있다). 콘솔 프로모션 '미션 진행하고 포인트 받기' 의 코드.
-// 어제 까치와 정한 일이 어땠는지 오늘 와서 답하면 한 번 준다. 검토가 끝나 코드가 나오기 전에는 비워 둬서 미션이 안 보인다.
+// 토스 포인트 모으기(12-03 사장님: 토스처럼 몇 원씩 모으는 개념). 콘솔 프로모션 '미션 진행하고 포인트 받기' 의 코드.
+// 하루 첫 쪽지를 받으면 하루 한 번 준다(콘솔의 1인 하루 최대 금액도 같은 값). 검토가 끝나 코드가 나오기 전에는 비워 둬서 안 보인다.
 // 테스트는 코드 앞에 TEST_ 를 붙인 값으로 토스 앱(QR)에서 한다(포인트가 실제로 나가지 않는다)
 const PROMO_CODE = '';
-export const PROMO_AMOUNT = 100;
+export const PROMO_AMOUNT = 5;
 export const promoOn = (): boolean => PROMO_CODE !== '';
 
+/** 오늘 몫의 토스 포인트를 준다. 오늘 이미 받았으면 다시 부르지 않는다. 받은 합계는 기기에 적어 홈에 보여 준다 */
+export async function givePointToday(dateKey: string): Promise<{ ok: boolean; total: number }> {
+  const total = Number(safeLoad('pointTotal') ?? 0);
+  if (!promoOn() || safeLoad('pointDay') === dateKey) return { ok: false, total };
+  const r = await grantPoints();
+  if (r !== 'ok') return { ok: false, total };
+  safeSave('pointDay', dateKey);
+  safeSave('pointTotal', String(total + PROMO_AMOUNT));
+  return { ok: true, total: total + PROMO_AMOUNT };
+}
+export const pointTotal = (): number => Number(safeLoad('pointTotal') ?? 0);
+const safeLoad = (k: string) => { try { return window.localStorage.getItem(`kkachiPoint:${k}`); } catch { return null; } };
+const safeSave = (k: string, v: string) => { try { window.localStorage.setItem(`kkachiPoint:${k}`, v); } catch { /* 저장이 막혀도 지급은 됐다 */ } };
+
 /** 토스 포인트를 준다. 성공이면 'ok'. 실패는 반환값으로 온다(throw 하지 않는다) */
-export async function grantPoints(): Promise<'ok' | 'fail' | 'unsupported'> {
+async function grantPoints(): Promise<'ok' | 'fail' | 'unsupported'> {
   if (!promoOn() || !supported(tossGrantPromotionReward)) return 'unsupported';
   try {
     const r = await tossGrantPromotionReward({ params: { promotionCode: PROMO_CODE, amount: PROMO_AMOUNT } });
