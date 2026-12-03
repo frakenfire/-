@@ -8,6 +8,7 @@ import {
   eventLog as tossEventLog,
   SafeAreaInsets,
   requestReview as tossRequestReview,
+  grantPromotionReward as tossGrantPromotionReward,
   graniteEvent,
   closeView,
 } from '@apps-in-toss/web-framework';
@@ -188,6 +189,25 @@ export function reportError(where: string, error: unknown): void {
 // 운세 앱의 재방문은 '아침에 오는 알림'이 만든다(점신·포스텔러의 공통 장치).
 // 앱인토스는 콘솔에서 알림 템플릿을 등록하고, SDK 로 동의 UI 를 띄운 뒤
 // 콘솔에서 발송하는 구조다. 템플릿 코드를 아직 안 받았으면 기능 전체를 숨긴다.
+// 토스 포인트 미션(12-03 사장님: 토스 포인트 줄 수 있다). 콘솔 프로모션 '미션 진행하고 포인트 받기' 의 코드.
+// 어제 까치와 정한 일이 어땠는지 오늘 와서 답하면 한 번 준다. 검토가 끝나 코드가 나오기 전에는 비워 둬서 미션이 안 보인다.
+// 테스트는 코드 앞에 TEST_ 를 붙인 값으로 토스 앱(QR)에서 한다(포인트가 실제로 나가지 않는다)
+const PROMO_CODE = '';
+export const PROMO_AMOUNT = 100;
+export const promoOn = (): boolean => PROMO_CODE !== '';
+
+/** 토스 포인트를 준다. 성공이면 'ok'. 실패는 반환값으로 온다(throw 하지 않는다) */
+export async function grantPoints(): Promise<'ok' | 'fail' | 'unsupported'> {
+  if (!promoOn() || !supported(tossGrantPromotionReward)) return 'unsupported';
+  try {
+    const r = await tossGrantPromotionReward({ params: { promotionCode: PROMO_CODE, amount: PROMO_AMOUNT } });
+    if (r === undefined) return 'unsupported';
+    return typeof r === 'object' && 'key' in r ? 'ok' : 'fail';
+  } catch {
+    return 'fail';
+  }
+}
+
 export const NOTI_TEMPLATE_CODE = 'todaymyheart-kkachi-note'; // 12-01 새 캠페인 138632(까치가 오늘 운세를 물고 왔어요.), 옛 morning-note(125710)는 중단
 
 /** 알림 동의를 요청할 수 있는 상태인가 (콘솔 템플릿 코드가 채워졌는가) */

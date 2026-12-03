@@ -22,7 +22,7 @@ import { splitSentences } from '../lib/sentences.ts';
 import { askKkachi, AI_FREE, AI_PER_AD, MAX_ADS, type AiTurn } from '../lib/kkachiAI.ts';
 import { showRewardAd, isRewarded, isUnsupportedFreePass } from '../lib/ads.ts';
 import { AdBadge } from './AdNotice.tsx';
-import type { NotiAgreement } from '../lib/toss.ts';
+import { promoOn, grantPoints, PROMO_AMOUNT, type NotiAgreement } from '../lib/toss.ts';
 
 
 const LUCK_NAME: Record<ConcernKey, string> = { love: '연애운', work: '직장운', money: '금전운', people: '대인운', health: '건강운', mind: '마음운' };
@@ -240,6 +240,24 @@ export function KkachiChat(p: Props) {
   const [todayQ, setTodayQ] = useState(() => loadTalk(`todayQ:${p.dateKey}:${ck}`));
   const [answers, setAnswers] = useState(() => Object.fromEntries(asks.map((a) => [a.id, loadTalk(`ask:${p.concernKey}:${a.id}`)])));
   const [memOpen, setMemOpen] = useState(false);
+  // 토스 포인트 미션: 어제 까치와 정한 일이 있는 사람이 오늘 와서 어땠는지 답하면 한 번 준다(평생 한 번)
+  const pointDay = promoOn() && !!yPlan && lastKey === p.yesterdayKey && (!loadTalk('pointDone') || loadTalk('pointDone') === p.dateKey);
+  const [point, setPoint] = useState(() => loadTalk(`point:${p.dateKey}`));
+  const sending = useRef(false);
+  const sendPoint = () => {
+    if (!pointDay || sending.current || loadTalk('pointDone')) return;
+    sending.current = true;
+    setPoint('wait');
+    void grantPoints().then((r) => {
+      const v = r === 'ok' ? 'ok' : 'fail';
+      if (v === 'ok') saveTalk('pointDone', p.dateKey);
+      saveTalk(`point:${p.dateKey}`, v);
+      setPoint(v);
+      sending.current = false;
+    });
+  };
+  // 못 보낸 날 다시 열면 한 번 더 보낸다
+  useEffect(() => { if (pointDay && yHow && point !== 'ok') sendPoint(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const [forgot, setForgot] = useState(false);
   // 잊기: 저장된 답을 비운다. 다음 말부터 AI 에도 안 넘어간다
   const forget = (id: string) => { saveTalk(`ask:${p.concernKey}:${id}`, ''); setAnswers((m) => ({ ...m, [id]: null })); setForgot(true); };
@@ -443,7 +461,11 @@ export function KkachiChat(p: Props) {
       said('how', yHow === '잘 됐어'
         ? (p.band === 'hard' ? `잘하셨어요. 다만 오늘은 ${luckName}이 ${p.score}점으로 조금 약한 날이라, 어제보다 조금 가볍게 이어 가 보세요.` : (p.band === 'good' ? `잘하셨어요. 오늘은 ${luckName}이 ${p.score}점으로 좋은 날이라 어제 하던 걸 그대로 이어 가 보세요.` : `잘하셨어요. 오늘은 ${luckName}이 ${p.score}점으로 무난한 날이라 어제 하던 걸 차분히 이어 가 보세요.`))
         : (p.band === 'good' ? `그랬군요. 그래도 오늘은 ${luckName}이 ${p.score}점으로 ${(p.delta ?? 0) > 0 ? '어제보다 나은' : '좋은'} 날이라 다시 해 보기 좋아요.` : `그랬군요. 그런 날도 있어요. 오늘은 쪽지에 적은 하지 말아야 할 일부터 피해 가 보세요.`));
-    } else ask(['잘 됐어', '별로였어'], (v) => { startReact('how', `${lastWhen} ${didOf(yPlan)} 했죠. 해 보니 어땠어요?`, v); saveTalk(`how:${lastKey}:${lastCk}`, v); writeLog(readLog().map((r) => (r.d === lastKey && (r.c ?? ck) === lastCk ? { ...r, how: v } : r))); setYHow(v); });
+      // 어제 약속한 토스 포인트(12-03). 보내는 중이면 기다리고, 못 보냈으면 다음에 열 때 다시 보낸다
+      if (pointDay && point === 'wait' && !stopped) { items.push(<Typing />); stopped = true; }
+      else if (pointDay && point === 'ok') bot(`약속한 토스 포인트 ${PROMO_AMOUNT}원을 보냈어요. 내일도 쪽지 받으러 와 주세요.`, KKACHI.happy);
+      else if (pointDay && point === 'fail') bot('토스 포인트를 보내지 못했어요. 이 쪽지를 다시 열면 한 번 더 보내 볼게요.', KKACHI.base);
+    } else ask(['잘 됐어', '별로였어'], (v) => { startReact('how', `${lastWhen} ${didOf(yPlan)} 했죠. 해 보니 어땠어요?`, v); saveTalk(`how:${lastKey}:${lastCk}`, v); writeLog(readLog().map((r) => (r.d === lastKey && (r.c ?? ck) === lastCk ? { ...r, how: v } : r))); setYHow(v); sendPoint(); });
   }
 
   const yearTalk = thisYear && nextYear
@@ -708,7 +730,12 @@ export function KkachiChat(p: Props) {
   }
 
   // '이제 됐어' 를 누르면 더 묻지 않고 바로 끝인사(11-26 사장님: 이제 됐어 눌렀는데 왜 또 질문이 나와)
-  if (plan && steps.includes('done')) { bot(<Lines text={closing} />); notiTalk(); }
+  if (plan && steps.includes('done')) {
+    bot(<Lines text={closing} />);
+    // 내일 다시 올 이유(12-03 토스 포인트 미션). 오늘 포인트를 받는 날이거나 이미 받았으면 말하지 않는다
+    if (promoOn() && !loadTalk('pointDone') && !pointDay) bot(`내일 와서 오늘 정한 일이 어땠는지 알려 주면 토스 포인트 ${PROMO_AMOUNT}원을 드려요.`, KKACHI.happy);
+    notiTalk();
+  }
 
   if (cut) {
     stopped = false;

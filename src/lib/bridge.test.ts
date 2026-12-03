@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   saveBase64Data, getServerTime, eventLog, requestReview, requestNotificationAgreement,
-  share, getTossShareLink, showFullScreenAd, generateHapticFeedback,
+  share, getTossShareLink, showFullScreenAd, generateHapticFeedback, grantPromotionReward,
 } from '@apps-in-toss/web-framework';
 
 // 설치된 SDK 가 어떤 함수에 isSupported 를 붙여주는지 런타임으로 확인한다.
@@ -19,7 +19,7 @@ import {
 // 그때 supported() 의 전제를 다시 봐야 한다.
 // 앱이 실제로 쓰는 브릿지 함수 전부. 네 파일(toss.ts, share.ts, ads.ts,
 // haptic.ts)이 SDK 를 import 하고, 그 안에서 부르는 게 아래 아홉이다.
-const HAS_IS_SUPPORTED = { getServerTime, requestReview, showFullScreenAd, saveBase64Data, requestNotificationAgreement };
+const HAS_IS_SUPPORTED = { getServerTime, requestReview, showFullScreenAd, saveBase64Data, requestNotificationAgreement, grantPromotionReward };
 const NO_IS_SUPPORTED = {
   eventLog,
   share, getTossShareLink, generateHapticFeedback,
