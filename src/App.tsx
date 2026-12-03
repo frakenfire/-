@@ -218,7 +218,7 @@ export default function App() {
   }, [dateKey]);
   // 스트릭은 '앱을 연 순간'이 아니라 '쪽지를 뽑은 날' 기준으로 오른다(handlePick).
   // 홈에는 부작용 없이 현재 값만 보여준다.
-  const [streak, setStreak] = useState(() => peekStreak());
+  const [streak, setStreak] = useState(() => peekStreak(dateKey, yesterdayKey));
 
 
   // 내 사주 — 띠(1/12)로는 '나를 위한 결과'가 안 나온다.
@@ -308,7 +308,7 @@ export default function App() {
   useEffect(() => {
     if (lastSyncedDate.current === dateKey) return;
     lastSyncedDate.current = dateKey;
-    setStreak(peekStreak());
+    setStreak(peekStreak(dateKey, yesterdayKey));
     // 어제 뽑은 결과 화면을 띄워둔 채 자정을 넘겼다면 홈으로 되돌린다.
     setResult(null);
     setNote(null);

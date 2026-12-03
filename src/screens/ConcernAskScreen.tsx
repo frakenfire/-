@@ -3,6 +3,8 @@ import { Icon } from '../components/Icon.tsx';
 import { Mascot, KKACHI } from '../components/Mascot.tsx';
 import { findConcern, type ConcernKey } from '../data/concerns.ts';
 import { Sentences } from '../components/Sentences.tsx';
+import { recentPlan } from '../lib/kkachiTalk.ts';
+import { todayKey } from '../lib/dateSeed.ts';
 
 type Props = {
   concernKey: ConcernKey;
@@ -14,6 +16,7 @@ type Props = {
 // 상담 2단계 — 같은 고민도 상황이 다르면 답이 달라진다.
 // 네 개 중 하나만 고르면 끝. 자유 입력은 받지 않는다. 적은 건 아무 데도 안 보내야 하니까.
 export function ConcernAskScreen({ concernKey, onSelect, onBack, inFlow = false }: Props) {
+  const follow = recentPlan(todayKey());
   const concern = findConcern(concernKey);
   return (
     <AppLayout onBack={onBack} step={inFlow ? 3 : 2} totalSteps={inFlow ? 4 : 3}>
@@ -38,6 +41,8 @@ export function ConcernAskScreen({ concernKey, onSelect, onBack, inFlow = false 
           {concern.options.map((o) => (
             <button key={o.key} type="button" className="opt-row" onClick={() => onSelect(o.key)}>
               <span className="opt-row__label">{o.label}</span>
+              {/* 지난 이야기는 같은 상황일 때만 이어진다. 어느 상황이었는지 보여 준다(12-03) */}
+              {follow?.concern === concernKey && follow.option === o.key ? <span className="concern-row__follow opt-row__follow">{follow.when} 이야기 이어서</span> : null}
               <span className="opt-row__c" aria-hidden>
                 ›
               </span>

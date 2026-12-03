@@ -174,9 +174,14 @@ const STREAK_KEYS = {
 } as const;
 
 /** 현재 저장된 스트릭 값을 부작용 없이 읽는다(홈 표시용). */
-export function peekStreak(): number {
+// 어제나 오늘 뽑은 기록이 없으면 연속이 끊긴 것이라 0 이다(12-03: 며칠 쉬고 온 사람에게 옛 연속 일수와
+// '내일 오면 7일째라 토스 포인트 10원' 이 보였다). 날짜를 안 주면 예전처럼 저장된 값을 돌려준다
+export function peekStreak(todayKey?: string, yesterdayKey?: string): number {
   const raw = Number.parseInt(safeGet(STREAK_KEYS.count) ?? '0', 10);
-  return Number.isFinite(raw) && raw > 0 ? raw : 0;
+  const n = Number.isFinite(raw) && raw > 0 ? raw : 0;
+  if (!todayKey || !yesterdayKey) return n;
+  const last = safeGet(STREAK_KEYS.date);
+  return last === todayKey || last === yesterdayKey ? n : 0;
 }
 
 /** 쪽지를 실제로 뽑은 날 기준으로 스트릭을 갱신하고 연속 일수를 반환한다. */

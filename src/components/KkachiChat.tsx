@@ -441,7 +441,7 @@ export function KkachiChat(p: Props) {
     if (yHow) {
       me(yHow);
       said('how', yHow === '잘 됐어'
-        ? (p.band === 'hard' ? `잘하셨어요. 다만 오늘은 ${luckName}이 ${p.score}점으로 조금 약한 날이라, 어제보다 조금 가볍게 이어 가 보세요.` : (p.band === 'good' ? `잘하셨어요. 오늘은 ${luckName}이 ${p.score}점으로 좋은 날이라 어제 하던 걸 그대로 이어 가 보세요.` : `잘하셨어요. 오늘은 ${luckName}이 ${p.score}점으로 무난한 날이라 어제 하던 걸 차분히 이어 가 보세요.`))
+        ? (p.band === 'hard' ? `잘했어요. 다만 오늘은 ${luckName}이 ${p.score}점으로 조금 약한 날이라, 어제보다 조금 가볍게 이어 가 보세요.` : (p.band === 'good' ? `잘했어요. 오늘은 ${luckName}이 ${p.score}점으로 좋은 날이라 어제 하던 걸 그대로 이어 가 보세요.` : `잘했어요. 오늘은 ${luckName}이 ${p.score}점으로 무난한 날이라 어제 하던 걸 차분히 이어 가 보세요.`))
         : (p.band === 'good' ? `그랬군요. 그래도 오늘은 ${luckName}이 ${p.score}점으로 ${(p.delta ?? 0) > 0 ? '어제보다 나은' : '좋은'} 날이라 다시 해 보기 좋아요.` : `그랬군요. 그런 날도 있어요. 오늘은 쪽지에 적은 하지 말아야 할 일부터 피해 가 보세요.`));
     } else ask(['잘 됐어', '별로였어'], (v) => { startReact('how', `${lastWhen} ${didOf(yPlan)} 했죠. 해 보니 어땠어요?`, v); saveTalk(`how:${lastKey}:${lastCk}`, v); writeLog(readLog().map((r) => (r.d === lastKey && (r.c ?? ck) === lastCk ? { ...r, how: v } : r))); setYHow(v); });
   }

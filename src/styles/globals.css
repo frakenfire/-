@@ -4017,3 +4017,4 @@ strong {
 .hm-bank__s { margin: 8px 0 0; font-size: 14px; line-height: 21px; color: var(--gray-600); word-break: keep-all; }
 .hm-bank__n { margin: 6px 0 0; font-size: 13px; line-height: 19.5px; color: var(--gray-500); word-break: keep-all; }
 .rn-gift--point { margin-top: 8px; }
+.opt-row__follow { flex: none; font-size: 13px; line-height: 19.5px; }
