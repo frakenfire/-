@@ -22,7 +22,7 @@ import { splitSentences } from '../lib/sentences.ts';
 import { askKkachi, AI_FREE, AI_PER_AD, MAX_ADS, type AiTurn } from '../lib/kkachiAI.ts';
 import { showRewardAd, isRewarded, isUnsupportedFreePass } from '../lib/ads.ts';
 import { AdBadge } from './AdNotice.tsx';
-import { promoOn, PROMO_AMOUNT, type NotiAgreement } from '../lib/toss.ts';
+import { promoOn, type NotiAgreement } from '../lib/toss.ts';
 
 
 const LUCK_NAME: Record<ConcernKey, string> = { love: '연애운', work: '직장운', money: '금전운', people: '대인운', health: '건강운', mind: '마음운' };
@@ -711,7 +711,7 @@ export function KkachiChat(p: Props) {
   if (plan && steps.includes('done')) {
     bot(<Lines text={closing} />);
     // 내일 다시 올 이유(12-03 하루 첫 쪽지 토스 포인트). '쌓여요' 는 보장처럼 읽혀서 조건과 횟수를 같이 말한다
-    if (promoOn()) bot(`내일도 첫 쪽지를 받으면 토스 포인트 ${PROMO_AMOUNT}원을 드려요. 하루에 한 번이에요.`, KKACHI.happy);
+    if (promoOn()) bot('연속으로 쪽지를 받으면 3일째에 토스 포인트 3원, 7일째에 10원을 드려요.', KKACHI.happy);
     notiTalk();
   }
 

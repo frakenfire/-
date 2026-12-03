@@ -1,5 +1,7 @@
 import { Icon } from './Icon.tsx';
 import { todayKey } from '../lib/dateSeed.ts';
+import { promoOn } from '../lib/toss.ts';
+import { nextPoint } from '../lib/pointPolicy.ts';
 
 // 오늘까지 7일. 도장 줄에 쓴다.
 function lastWeek(today: string): { key: string; label: string }[] {
@@ -66,6 +68,20 @@ export function StampCard({ stamps, streak, yesterdayDone = 0, id }: { stamps: s
               ? '오늘 운세를 보면 7일 출석 선물로 이번 주 운세 정리를 받을 수 있어요.'
               : `${left}번 더 오면 7일 출석 선물로 이번 주 운세 정리를 받을 수 있어요.`}
       </p>
+      {/* 연속 출석 토스 포인트(12-03). 다음에 받는 날까지 남은 날을 보여 준다 */}
+      {promoOn() ? (() => {
+        const np = nextPoint(streak, drawnToday);
+        if (!np.won) return null;
+        return (
+          <p className="rn-gift rn-gift--point">
+            {np.inDays === 0
+              ? `오늘 쪽지를 받으면 연속 ${np.day}일째라 토스 포인트 ${np.won}원을 받아요.`
+              : np.inDays === 1
+                ? `내일 오면 연속 ${np.day}일째라 토스 포인트 ${np.won}원을 받아요.`
+                : `매일 오면 ${np.inDays}일 뒤 연속 ${np.day}일째에 토스 포인트 ${np.won}원을 받아요.`}
+          </p>
+        );
+      })() : null}
       {yesterdayDone > 0 ? <p className="rn-stamps__hint">어제는 할 일 {yesterdayDone}개를 했어요.</p> : null}
     </section>
   );

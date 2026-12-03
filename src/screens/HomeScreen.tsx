@@ -13,7 +13,7 @@ import { recentPlan } from '../lib/kkachiTalk.ts';
 import { personaKeyword } from '../data/todayPersona.ts';
 import { useState } from 'react';
 import { loadTalk } from '../lib/storage.ts';
-import { promoOn, PROMO_AMOUNT, pointTotal } from '../lib/toss.ts';
+import { promoOn, pointTotal } from '../lib/toss.ts';
 
 // 글자를 세 갈래로 묶는다. 같은 글자는 언제나 같은 색이 되도록, 점수가 아니라
 // 관계 자체로 가른다. 합(찰떡·짝꿍)은 파랑, 부딪히는 쪽은 진한 회색, 나머지는 회색.
@@ -221,7 +221,7 @@ export function HomeScreen({
         <section className="sec-card hm-bank">
           <p className="hm-bank__t">쪽지 받고 토스 포인트</p>
           <p className="hm-bank__v">지금까지 받은 토스 포인트 <b className="num">{pointTotal()}</b>원</p>
-          <p className="hm-bank__s">하루 첫 쪽지를 받으면 토스 포인트 {PROMO_AMOUNT}원을 바로 드려요. 하루에 한 번이에요.</p>
+          <p className="hm-bank__s">연속으로 쪽지를 받으면 3일째에 토스 포인트 3원, 7일째에 10원을 바로 드려요. 7일이 지나면 다시 3일째부터 받아요.</p>
           <p className="hm-bank__n">예산이 다 쓰이면 일찍 끝날 수 있어요. 이 프로모션은 사전 고지 없이 중단될 수 있어요.</p>
         </section>
       ) : null}

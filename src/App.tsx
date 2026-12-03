@@ -30,7 +30,8 @@ import { loadHistory, clearAllData, saveTodayDraw, loadTodayDraw, drawnConcerns,
 import { personaOf, BAND_LABEL } from './data/todayPersona.ts';
 import { LUCK_NAME } from './data/scoreWhyCopy.ts';
 import { GRADE_KO } from './lib/luck.ts';
-import { givePointToday, PROMO_AMOUNT, getTrustedDateKey, subscribeSafeArea, subscribeBackEvent, closeAppView, logEvent, reportError, askReview, canAskNotification, askNotificationAgreement } from './lib/toss.ts';
+import { pointFor } from './lib/pointPolicy.ts';
+import { givePointToday, getTrustedDateKey, subscribeSafeArea, subscribeBackEvent, closeAppView, logEvent, reportError, askReview, canAskNotification, askNotificationAgreement } from './lib/toss.ts';
 import { findZodiac, ZODIACS } from './data/zodiac.ts';
 import type { Zodiac, ZodiacId } from './data/zodiac.ts';
 import { findStarSign } from './data/starSign.ts';
@@ -418,7 +419,8 @@ export default function App() {
           reportError('noteAd', e);
         }
       }
-      setStreak(updateStreak(dateKey, yesterdayKey)); // 실제 뽑은 날에만 스트릭 갱신
+      const streakNow = updateStreak(dateKey, yesterdayKey); // 실제 뽑은 날에만 스트릭 갱신
+      setStreak(streakNow);
       logEvent('result_viewed', { fortuneType, engineVersion: generated.engineVersion });
       paidAtEntry.current = false;
       commitDraw();
@@ -432,8 +434,8 @@ export default function App() {
         saveTodayDraw(d);
         setTodayDraw(d);
         setStamps(addStamp(dateKey));
-        // 하루 첫 쪽지면 토스 포인트를 조금 쌓는다(12-03). 실패해도 쪽지는 그대로 열린다
-        if (drawsToday === 1) void givePointToday(dateKey).then((r) => { if (r.ok) flash(`토스 포인트 ${PROMO_AMOUNT}원을 받았어요. 지금까지 받은 토스 포인트는 ${r.total}원이에요`); });
+        // 연속 출석 3일째, 7일째면 토스 포인트를 준다(12-03, pointPolicy). 실패해도 쪽지는 그대로 열린다
+        if (drawsToday === 1 && pointFor(streakNow)) void givePointToday(dateKey, pointFor(streakNow)).then((r) => { if (r.ok) flash(`연속 ${streakNow}일째라 토스 포인트 ${pointFor(streakNow)}원을 받았어요. 지금까지 받은 토스 포인트는 ${r.total}원이에요`); });
         const fresh = { date: dateKey, done: [], total: 5, concern: concernKey };
         saveTodayChecks(fresh);
         setChecks(fresh);
@@ -442,7 +444,6 @@ export default function App() {
       setSpin((v) => v + 7);
       // 기분 좋은 순간(대길·3일 스트릭)에 미니앱 리뷰를 한 번만 요청.
       // 실제로 리뷰 UI 가 뜬 경우에만 소진 처리(토스 밖에서 기회를 태우지 않게).
-      const streakNow = peekStreak();
       if (!hasAskedReview() && (generated.luck.grade === '대길' || streakNow >= 3)) {
         void askReview().then((shown) => {
           if (shown) {
