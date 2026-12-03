@@ -710,8 +710,8 @@ export function KkachiChat(p: Props) {
   // '이제 됐어' 를 누르면 더 묻지 않고 바로 끝인사(11-26 사장님: 이제 됐어 눌렀는데 왜 또 질문이 나와)
   if (plan && steps.includes('done')) {
     bot(<Lines text={closing} />);
-    // 내일 다시 올 이유(12-03 토스 포인트를 매일 조금씩 모으기)
-    if (promoOn()) bot(`내일도 쪽지를 받으면 토스 포인트 ${PROMO_AMOUNT}원이 또 쌓여요.`, KKACHI.happy);
+    // 내일 다시 올 이유(12-03 하루 첫 쪽지 토스 포인트). '쌓여요' 는 보장처럼 읽혀서 조건과 횟수를 같이 말한다
+    if (promoOn()) bot(`내일도 첫 쪽지를 받으면 토스 포인트 ${PROMO_AMOUNT}원을 드려요. 하루에 한 번이에요.`, KKACHI.happy);
     notiTalk();
   }
 

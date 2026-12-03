@@ -433,7 +433,7 @@ export default function App() {
         setTodayDraw(d);
         setStamps(addStamp(dateKey));
         // 하루 첫 쪽지면 토스 포인트를 조금 쌓는다(12-03). 실패해도 쪽지는 그대로 열린다
-        if (drawsToday === 1) void givePointToday(dateKey).then((r) => { if (r.ok) flash(`토스 포인트 ${PROMO_AMOUNT}원을 받았어요. 지금까지 ${r.total}원 모았어요`); });
+        if (drawsToday === 1) void givePointToday(dateKey).then((r) => { if (r.ok) flash(`토스 포인트 ${PROMO_AMOUNT}원을 받았어요. 지금까지 받은 토스 포인트는 ${r.total}원이에요`); });
         const fresh = { date: dateKey, done: [], total: 5, concern: concernKey };
         saveTodayChecks(fresh);
         setChecks(fresh);

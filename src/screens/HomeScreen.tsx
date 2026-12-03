@@ -215,12 +215,14 @@ export function HomeScreen({
       )}
 
 
-      {/* 토스 포인트 모으기(12-03). 하루 첫 쪽지마다 조금씩 쌓인다 */}
+      {/* 토스 포인트 혜택(12-03). 프로모션 가이드: 지급 시점, 조건, 제한과 '사전 고지 없이 중단될 수 있어요' 를 알린다.
+          '저금통, 모았어요' 는 적립이나 예금처럼 읽혀서(유사수신, 자체 포인트로 오해) 받은 금액으로만 쓴다 */}
       {promoOn() ? (
         <section className="sec-card hm-bank">
-          <p className="hm-bank__t">까치 저금통</p>
-          <p className="hm-bank__v"><b className="num">{pointTotal()}</b>원 모았어요</p>
-          <p className="hm-bank__s">하루 첫 쪽지를 받으면 토스 포인트 {PROMO_AMOUNT}원이 쌓여요. 받은 포인트는 토스 포인트로 바로 들어가요.</p>
+          <p className="hm-bank__t">쪽지 받고 토스 포인트</p>
+          <p className="hm-bank__v">지금까지 받은 토스 포인트 <b className="num">{pointTotal()}</b>원</p>
+          <p className="hm-bank__s">하루 첫 쪽지를 받으면 토스 포인트 {PROMO_AMOUNT}원을 바로 드려요. 하루에 한 번이에요.</p>
+          <p className="hm-bank__n">예산이 다 쓰이면 일찍 끝날 수 있어요. 이 프로모션은 사전 고지 없이 중단될 수 있어요.</p>
         </section>
       ) : null}
 
