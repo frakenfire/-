@@ -53,6 +53,10 @@ type Props = {
   spin?: number;
   /** 띠 서열을 단톡방에 던진다. 주간 카드와 같은 자리, 같은 모양 */
   onShareRanking?: (text: string) => void;
+  /** 쪽지 보관함과 궁합 입구(12-03) */
+  onArchive?: () => void;
+  archiveCount?: number;
+  onCompat?: () => void;
   /** 오늘 이미 뽑은 쪽지 이름. 있으면 광고 없이 다시 여는 버튼을 단다 */
   todayNoteName?: string | null;
   onReopen?: () => void;
@@ -73,6 +77,9 @@ export function HomeScreen({
   savedBirth = null,
   onEditBirth,
   onShareRanking,
+  onArchive,
+  archiveCount = 0,
+  onCompat,
   todayNoteName = null,
   onReopen,
   today = null,
@@ -208,6 +215,30 @@ export function HomeScreen({
 
 
       <StampCard stamps={stamps} streak={streak} yesterdayDone={yesterdayDone} id="home-stamp" />
+
+      {/* 모아 둔 쪽지와 친구 궁합. 매일 쌓이는 걸 보러, 친구를 부르러 들어오는 길(12-03) */}
+      {onArchive || onCompat ? (
+        <section className="sec-card hm-more">
+          {onArchive ? (
+            <button type="button" className="hm-more__row" onClick={onArchive}>
+              <span className="hm-more__body">
+                <span className="hm-more__t">쪽지 보관함</span>
+                <span className="hm-more__s">{archiveCount ? `지금까지 받은 쪽지 ${archiveCount}장과 까치와 정한 일을 모아 봐요` : '받은 쪽지가 날짜별로 여기에 모여요'}</span>
+              </span>
+              <span className="hm-more__c" aria-hidden>›</span>
+            </button>
+          ) : null}
+          {onCompat ? (
+            <button type="button" className="hm-more__row" onClick={onCompat}>
+              <span className="hm-more__body">
+                <span className="hm-more__t">친구랑 오늘 궁합 보기</span>
+                <span className="hm-more__s">띠만 고르면 오늘 우리 사이 점수가 나와요. 링크로 친구도 불러 보세요</span>
+              </span>
+              <span className="hm-more__c" aria-hidden>›</span>
+            </button>
+          ) : null}
+        </section>
+      ) : null}
 
 
       {/* 오늘의 띠 서열. 아무것도 안 넣은 사람도 볼 수 있는 콘텐츠라 '내 띠' 를

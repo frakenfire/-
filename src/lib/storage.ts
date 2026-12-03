@@ -380,7 +380,21 @@ function loadDayDraws(date: string): DayDraws | null {
 export function saveTodayDraw(d: TodayDraw): boolean {
   const day = loadDayDraws(d.date);
   const k = ck(d.concernKey);
+  // 보관함에도 쌓는다. 같은 날 같은 고민은 한 장(새로 뽑으면 바꿔 끼운다)
+  const rest = loadHistory().filter((h) => !(h.date === d.date && ck(h.concernKey) === k));
+  safeSet(HISTORY_KEY, JSON.stringify([...rest, d].slice(-400)));
   return safeSet(TODAY_DRAW_KEY, JSON.stringify({ date: d.date, last: k, by: { ...day?.by, [k]: d } }));
+}
+
+// 지난 쪽지 보관함(12-03). 오래된 것부터 쌓이고 400장을 넘으면 앞에서 버린다
+const HISTORY_KEY = 'kkachiNoteHistory';
+export function loadHistory(): TodayDraw[] {
+  try {
+    const v = JSON.parse(safeGet(HISTORY_KEY) ?? '[]') as TodayDraw[];
+    return Array.isArray(v) ? v.filter((h) => h && typeof h.date === 'string' && typeof h.noteId === 'string') : [];
+  } catch {
+    return [];
+  }
 }
 
 /** 오늘 뽑은 쪽지. 고민을 안 주면 마지막으로 뽑은 것. 날짜가 다르거나 모양이 깨졌으면 없는 것으로 본다 */

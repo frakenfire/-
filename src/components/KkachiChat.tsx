@@ -239,6 +239,10 @@ export function KkachiChat(p: Props) {
     .filter((a): a is typeof a & { options: string[] } => a.options !== null);
   const [todayQ, setTodayQ] = useState(() => loadTalk(`todayQ:${p.dateKey}:${ck}`));
   const [answers, setAnswers] = useState(() => Object.fromEntries(asks.map((a) => [a.id, loadTalk(`ask:${p.concernKey}:${a.id}`)])));
+  const [memOpen, setMemOpen] = useState(false);
+  const [forgot, setForgot] = useState(false);
+  // 잊기: 저장된 답을 비운다. 다음 말부터 AI 에도 안 넘어간다
+  const forget = (id: string) => { saveTalk(`ask:${p.concernKey}:${id}`, ''); setAnswers((m) => ({ ...m, [id]: null })); setForgot(true); };
   const known = startNew ? [] : asks.filter((a) => answers[a.id] && answers[a.id]!.split('|')[1] < p.dateKey);
   // 답한 내용은 고민 전체에서 기억하지만, '이미 답한 질문' 으로 다시 보여 주는 건 그 질문을 받은 대화에서만 한다.
   // 다른 상황이나 고민을 열었는데 앞에서 한 답이 미리 눌린 채로 나오던 문제(11-25 사장님: 저절로 친구가 눌러지냐)
@@ -746,6 +750,25 @@ export function KkachiChat(p: Props) {
 
   return (
     <section ref={boxRef} className="kc" aria-label="까치가 전하는 오늘의 쪽지" aria-live="polite">
+      {/* 까치가 기억하는 것(12-03). 펼쳐서 하나씩 잊게 할 수 있다. div 가 아니라 aside 라 말풍선 순서 계산에 안 섞인다 */}
+      {known.length || forgot ? (
+        <aside className="kc-mem">
+          <button type="button" className="kc-mem__h" aria-expanded={memOpen} onClick={() => setMemOpen((v) => !v)}>
+            까치가 기억하는 것 {known.length ? <b className="num">{known.length}</b> : null} <span aria-hidden>{memOpen ? '접기' : '보기'}</span>
+          </button>
+          {memOpen ? (
+            <span className="kc-mem__chips">
+              {known.map((a) => (
+                <span key={a.id} className="kc-mem__chip">
+                  {a.k} {answers[a.id]!.split('|')[0]}
+                  <button type="button" className="kc-mem__x" aria-label={`${a.k} 잊기`} onClick={() => forget(a.id)}>×</button>
+                </span>
+              ))}
+            </span>
+          ) : null}
+          {forgot ? <span className="kc-mem__done">까치가 이 내용을 잊었어요.</span> : null}
+        </aside>
+      ) : null}
       {items.slice(0, shown).map((node, k) => <div key={k}>{node}</div>)}
       {shown < total ? (
         <div className="kc-row">

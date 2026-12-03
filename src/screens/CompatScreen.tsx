@@ -32,7 +32,9 @@ type Props = {
   onSaveMyStar: (id: StarSignId) => void;
   onBack: () => void;
   onAdUnlock: () => Promise<boolean>;
-  onShare: (text: string) => Promise<boolean>;
+  onShare: (text: string, path?: string) => Promise<boolean>;
+  /** 친구가 보낸 궁합 링크로 들어왔으면 보낸 사람의 띠(12-03). 상대 칸에 미리 넣는다 */
+  initialFriendZodiac?: ZodiacId | null;
   onToast: (msg: string) => void;
 };
 
@@ -89,6 +91,7 @@ export function CompatScreen({
   onAdUnlock,
   onShare,
   onToast,
+  initialFriendZodiac = null,
 }: Props) {
   const [mode, setMode] = useState<Mode>('zodiac');
 
@@ -97,7 +100,7 @@ export function CompatScreen({
   const thisYear = Number(dateKey.slice(0, 4));
 
   const [myZodiac, setMyZodiac] = useState<ZodiacId | null>(initialMyZodiac);
-  const [friendZodiac, setFriendZodiac] = useState<ZodiacId | null>(null);
+  const [friendZodiac, setFriendZodiac] = useState<ZodiacId | null>(initialFriendZodiac);
   const [myStar, setMyStar] = useState<StarSignId | null>(initialMyStar);
   const [friendStar, setFriendStar] = useState<StarSignId | null>(null);
 
@@ -202,12 +205,15 @@ export function CompatScreen({
     }
   }
 
+  // 받은 사람이 링크를 누르면 궁합 화면이 열리고 내 띠가 상대 칸에 들어가 있다. 자기 띠만 고르면 바로 우리 궁합이 나온다
+  const invitePath = () => (mode === 'zodiac' && myZodiac ? `/compat?with=${myZodiac}` : '/compat');
+
   async function unlockByShare() {
     if (busy || !myLabel || !friendLabel) return;
     setBusy(true);
     try {
       const invite = `[까치가 물어다 준 운세] 궁합\n${myLabel.label} × ${friendLabel.label}, 오늘 우리 ${modeLabel} 궁합은 몇 점일까요?\n나도 보러가기`;
-      const ok = await onShare(invite);
+      const ok = await onShare(invite, invitePath());
       if (ok) {
         markUnlocked();
         onToast('공유했어요. 궁합 결과를 열었어요');
@@ -231,7 +237,7 @@ export function CompatScreen({
   async function brag() {
     const text = bragText();
     if (!text) return;
-    const ok = await onShare(text);
+    const ok = await onShare(text, invitePath());
     onToast(ok ? '궁합을 공유했어요' : '공유하지 못했어요. 다시 눌러 주세요');
   }
 

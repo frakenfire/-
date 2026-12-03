@@ -1,0 +1,102 @@
+import { useState } from 'react';
+import { AppLayout } from '../components/AppLayout.tsx';
+import { NOTES } from '../data/notes.ts';
+import { findConcern, type ConcernKey } from '../data/concerns.ts';
+import { dayLabel, readLog } from '../lib/kkachiTalk.ts';
+import type { TodayDraw } from '../lib/storage.ts';
+
+// 지난 쪽지 보관함(12-03 사장님: 계속 보고 싶게). 받은 쪽지를 날짜별로 모아 두고,
+// 그날 까치와 정한 일과 다음 날 답한 결과를 함께 붙인다. 오늘 쪽지만 다시 열 수 있다.
+// 광고는 넣지 않는다.
+type Props = {
+  history: TodayDraw[];
+  today: string;
+  onOpenToday: (concern: string | null) => void;
+  onStart: () => void;
+  onBack: () => void;
+};
+
+const WEEK = ['일', '월', '화', '수', '목', '금', '토'];
+const labelOf = (c: string | null) => (c ? findConcern(c as ConcernKey).label : '오늘의 운세');
+
+export function ArchiveScreen({ history, today, onOpenToday, onStart, onBack }: Props) {
+  const [filter, setFilter] = useState<string>('all');
+  const log = readLog();
+  const kinds = [...new Set(history.map((h) => h.concernKey ?? ''))];
+  const shown = history.filter((h) => filter === 'all' || (h.concernKey ?? '') === filter).sort((a, b) => (a.date < b.date ? 1 : -1));
+  const days = [...new Set(shown.map((h) => h.date))];
+  const planned = log.filter((r) => r.plan).length;
+  const good = log.filter((r) => r.how === '잘 됐어').length;
+
+  return (
+    <AppLayout onBack={onBack} title="쪽지 보관함">
+      <h2 className="h2">까치가 물어다 준 쪽지</h2>
+      {history.length ? (
+        <p className="ar-sum">
+          <span>지금까지 쪽지 <b className="num">{history.length}</b>장을 모았어요.</span>
+          {planned ? <span>까치와 할 일을 <b className="num">{planned}</b>번 정했고, <b className="num">{good}</b>번은 잘 됐다고 했어요.</span> : null}
+        </p>
+      ) : null}
+
+      {kinds.length > 1 ? (
+        <div className="ar-chips" role="tablist" aria-label="고민별로 보기">
+          {['all', ...kinds].map((k) => (
+            <button key={k} type="button" role="tab" aria-selected={filter === k} className={`ar-chip${filter === k ? ' ar-chip--on' : ''}`} onClick={() => setFilter(k)}>
+              {k === 'all' ? '전체' : labelOf(k || null)}
+            </button>
+          ))}
+        </div>
+      ) : null}
+
+      {!history.length ? (
+        <section className="sec-card ar-empty">
+          <p className="ar-empty__t">아직 받은 쪽지가 없어요.</p>
+          <p className="ar-empty__s">쪽지를 받으면 날짜별로 여기에 모여요.</p>
+          <button type="button" className="btn btn--primary" onClick={onStart}>오늘 쪽지 받기</button>
+        </section>
+      ) : null}
+
+      {days.map((d) => {
+        const isToday = d === today;
+        const wd = WEEK[new Date(`${d}T12:00:00`).getDay()];
+        return (
+          <section key={d} className="ar-day">
+            <p className="ar-day__h">
+              {isToday ? <span className="ar-badge">오늘</span> : null}
+              {dayLabel(d)} ({wd})
+            </p>
+            {shown.filter((h) => h.date === d).map((h) => {
+              const note = NOTES.find((n) => n.id === h.noteId);
+              const row = log.find((r) => r.d === d && (r.c ?? '').startsWith(`${h.concernKey ?? ''}/${h.option ?? ''}/`));
+              const did = row?.plan.split('|')[1];
+              const body = (
+                <>
+                  <span className="ar-card__top">
+                    <span className="ar-card__kind">{labelOf(h.concernKey)}</span>
+                    {h.summary ? <span className="ar-card__score"><b className="num">{h.summary.score}</b>점 {h.summary.grade}</span> : null}
+                  </span>
+                  <span className="ar-card__note">{note ? `${note.name} 쪽지` : '오늘의 쪽지'}</span>
+                  {h.summary?.q ? <span className="ar-card__q">{h.summary.q}</span> : null}
+                  {did ? (
+                    <span className="ar-card__plan">
+                      까치와 정한 일: {did.replace(/로$/, '로 했어요')}
+                      {row?.how ? <span className={`ar-how ar-how--${row.how === '잘 됐어' ? 'good' : 'bad'}`}>{row.how}</span> : null}
+                    </span>
+                  ) : null}
+                </>
+              );
+              return isToday ? (
+                <button key={`${h.date}/${h.concernKey}`} type="button" className="ar-card ar-card--today" onClick={() => onOpenToday(h.concernKey)}>
+                  {body}
+                  <span className="ar-card__go">다시 보기 ›</span>
+                </button>
+              ) : (
+                <div key={`${h.date}/${h.concernKey}`} className="ar-card">{body}</div>
+              );
+            })}
+          </section>
+        );
+      })}
+    </AppLayout>
+  );
+}

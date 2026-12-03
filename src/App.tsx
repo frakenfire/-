@@ -20,17 +20,18 @@ import { clashYears, pickDays, weekReport } from './lib/kkachiTalk.ts';
 import { computeFourScores } from './lib/concernScore.ts';
 import { findConcern, type ConcernKey } from './data/concerns.ts';
 import { AppLayout } from './components/AppLayout.tsx';
+import { ArchiveScreen } from './screens/ArchiveScreen.tsx';
 import {
   incrementDailyDrawCount, getDailyDrawCount,
   markVisit,
   updateStreak,
   peekStreak, loadSkipBirth } from './lib/storage.ts';
-import { clearAllData, saveTodayDraw, loadTodayDraw, drawnConcerns, type TodayDraw, loadTodayChecks, saveTodayChecks, checksOn, loadStamps, addStamp, weekCount, stampBonusUsed, spendStampBonus } from './lib/storage.ts';
+import { loadHistory, clearAllData, saveTodayDraw, loadTodayDraw, drawnConcerns, type TodayDraw, loadTodayChecks, saveTodayChecks, checksOn, loadStamps, addStamp, weekCount, stampBonusUsed, spendStampBonus } from './lib/storage.ts';
 import { personaOf, BAND_LABEL } from './data/todayPersona.ts';
 import { LUCK_NAME } from './data/scoreWhyCopy.ts';
 import { GRADE_KO } from './lib/luck.ts';
 import { getTrustedDateKey, subscribeSafeArea, subscribeBackEvent, closeAppView, logEvent, reportError, askReview, canAskNotification, askNotificationAgreement } from './lib/toss.ts';
-import { findZodiac } from './data/zodiac.ts';
+import { findZodiac, ZODIACS } from './data/zodiac.ts';
 import type { Zodiac, ZodiacId } from './data/zodiac.ts';
 import { findStarSign } from './data/starSign.ts';
 import type { StarSign, StarSignId } from './data/starSign.ts';
@@ -51,7 +52,19 @@ import { hashSeed } from './lib/dateSeed.ts';
 
 type ScreenName =
   | 'home' | 'pick' | 'reveal' | 'result' | 'compat' | 'birth'
-  | 'concern' | 'concernAsk';
+  | 'concern' | 'concernAsk' | 'archive';
+
+function isCompatLink(): boolean {
+  if (typeof window === 'undefined') return false;
+  const { hash, pathname, search } = window.location;
+  return hash === '#/compat' || pathname.endsWith('/compat') || new URLSearchParams(search).get('go') === 'compat';
+}
+
+function compatInviteWith(): ZodiacId | null {
+  if (typeof window === 'undefined') return null;
+  const w = new URLSearchParams(window.location.search).get('with');
+  return ZODIACS.some((z) => z.id === w) ? (w as ZodiacId) : null;
+}
 
 function wait(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -60,9 +73,10 @@ function wait(ms: number): Promise<void> {
 export default function App() {
   // 공유·딥링크로 재현 가능한 화면(궁합)은 URL 해시와 연결한다.
   // (결과·심층은 뽑기 시점 상태에 의존해 재현 대상이 아니므로 홈으로 시작)
-  const [screen, setScreenRaw] = useState<ScreenName>(() =>
-    typeof window !== 'undefined' && window.location.hash === '#/compat' ? 'compat' : 'home',
-  );
+  // 궁합 공유 링크(intoss://todaymyheart/compat?with=띠)로 들어오면 궁합 화면부터 연다(12-03).
+  // 링크가 경로로 오는지 해시로 오는지 토스에서 확인하지 못해 셋 다 본다
+  const [screen, setScreenRaw] = useState<ScreenName>(() => (isCompatLink() ? 'compat' : 'home'));
+  const inviteWith = useRef(compatInviteWith());
   // 뒤로가기는 '한 단계 앞' 으로 가야 한다. 화면마다 돌아갈 곳을 손으로 적어두면
   // 흐름이 바뀔 때마다 한 군데씩 틀어져서, 결국 어디서 눌러도 홈으로 떨어진다.
   // 그래서 지나온 길을 쌓아두고 그대로 되짚는다.
@@ -747,6 +761,9 @@ export default function App() {
       {screen === 'home' && (
         <HomeScreen
           onShareRanking={handleShareWeek}
+          onArchive={() => setScreen('archive')}
+          archiveCount={loadHistory().length}
+          onCompat={() => setScreen('compat')}
           todayNoteName={todayDraw ? NOTES.find((x) => x.id === todayDraw.noteId)?.name ?? null : null}
           onReopen={() => reopenToday()}
           today={todayDraw?.summary ? { ...todayDraw.summary, done: loadTodayChecks(dateKey, todayDraw.concernKey).done.length, ck: `${todayDraw.concernKey ?? ''}/${todayDraw.option ?? ''}/${todayDraw.noteId}` } : null}
@@ -880,6 +897,16 @@ export default function App() {
         </AppLayout>
       )}
 
+      {screen === 'archive' && (
+        <ArchiveScreen
+          history={loadHistory()}
+          today={dateKey}
+          onOpenToday={(c) => reopenToday(c)}
+          onStart={() => goBack()}
+          onBack={() => goBack()}
+        />
+      )}
+
       {screen === 'compat' && (
         <CompatScreen
           dateKey={dateKey}
@@ -890,6 +917,7 @@ export default function App() {
           onBack={() => goBack()}
           onAdUnlock={handleCompatAdUnlock}
           onShare={shareForUnlock}
+          initialFriendZodiac={inviteWith.current}
           onToast={flash}
         />
       )}

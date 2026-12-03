@@ -3966,3 +3966,46 @@ strong {
   font-weight: 500;
   color: var(--gray-500);
 }
+
+/* 쪽지 보관함(12-03) */
+.ar-sum { margin: var(--space-2) 0 0; font-size: 15px; line-height: 22.5px; color: var(--gray-700); }
+.ar-sum span { display: block; }
+.ar-chips { display: flex; gap: 8px; margin-top: var(--space-5); overflow-x: auto; scrollbar-width: none; }
+.ar-chips::-webkit-scrollbar { display: none; }
+.ar-chip { flex: none; padding: 8px 14px; border: 0; border-radius: 999px; background: var(--gray-100); font: inherit; font-size: 14px; line-height: 21px; font-weight: 600; color: var(--gray-700); }
+.ar-chip--on { background: var(--gray-800); color: var(--white); }
+.ar-empty { text-align: center; }
+.ar-empty__t { margin: 0; font-size: 17px; line-height: 25.5px; font-weight: 700; color: var(--gray-900); }
+.ar-empty__s { margin: 4px 0 var(--space-5); font-size: 15px; line-height: 22.5px; color: var(--gray-600); }
+.ar-day { margin-top: var(--space-6); }
+.ar-day__h { display: flex; align-items: center; gap: 6px; margin: 0 0 var(--space-2); font-size: 14px; line-height: 21px; font-weight: 600; color: var(--gray-600); }
+.ar-badge { padding: 2px 8px; border-radius: 999px; background: var(--brand-soft); color: var(--brand-strong); font-size: 12px; line-height: 18px; font-weight: 700; }
+.ar-card { display: flex; flex-direction: column; gap: 4px; width: 100%; margin-top: var(--space-2); padding: 16px 18px; border: 0; border-radius: 16px; background: var(--gray-50); text-align: left; font: inherit; color: var(--gray-700); }
+.ar-card--today { background: var(--white); box-shadow: 0 6px 20px rgba(0, 23, 51, 0.06); color: var(--gray-900); }
+.ar-card__top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.ar-card__kind { font-size: 13px; line-height: 19.5px; font-weight: 600; color: var(--gray-600); }
+.ar-card__score { font-size: 13px; line-height: 19.5px; color: var(--gray-600); }
+.ar-card__score b { font-size: 17px; color: var(--gray-900); }
+.ar-card__note { font-size: 17px; line-height: 25.5px; font-weight: 700; color: inherit; }
+.ar-card__q { font-size: 15px; line-height: 22.5px; color: var(--gray-700); word-break: keep-all; }
+.ar-card__plan { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 4px; font-size: 14px; line-height: 21px; color: var(--gray-700); word-break: keep-all; }
+.ar-how { padding: 1px 8px; border-radius: 999px; font-size: 12px; line-height: 18px; font-weight: 700; }
+.ar-how--good { background: var(--brand-soft); color: var(--brand-strong); }
+.ar-how--bad { background: var(--gray-200); color: var(--gray-700); }
+.ar-card__go { margin-top: 4px; font-size: 14px; line-height: 21px; font-weight: 600; color: var(--brand-strong); }
+
+/* 홈 더 보기: 보관함과 궁합 입구(12-03) */
+.hm-more { padding: 8px 0; }
+.hm-more__row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 14px 20px; border: 0; background: none; font: inherit; text-align: left; }
+.hm-more__body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.hm-more__t { font-size: 17px; line-height: 25.5px; font-weight: 600; color: var(--gray-900); }
+.hm-more__s { font-size: 14px; line-height: 21px; color: var(--gray-600); word-break: keep-all; }
+.hm-more__c { color: var(--gray-400); font-size: 18px; }
+
+/* 까치가 기억하는 것(12-03) */
+.kc-mem { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin: 0 0 var(--space-4); }
+.kc-mem__h { padding: 6px 12px; border: 0; border-radius: 999px; background: var(--gray-100); font: inherit; font-size: 13px; line-height: 19.5px; font-weight: 600; color: var(--gray-700); }
+.kc-mem__chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.kc-mem__chip { display: inline-flex; align-items: center; gap: 4px; padding: 6px 6px 6px 12px; border-radius: 999px; background: var(--white); box-shadow: inset 0 0 0 1px var(--gray-200); font-size: 13px; line-height: 19.5px; color: var(--gray-800); }
+.kc-mem__x { width: 24px; height: 24px; border: 0; border-radius: 50%; background: none; font: inherit; font-size: 15px; line-height: 1; color: var(--gray-500); }
+.kc-mem__done { font-size: 13px; line-height: 19.5px; color: var(--gray-600); }
