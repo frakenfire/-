@@ -20,12 +20,13 @@ export function StampCard({ stamps, streak, yesterdayDone = 0, id, note = true }
   const week = lastWeek(todayKey());
   const weekOn = week.filter((d) => stamps.includes(d.key)).length;
   const drawnToday = stamps.includes(todayKey());
-  // 선물 날: 연속 3일째, 7일째(7일마다). 쪽지가 광고 없이 열리고, 토스 포인트를 주고, 7일째엔 한 주 정리를 준다.
+  // 선물 날: 연속 3일째, 7일째(7일마다). 토스 포인트를 주고, 7일째엔 한 주 정리를 준다.
   // 광고 판단(App stampBonusDue)과 포인트(pointPolicy)와 같은 기준이다(12-03 점검: 기준이 둘이라 문장이 서로 어긋났다)
   const np = nextPoint(streak, drawnToday);
   const when = np.inDays === 0 ? `오늘 쪽지를 받으면 연속 ${np.day}일째예요.` : np.inDays === 1 ? `내일 오면 연속 ${np.day}일째예요.` : `매일 오면 ${np.inDays}일 뒤 연속 ${np.day}일째예요.`;
-  const gifts = [`쪽지가 광고 없이 열리고`, promoOn() ? `토스 포인트 ${np.won}원을 드려요.` : null, np.day % 7 === 0 ? '이번 주 운세 정리도 볼 수 있어요.' : null];
-  const giftLine = `${when} ${promoOn() ? `${gifts[0]} ${gifts[1]}` : '쪽지가 광고 없이 열려요.'}${gifts[2] ? ` ${gifts[2]}` : ''}`;
+  // 광고 없이 여는 선물은 없앴다(12-03 영업이익 40%). 선물은 토스 포인트와 7일째 한 주 정리
+  const gifts = [promoOn() ? `토스 포인트 ${np.won}원을 드려요.` : null, np.day % 7 === 0 ? '이번 주 운세 정리도 볼 수 있어요.' : null].filter(Boolean);
+  const giftLine = gifts.length ? `${when} ${gifts.join(' ')}` : '';
   return (
     <section className="sec-card rn-stamps" id={id} aria-label="출석체크">
       {/* 연속 일수를 크게. 잃기 아까운 숫자가 눈에 보여야 내일 또 연다(듀오링고 연속 기록). */}
@@ -60,7 +61,7 @@ export function StampCard({ stamps, streak, yesterdayDone = 0, id, note = true }
           );
         })}
       </ol>
-      <p className="rn-gift">{giftLine}</p>
+      {giftLine ? <p className="rn-gift">{giftLine}</p> : null}
       {promoOn() && note ? <p className="rn-gift__note">하루라도 빠지면 연속 일수는 처음부터 다시 세요. 예산이 다 쓰이면 토스 포인트는 일찍 끝날 수 있고, 사전 고지 없이 중단될 수 있어요.</p> : null}
       {yesterdayDone > 0 ? <p className="rn-stamps__hint">어제는 할 일 {yesterdayDone}개를 했어요.</p> : null}
     </section>

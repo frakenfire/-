@@ -5,7 +5,7 @@ import { loadTalk, saveTalk } from './storage.ts';
 
 const AI_URL = 'https://todaynote-ai.vercel.app/api/ask';
 /** 고민 하나에 하루 무료로 물을 수 있는 수, 광고 한 번에 더해 주는 수, 광고를 볼 수 있는 수(11-30 사장님: 광고 좀 더 걸고) */
-export const AI_FREE = 2;
+export const AI_FREE = 1; // 12-03 영업이익 40%: 무료는 하루 고민당 1번, 더 묻는 건 광고 한 번에 2번
 export const AI_PER_AD = 2;
 export const MAX_ADS = 3;
 

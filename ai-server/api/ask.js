@@ -59,13 +59,14 @@ function clean(t) {
 }
 
 let USE = { calls: 0, in: 0, out: 0 };
+// 12-03 영업이익 40%: Flash 한 번 약 6원 → Flash-Lite 약 1.3원. 버튼 답은 AI 를 안 쓰고, 직접 묻는 질문만 여기로 온다
 async function gemini(key, prompt, withThink) {
   const body = {
     systemInstruction: { parts: [{ text: SYSTEM }] },
     contents: [{ role: 'user', parts: [{ text: prompt }] }],
     generationConfig: { maxOutputTokens: 500, temperature: 0.6, ...(withThink ? { thinkingConfig: { thinkingBudget: 0 } } : {}) },
   };
-  const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent', {
+  const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent', {
     method: 'POST',
     headers: { 'x-goog-api-key': key, 'content-type': 'application/json' },
     body: JSON.stringify(body),

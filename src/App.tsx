@@ -26,11 +26,11 @@ import {
   markVisit,
   updateStreak,
   peekStreak, loadSkipBirth } from './lib/storage.ts';
-import { loadHistory, clearAllData, saveTodayDraw, loadTodayDraw, drawnConcerns, type TodayDraw, loadTodayChecks, saveTodayChecks, checksOn, loadStamps, addStamp, stampBonusUsed, spendStampBonus } from './lib/storage.ts';
+import { loadHistory, clearAllData, saveTodayDraw, loadTodayDraw, drawnConcerns, type TodayDraw, loadTodayChecks, saveTodayChecks, checksOn, loadStamps, addStamp } from './lib/storage.ts';
 import { personaOf, BAND_LABEL } from './data/todayPersona.ts';
 import { LUCK_NAME } from './data/scoreWhyCopy.ts';
 import { GRADE_KO } from './lib/luck.ts';
-import { pointFor, pointDay } from './lib/pointPolicy.ts';
+import { pointFor } from './lib/pointPolicy.ts';
 import { givePointToday, getTrustedDateKey, subscribeSafeArea, subscribeBackEvent, closeAppView, logEvent, reportError, askReview, canAskNotification, askNotificationAgreement } from './lib/toss.ts';
 import { findZodiac, ZODIACS } from './data/zodiac.ts';
 import type { Zodiac, ZodiacId } from './data/zodiac.ts';
@@ -172,17 +172,7 @@ export default function App() {
   const [checks, setChecks] = useState(() => loadTodayChecks(todayKey()));
   useEffect(() => { setChecks(loadTodayChecks(dateKey)); }, [dateKey]);
   const [stamps, setStamps] = useState(() => loadStamps());
-  // 연속 3일째, 7일째(7일마다 반복) 첫 쪽지는 광고 없이 연다. 토스 포인트를 주는 날과 같은 날이다(pointPolicy).
-  // 예전엔 '최근 7일 중 도장 수' 로 셌더니 매일 오는 사람은 8일째부터 날마다 7이 돼서 광고가 영영 안 나왔고,
-  // 포인트(연속 일수)와 기준이 달라 광고 바로 뒤에 포인트가 뜨는 날도 생겼다(12-03 점검).
-  function stampBonusDue(): boolean {
-    return pointDay(streakToBe()) && !stampBonusUsed(dateKey);
-  }
-  // 오늘 첫 쪽지를 받으면 연속 며칠째가 되는지. 오늘 이미 받았으면 지금 값 그대로
-  function streakToBe(): number {
-    const s = peekStreak(dateKey, yesterdayKey);
-    return loadStamps().includes(dateKey) ? s : s + 1;
-  }
+  // 출석 선물로 광고 없이 여는 날은 없앴다(12-03 영업이익 40%: 하루 광고 한 번이 이 앱 수익의 거의 전부다)
   function toggleCheck(i: number) {
     const done = checks.done.includes(i) ? checks.done.filter((x) => x !== i) : [...checks.done, i];
     // 체크는 지금 보고 있는 고민 몫으로 남긴다
@@ -219,7 +209,7 @@ export default function App() {
   }, [dateKey]);
   // 쪽지를 고르면 광고가 나오는지(yesterdayKey 를 쓰므로 그 아래에 둔다, 12-03 위에 두었다가 앱이 켜지자마자 멈췄다). 고르는 화면과 로딩에서 미리 알린다.
   // handlePick 은 뽑은 횟수를 먼저 올리고 규칙을 보므로 그 시점의 값은 늘 1 이상이다.
-  const noteAdNext = shouldShowNoteAd(getDailyDrawCount(dateKey) + 1, paidAtEntry.current || stampBonusDue());
+  const noteAdNext = shouldShowNoteAd(getDailyDrawCount(dateKey) + 1, paidAtEntry.current);
   // 스트릭은 '앱을 연 순간'이 아니라 '쪽지를 뽑은 날' 기준으로 오른다(handlePick).
   // 홈에는 부작용 없이 현재 값만 보여준다.
   const [streak, setStreak] = useState(() => peekStreak(dateKey, yesterdayKey));
@@ -416,9 +406,7 @@ export default function App() {
       // 사용자가 닫아도 아래로 그냥 내려가 결과를 연다 - 광고를 봐야만
       // 열리는 앱이 되면 심사에서 걸린다.
       const drawsToday = incrementDailyDrawCount(dateKey);
-      const bonus = stampBonusDue();
-      if (bonus) spendStampBonus(dateKey);
-      if (shouldShowNoteAd(drawsToday, paidAtEntry.current || bonus)) {
+      if (shouldShowNoteAd(drawsToday, paidAtEntry.current)) {
         // 로딩 멘트는 0.62초마다 넘어가 마지막('광고가 끝나면 결과가 열려요')이 1.9초쯤 나온다.
         // 그걸 읽을 틈을 주고 광고를 띄운다 - 예고 없이 뜨면 이상하다는 실기기 지적.
         await wait(1200);

@@ -473,17 +473,6 @@ export function addStamp(date: string): string[] {
   return next;
 }
 
-// 도장 보상(한 주 세 번째, 일곱 번째)을 받은 날. 같은 날 두 번 주지 않는다.
-const STAMP_BONUS_KEY = 'tomorrowNoteStampBonus';
-export function stampBonusUsed(date: string): boolean {
-  return safeGet(STAMP_BONUS_KEY) === date;
-}
-export function spendStampBonus(date: string): void {
-  safeSet(STAMP_BONUS_KEY, date);
-}
-
-// 오늘을 포함한 최근 7일 중 도장 찍힌 날 수
-
 // 오늘의 답 기록. 다음 날 '어제의 답' 으로 보여 준다(같은 물음에 답이 날마다 바뀌는 게 보여야 또 연다).
 // { '2026-10-26': { 'love/some': '연락하세요. 고백은 아직' } } 꼴, 최근 14일만 둔다.
 const ANSWER_LOG_KEY = 'todayAnswerLog';

@@ -23,6 +23,7 @@ import { askKkachi, AI_FREE, AI_PER_AD, MAX_ADS, type AiTurn } from '../lib/kkac
 import { showRewardAd, isRewarded, isUnsupportedFreePass } from '../lib/ads.ts';
 import { AdBadge } from './AdNotice.tsx';
 import { promoOn, type NotiAgreement } from '../lib/toss.ts';
+import { POINT_RULE } from '../lib/pointPolicy.ts';
 
 
 const LUCK_NAME: Record<ConcernKey, string> = { love: '연애운', work: '직장운', money: '금전운', people: '대인운', health: '건강운', mind: '마음운' };
@@ -112,7 +113,7 @@ type Props = {
   onAskNoti?: () => Promise<NotiAgreement>;
 };
 
-const PROMO_LINE = '연속으로 쪽지를 받으면 3일째에 토스 포인트 3원, 7일째에 10원을 드려요. 자세한 조건은 홈에서 볼 수 있어요.';
+const PROMO_LINE = `${POINT_RULE} 자세한 조건은 홈에서 볼 수 있어요.`;
 const NOTI_YES = '응, 알려 줘';
 const NOTI_NO = '괜찮아';
 // '괜찮아' 는 토스 동의 창을 띄우기 전이라 한 번 더 묻는다. 사흘 뒤에 한 번만(두 번 거절하면 더 안 묻는다)
@@ -233,8 +234,8 @@ export function KkachiChat(p: Props) {
   const fresh = useRef(new Set<string>());
   // 버튼을 누르면 AI 가 그 답을 받아 이어 말한다(12-02 사장님: AI가 다 개입하게, 똑같은 얘기만 하지 않게).
   // 미리 써 둔 말은 AI 가 못 줄 때만 쓴다. 이 답은 무료 질문 횟수에 안 센다
-  const [reacts, setReacts] = useState<Record<string, string>>(() => readJson(`react:${p.dateKey}:${ck}`, {}));
-  const [reacting, setReacting] = useState<string | null>(null);
+  const [reacts] = useState<Record<string, string>>(() => readJson(`react:${p.dateKey}:${ck}`, {}));
+  const reacting = null as string | null;
   const freshReact = useRef(new Set<string>());
   const [yHow, setYHow] = useState(() => loadTalk(`how:${lastKey}:${lastCk}`));
   // 내 이야기: '답|날짜' 로 둔다. 오늘 전에 답한 것만 기억 목록에 꺼낸다
@@ -424,18 +425,8 @@ export function KkachiChat(p: Props) {
     if (reacting === key) { if (!stopped) { items.push(<Typing />); stopped = true; } return; }
     bot(<Lines text={reacts[key] ?? fallback} stagger={freshReact.current.has(key)} />, face);
   };
-  const startReact = (key: string, q: string, a: string) => {
-    setReacting(key);
-    void (async () => {
-      const [r] = await Promise.all([askKkachi(`까치가 물은 것: ${q}
-내가 누른 답: ${a}`, ctx, history(), 'reply'), new Promise((res) => window.setTimeout(res, 1200))]);
-      if (r) {
-        freshReact.current.add(key);
-        setReacts((m) => { const nx = { ...m, [key]: r.a }; saveTalk(`react:${p.dateKey}:${ck}`, JSON.stringify(nx)); return nx; });
-      }
-      setReacting(null);
-    })();
-  };
+  // 버튼 답은 미리 써 둔 문장으로 한다(12-03 영업이익 40%: 버튼 답마다 AI 를 부르면 하루 광고 수익보다 AI 비용이 컸다).
+  // 오늘 이미 AI 가 써 둔 답(reacts)은 그대로 보여 준다
 
   const CONT = '이어서 할래';
   const NEW = '새로 볼래';
@@ -455,7 +446,7 @@ export function KkachiChat(p: Props) {
       said('how', yHow === '잘 됐어'
         ? (p.band === 'hard' ? `잘했어요. 다만 오늘은 ${luckName}이 ${p.score}점으로 조금 약한 날이라, 어제보다 조금 가볍게 이어 가 보세요.` : (p.band === 'good' ? `잘했어요. 오늘은 ${luckName}이 ${p.score}점으로 좋은 날이라 어제 하던 걸 그대로 이어 가 보세요.` : `잘했어요. 오늘은 ${luckName}이 ${p.score}점으로 무난한 날이라 어제 하던 걸 차분히 이어 가 보세요.`))
         : (p.band === 'good' ? `그랬군요. 그래도 오늘은 ${luckName}이 ${p.score}점으로 ${(p.delta ?? 0) > 0 ? '어제보다 나은' : '좋은'} 날이라 다시 해 보기 좋아요.` : `그랬군요. 그런 날도 있어요. 오늘은 쪽지에 적은 하지 말아야 할 일부터 피해 가 보세요.`));
-    } else ask(['잘 됐어', '별로였어'], (v) => { startReact('how', `${lastWhen} ${didOf(yPlan)} 했죠. 해 보니 어땠어요?`, v); saveTalk(`how:${lastKey}:${lastCk}`, v); writeLog(readLog().map((r) => (r.d === lastKey && (r.c ?? ck) === lastCk ? { ...r, how: v, hd: p.dateKey } : r))); setYHow(v); });
+    } else ask(['잘 됐어', '별로였어'], (v) => { saveTalk(`how:${lastKey}:${lastCk}`, v); writeLog(readLog().map((r) => (r.d === lastKey && (r.c ?? ck) === lastCk ? { ...r, how: v, hd: p.dateKey } : r))); setYHow(v); });
   }
 
   const yearTalk = thisYear && nextYear
@@ -514,7 +505,6 @@ export function KkachiChat(p: Props) {
       said(`ask:${today.id}`, tip && !clashes(p.concernKey, opt, tip) ? `그렇군요. ${tip.replace(/^[^.]*하셨죠\.\s*/, '')}` : '그렇군요. 기억해 둘게요.');
     } else {
       ask(today.options, (v) => {
-        startReact(`ask:${today.id}`, today.q, v);
         const val = `${v}|${p.dateKey}`;
         saveTalk(askKey(today.id), val);
         saveTalk(`askedIn:${p.dateKey}:${ck}`, today.id);
@@ -539,7 +529,7 @@ export function KkachiChat(p: Props) {
         const reply = tq.reply[todayQ]?.[p.band];
         said(`tq:${tq.id}`, reply && !clashes(p.concernKey, opt, reply) ? reply : '그렇군요. 기억해 둘게요.');
       } else {
-        ask(tq.options, (v) => { startReact(`tq:${tq.id}`, tq.q, v); saveTalk(`todayQ:${p.dateKey}:${ck}`, v); setTodayQ(v); });
+        ask(tq.options, (v) => { saveTalk(`todayQ:${p.dateKey}:${ck}`, v); setTodayQ(v); });
       }
     }
   }
@@ -562,7 +552,11 @@ export function KkachiChat(p: Props) {
       : /괜찮아요\.$/.test(ansSents[0]) ? ansSents[0].replace(/괜찮아요\.$/, '괜찮다고 했어요.')
       : /해요\.$/.test(ansSents[0]) ? ansSents[0].replace(/해요\.$/, '하다고 했어요.')
       : `${ansSents[0].replace(/\.$/, '')}라고 했어요.`;
-    const then = (closeOpts[k]?.then ?? '').replace(/^좋아요\.\s*/, '').replace(/^오늘은\s*/, '');
+    // 지난번과 같은 쪽을 고르면 같은 말을 되풀이하지 않고 오늘 쪽지의 할 일로 이어 준다(12-03: 버튼 답을 미리 쓴 문장으로 되돌리며)
+    const again = !!yPlanSaved && btnOf(yPlanSaved) === btnOf(plan) && !!doItems[0];
+    const then = again
+      ? `${lastWhen === '어제' ? '어제' : '지난번'}와 같은 쪽을 골랐네요. 그럼 오늘은 쪽지의 할 일 첫 번째부터 해 보세요. ${doItems[0].action}예요.`
+      : (closeOpts[k]?.then ?? '').replace(/^좋아요\.\s*/, '').replace(/^오늘은\s*/, '');
     // 고른 쪽이 오늘 운과 맞는지 한마디 붙인다. 0 은 적극적인 쪽, 1 은 조심하는 쪽
     const fit = k === 0
       ? (holdBack ? `쪽지에서는 ${noteSaid} 그래도 하기로 했다면 이렇게 해 보세요.` : p.band === 'hard' ? `좋아요. 오늘은 가볍게 해 보는 정도가 좋아요.` : p.band === 'good' ? `좋아요. 오늘은 ${luckName}이 ${p.score}점이라 해 볼 만한 날이에요.` : `좋아요. 쪽지에서는 ${noteSaid} 그 선을 지키면서 해 보세요.`)
@@ -573,7 +567,6 @@ export function KkachiChat(p: Props) {
     closing = `오늘은 여기까지 할게요. ${luckyBye} 해 보고 어땠는지${nextYear && !yearDone ? `, 그리고 ${nextYear.label} ${luckName} 이야기는` : '는'} 내일 쪽지에서 이어서 해요.`;
   } else ask(closeOpts.map((o) => o.btn), (v) => {
     const o = closeOpts.find((x) => x.btn === v)!;
-    startReact('plan', closeQ, v);
     const val = `${o.btn}|${o.did}`;
     saveTalk(`plan:${p.dateKey}:${ck}`, val);
     writeLog([...readLog().filter((r) => !(r.d === p.dateKey && r.c === ck)), { d: p.dateKey, c: ck, plan: val }]);
