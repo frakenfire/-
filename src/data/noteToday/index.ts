@@ -74,7 +74,15 @@ const BY_OPTION: Record<string, Record<string, string>> = {
   },
 };
 
-export function noteTodayOf(noteId: string, concern: ConcernKey | null, optionKey: string | null = null): string | null {
+// again: 어제 같은 고민으로 같은 쪽지를 뽑았다. 어제와 같은 한마디가 또 나오지 않게 다른 문장을 고른다(12-03)
+export function noteTodayOf(noteId: string, concern: ConcernKey | null, optionKey: string | null = null, again = false): string | null {
+  if (again) {
+    const first = noteTodayOf(noteId, concern, optionKey);
+    // 다른 고민 칸의 문장은 그 고민 얘기라 쓰지 않는다. 고민 문장 대신 고민 없는 문장, 그것도 같으면 그대로
+    const pool = [NOTE_TODAY[noteId]?.[concern ?? 'none'], NOTE_TODAY[noteId]?.none]
+      .filter((t): t is string => !!t && t !== first && !(concern && clashes(concern, optionKey, t)));
+    return pool[0] ?? first;
+  }
   const over = concern && optionKey ? BY_OPTION[`${concern}/${optionKey}`]?.[noteId] : undefined;
   if (over) return over;
   const own = NOTE_TODAY[noteId]?.[concern ?? 'none'] ?? null;

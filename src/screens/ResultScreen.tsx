@@ -21,7 +21,7 @@ import { noteTodayOf, NOTE_KIND } from '../data/noteToday/index.ts';
 import { todayAnswerOf } from '../data/todayAnswer.ts';
 import { FeedbackCard } from '../components/FeedbackCard.tsx';
 import { Icon } from '../components/Icon.tsx';
-import { saveAnswer, loadAnswer } from '../lib/storage.ts';
+import { saveAnswer, loadAnswer, loadHistory } from '../lib/storage.ts';
 
 // 행운의 아이템 '시간', '방향' 을 고민에 맞는 일로 푸는 문장. 값(시간, 방향)을 문장 안에 넣는다
 // 고른 상황과 오늘 답을 모르는 줄이라 '~이 있다면' 으로 쓴다(11-30: 혼자인 사람에게 '마음이 가는 사람에게 연락', 쉬라는 날에 '운동은')
@@ -172,7 +172,9 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
   }, [headScore]);
 
   // 뽑은 쪽지가 오늘 하는 말. 고민을 골라 들어왔으면 그 고민의 말로.
-  const noteMsg = noteTodayOf(note.id, deep ? deep.concernKey : null, deep ? deep.read.optionKey : null);
+  // 어제 같은 고민으로 같은 쪽지를 뽑았으면 한마디를 바꾸고, 까치가 같은 쪽지라고 알려 준다(12-03)
+  const again = !!yesterdayKey && loadHistory().some((h) => h.date === yesterdayKey && h.noteId === note.id && (h.concernKey ?? null) === (deep ? deep.concernKey : null));
+  const noteMsg = noteTodayOf(note.id, deep ? deep.concernKey : null, deep ? deep.read.optionKey : null, again);
   // 오늘의 운세 판정 한 줄. 점신처럼 점수 바로 밑에 둔다(사장님 2026-10-26: 판정 먼저, 풀이는 그다음).
   const decision = deep ? deep.read.todayDecision : todayVibe(todayKey()).decision;
   const verdict = decision.overall.headline.split(/(?<=[.!?])\s+/)[0];
@@ -247,7 +249,7 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
           dateKey={todayKey()}
           yesterdayKey={yesterdayKey ?? ''}
           bird={kkachiFor(headScore, todayBand, deep.concernKey)}
-          note={{ id: note.id, name: note.name, kind: NOTE_KIND[note.id] ?? '응원', kindClass: NOTE_KIND_CLASS[NOTE_KIND[note.id] ?? '응원'], msg: noteMsg }}
+          note={{ id: note.id, name: note.name, kind: NOTE_KIND[note.id] ?? '응원', kindClass: NOTE_KIND_CLASS[NOTE_KIND[note.id] ?? '응원'], msg: noteMsg, again }}
           onDone={() => setChatDone(true)}
           onAskNoti={onAskNoti ? () => onAskNoti(true) : undefined}
         />

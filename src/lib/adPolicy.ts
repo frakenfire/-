@@ -22,7 +22,8 @@ export function shouldShowNoteAd(drawsToday: number, paidAtEntry = false): boole
   if (paidAtEntry) return false;
   // 뽑은 횟수가 안 세진 자리(0)에서 부르면 규칙이 도는지 알 수 없다.
   // 호출부가 반드시 먼저 세도록 못 박는다 - noteAd.test 가 순서를 본다.
-  // 전면 광고는 하루 첫 장에만 붙인다(12-03). 쪽지마다 붙였더니 두 번째 고민을 보는 사람이
-  // 한 흐름에 광고를 두 번 봤다(지인 피드백). 같은 사람 과다 노출은 광고 품질 기준에도 걸린다.
-  return drawsToday === 1;
+  // 새 쪽지(새 주제)마다 전면 광고 한 번(12-03 사장님: 매일 새 쪽지도, 주제가 달라져도 광고).
+  // 한 흐름에 두 번은 안 된다: 결과 화면에서 광고를 보고 다른 고민을 연 길(paidAtEntry)은 위에서 건너뛴다.
+  // 같은 고민을 다시 여는 건(오늘 쪽지 다시 보기) 여기를 거치지 않아 광고가 없다.
+  return drawsToday >= 1;
 }

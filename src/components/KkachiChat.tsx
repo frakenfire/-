@@ -106,7 +106,7 @@ type Props = {
   yesterdayKey: string;
   bird: string;
   /** 뽑은 쪽지(11-30 사장님: 쪽지 고르는 것도 운이다. 다른 장을 뽑으면 다른 쪽지가 나와야 한다) */
-  note: { id: string; name: string; kind: string; kindClass: string; msg: string | null };
+  note: { id: string; name: string; kind: string; kindClass: string; msg: string | null; again?: boolean };
   /** 마지막 질문에 답하면 부른다. 결과 화면은 그때 아래 내용을 연다 */
   onDone?: () => void;
   /** 알림을 아직 안 물었을 때만 온다. 대화 끝에 까치가 직접 묻는다(12-02 사장님: 계속 들어올 수 있는 통로) */
@@ -418,7 +418,7 @@ export function KkachiChat(p: Props) {
   // 어느 질문에서든 '오늘은 그만할래' 로 끝낼 수 있다.
   // 쪽지 내용을 먼저 다 보여 주고, 묻는 건 그다음에 한다(사장님 11-24: 쪽지를 뽑았는데 질문부터 나오면 말이 안 된다)
   // 뽑은 쪽지를 까치가 받아 준다. 다시 뽑아도 어떤 쪽지가 왔는지 대화가 먼저 짚는다(11-30)
-  bot(`까치가 ${p.note.name} 쪽지를 물어 왔어요.`, KKACHI.happy);
+  bot(p.note.again ? <><span className="kc-s">{`까치가 어제와 같은 ${p.note.name} 쪽지를 또 물어 왔어요.`}</span><span className="kc-s">같은 쪽지라도 오늘 한마디와 할 일은 오늘 날에 맞춰 새로 적었어요.</span></> : `까치가 ${p.note.name} 쪽지를 물어 왔어요.`, KKACHI.happy);
 
   // AI 가 이어 말한 답(없으면 미리 써 둔 말). 받는 중이면 '쓰는 중' 에서 멈춘다
   const said = (key: string, fallback: string, face?: string) => {

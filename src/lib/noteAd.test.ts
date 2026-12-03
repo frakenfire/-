@@ -5,10 +5,10 @@ import { shouldShowNoteAd } from './adPolicy.ts';
 
 // 첫 장부터 광고를 붙인다. 하루 한 장 뽑고 나가는 사람이 대부분이라
 // 첫 장을 빼면 광고가 거의 안 뜬다.
-test('전면 광고는 하루 첫 장에만 붙는다', () => {
+test('새 쪽지(새 주제)마다 광고 자리다', () => {
   assert.equal(shouldShowNoteAd(1), true);
-  assert.equal(shouldShowNoteAd(2), false);
-  assert.equal(shouldShowNoteAd(9), false);
+  assert.equal(shouldShowNoteAd(2), true);
+  assert.equal(shouldShowNoteAd(9), true);
 });
 
 // 세지도 않고 부르면 규칙이 도는지 알 수 없다.
