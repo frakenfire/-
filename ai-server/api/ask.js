@@ -58,6 +58,7 @@ function clean(t) {
   return plain(t).replace(/[“”]/g, '"').replace(/[‘’']/g, '').replace(/[·…]/g, ' ').replace(/습니다/g, '어요').replace(/그렇답니다/g, '그래요').replace(/답니다/g, '대요').replace(/이유에요/g, '이유예요').replace(/당신의/g, '내').replace(/당신이/g, '내가').replace(/당신을/g, '나를').replace(/당신은/g, '나는').replace(/당신\s?/g, '').replace(/\s+\n/g, '\n').trim();
 }
 
+let USE = { calls: 0, in: 0, out: 0 };
 async function gemini(key, prompt, withThink) {
   const body = {
     systemInstruction: { parts: [{ text: SYSTEM }] },
@@ -71,6 +72,8 @@ async function gemini(key, prompt, withThink) {
   });
   if (!r.ok) return { status: r.status, text: null };
   const j = await r.json();
+  // 원가를 재려고 토큰 수를 같이 돌려준다(12-03)
+  USE.calls++; USE.cached = (USE.cached ?? 0) + (j.usageMetadata?.cachedContentTokenCount ?? 0); USE.in += j.usageMetadata?.promptTokenCount ?? 0; USE.out += (j.usageMetadata?.candidatesTokenCount ?? 0) + (j.usageMetadata?.thoughtsTokenCount ?? 0);
   return { status: 200, text: j.candidates?.[0]?.content?.parts?.map((p) => p.text ?? '').join('') ?? null };
 }
 
@@ -99,6 +102,7 @@ export default async function handler(req, res) {
   used.set(did, n + 1);
   total++;
 
+  USE = { calls: 0, in: 0, out: 0 };
   const past = history.map((h) => `사용자: ${String(h.q ?? '').slice(0, 120)}\n까치: ${String(h.a ?? '').slice(0, 400)}`).join('\n');
   // reply: 까치가 버튼으로 물은 것에 사용자가 답했다. 그 답을 받아 이어 말한다(12-02 사장님: AI가 다 개입하게, 똑같은 얘기만 하지 않게)
   const prompt = mode === 'reply'
@@ -111,13 +115,15 @@ export default async function handler(req, res) {
     return { status: o.status, ...split(o.text) };
   };
   let out = await ask1();
-  const off = (t) => BANNED.test(t) || BANMAL(t) || wrongNums(t, ctx).length > 0;
+  // 높임말은 plain() 이 풀어 준다. 풀고 나서도 걸릴 때만 다시 쓴다(12-03 원가: 다시 쓰기의 대부분이 '셨' 이었고 plain 이 고칠 수 있는 것이었다)
+  const off = (t) => { const p = plain(t); return BANNED.test(p) || BANMAL(p) || wrongNums(p, ctx).length > 0; };
+  if (out.a && off(out.a)) USE.why = [BANNED.test(out.a) && `금지어:${out.a.match(BANNED)?.[0]}`, BANMAL(out.a) && `반말:${out.a.match(/[가-힣](?<!요)[.!](\s|$)/)?.[0]}`, wrongNums(out.a, ctx).length && `숫자:${wrongNums(out.a, ctx).join(',')}`].filter(Boolean).join(' ');
   if (out.a && off(out.a)) { const again = await ask1(); if (again.a && !bad(again.a) && !wrongNums(again.a, ctx).length) out = again; }
   if (out.a && wrongNums(out.a, ctx).length) out.a = dropWrong(out.a, ctx);
   if (out.a && BANNED.test(out.a)) out.a = out.a.replace(/(기운|에너지|흐름)(이|가)/g, '분위기가').replace(/(기운|에너지|흐름)(을|를)/g, '분위기를').replace(/(기운|에너지|흐름)(은|는)/g, '분위기는').replace(/기운|에너지|흐름/g, '분위기');
   if (out.a && !ctx.includes('어제 사용자가')) out.a = out.a.replace(FAKE_YDAY, '').trim();
   if (!out.a || out.a.length < 8) return res.status(502).json({ error: 'empty', status: out.status });
-  return res.status(200).json({ a: clean(out.a), next: mode === 'reply' ? [] : out.next, left: PER_DEVICE - n - 1 });
+  return res.status(200).json({ a: clean(out.a), next: mode === 'reply' ? [] : out.next, left: PER_DEVICE - n - 1, u: USE });
 }
 
 function split(text) {

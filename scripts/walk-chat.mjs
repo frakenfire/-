@@ -8,6 +8,9 @@ const out = process.argv[2] || 'walk.txt';
 const b = await chromium.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe' });
 const page = await b.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 const sleep = (ms) => page.waitForTimeout(ms);
+// AI 원가 재기(12-03): 서버가 돌려주는 토큰 수를 모은다
+const tok = { calls: 0, in: 0, cached: 0, out: 0, req: 0 };
+page.on('response', async (r) => { if (!/todaynote-ai/.test(r.url()) || r.request().method() !== 'POST') return; try { const j = await r.json(); if (j.u) { if (j.u.why) console.log('다시 쓴 이유:', j.u.why); tok.req++; tok.calls += j.u.calls; tok.in += j.u.in; tok.cached += j.u.cached ?? 0; tok.out += j.u.out; } } catch { /* 무시 */ } });
 const text = async () => (await page.evaluate(() => document.querySelector('.kc')?.innerText ?? '')).replace(/\n{2,}/g, '\n');
 const labels = () => page.locator('.kc-pick').allInnerTexts();
 const log = [];
@@ -70,4 +73,5 @@ for (const pickLast of PAIRS ? [!process.env.FIRST] : [true, false]) {
   }
 }
 writeFileSync(out, log.join('\n'));
+console.log('AI 원가', JSON.stringify(tok));
 await b.close();
