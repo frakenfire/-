@@ -214,7 +214,8 @@ export function clearAllData(): boolean {
     for (let i = 0; i < window.localStorage.length; i++) {
       const k = window.localStorage.key(i);
       // '오늘의 답' 기록만 접두사가 다르다(ANSWER_LOG_KEY)
-      if (k && (k.startsWith('tomorrowNote') || k === 'todayAnswerLog')) doomed.push(k);
+      // 보관함(kkachiNoteHistory)과 받은 토스 포인트 합계도 지운다. 받은 날(kkachiPoint:pointDay)은 남겨 같은 날 다시 받지 않게 한다
+      if (k && (k.startsWith('tomorrowNote') || k === 'todayAnswerLog' || k === 'kkachiNoteHistory' || k === 'kkachiPoint:pointTotal')) doomed.push(k);
     }
     for (const k of doomed) window.localStorage.removeItem(k);
     return true;
@@ -482,13 +483,6 @@ export function spendStampBonus(date: string): void {
 }
 
 // 오늘을 포함한 최근 7일 중 도장 찍힌 날 수
-export function weekCount(stamps: string[], today: string): number {
-  const end = Date.parse(`${today}T12:00:00Z`);
-  return stamps.filter((d) => {
-    const gap = Math.round((end - Date.parse(`${d}T12:00:00Z`)) / 86400000);
-    return gap >= 0 && gap < 7;
-  }).length;
-}
 
 // 오늘의 답 기록. 다음 날 '어제의 답' 으로 보여 준다(같은 물음에 답이 날마다 바뀌는 게 보여야 또 연다).
 // { '2026-10-26': { 'love/some': '연락하세요. 고백은 아직' } } 꼴, 최근 14일만 둔다.

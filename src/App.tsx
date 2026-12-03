@@ -26,11 +26,11 @@ import {
   markVisit,
   updateStreak,
   peekStreak, loadSkipBirth } from './lib/storage.ts';
-import { loadHistory, clearAllData, saveTodayDraw, loadTodayDraw, drawnConcerns, type TodayDraw, loadTodayChecks, saveTodayChecks, checksOn, loadStamps, addStamp, weekCount, stampBonusUsed, spendStampBonus } from './lib/storage.ts';
+import { loadHistory, clearAllData, saveTodayDraw, loadTodayDraw, drawnConcerns, type TodayDraw, loadTodayChecks, saveTodayChecks, checksOn, loadStamps, addStamp, stampBonusUsed, spendStampBonus } from './lib/storage.ts';
 import { personaOf, BAND_LABEL } from './data/todayPersona.ts';
 import { LUCK_NAME } from './data/scoreWhyCopy.ts';
 import { GRADE_KO } from './lib/luck.ts';
-import { pointFor } from './lib/pointPolicy.ts';
+import { pointFor, pointDay } from './lib/pointPolicy.ts';
 import { givePointToday, getTrustedDateKey, subscribeSafeArea, subscribeBackEvent, closeAppView, logEvent, reportError, askReview, canAskNotification, askNotificationAgreement } from './lib/toss.ts';
 import { findZodiac, ZODIACS } from './data/zodiac.ts';
 import type { Zodiac, ZodiacId } from './data/zodiac.ts';
@@ -172,16 +172,17 @@ export default function App() {
   const [checks, setChecks] = useState(() => loadTodayChecks(todayKey()));
   useEffect(() => { setChecks(loadTodayChecks(dateKey)); }, [dateKey]);
   const [stamps, setStamps] = useState(() => loadStamps());
-  // 최근 7일 중 3번째, 7번째로 온 날의 첫 쪽지는 광고 없이 연다. 하루 빠져도 0으로 안 돌린다
-  // (조사: 끊기면 처음부터인 장치는 하루 놓친 사람을 떠나게 한다).
+  // 연속 3일째, 7일째(7일마다 반복) 첫 쪽지는 광고 없이 연다. 토스 포인트를 주는 날과 같은 날이다(pointPolicy).
+  // 예전엔 '최근 7일 중 도장 수' 로 셌더니 매일 오는 사람은 8일째부터 날마다 7이 돼서 광고가 영영 안 나왔고,
+  // 포인트(연속 일수)와 기준이 달라 광고 바로 뒤에 포인트가 뜨는 날도 생겼다(12-03 점검).
   function stampBonusDue(): boolean {
-    const s = loadStamps();
-    const n = weekCount(s.includes(dateKey) ? s : [...s, dateKey], dateKey);
-    return [3, 7].includes(n) && !stampBonusUsed(dateKey);
+    return pointDay(streakToBe()) && !stampBonusUsed(dateKey);
   }
-  // 쪽지를 고르면 광고가 나오는지. 고르는 화면과 로딩에서 미리 알린다.
-  // handlePick 은 뽑은 횟수를 먼저 올리고 규칙을 보므로 그 시점의 값은 늘 1 이상이다.
-  const noteAdNext = shouldShowNoteAd(getDailyDrawCount(dateKey) + 1, paidAtEntry.current || stampBonusDue());
+  // 오늘 첫 쪽지를 받으면 연속 며칠째가 되는지. 오늘 이미 받았으면 지금 값 그대로
+  function streakToBe(): number {
+    const s = peekStreak(dateKey, yesterdayKey);
+    return loadStamps().includes(dateKey) ? s : s + 1;
+  }
   function toggleCheck(i: number) {
     const done = checks.done.includes(i) ? checks.done.filter((x) => x !== i) : [...checks.done, i];
     // 체크는 지금 보고 있는 고민 몫으로 남긴다
@@ -216,6 +217,9 @@ export default function App() {
     d.setDate(d.getDate() - 1);
     return todayKey(d);
   }, [dateKey]);
+  // 쪽지를 고르면 광고가 나오는지(yesterdayKey 를 쓰므로 그 아래에 둔다, 12-03 위에 두었다가 앱이 켜지자마자 멈췄다). 고르는 화면과 로딩에서 미리 알린다.
+  // handlePick 은 뽑은 횟수를 먼저 올리고 규칙을 보므로 그 시점의 값은 늘 1 이상이다.
+  const noteAdNext = shouldShowNoteAd(getDailyDrawCount(dateKey) + 1, paidAtEntry.current || stampBonusDue());
   // 스트릭은 '앱을 연 순간'이 아니라 '쪽지를 뽑은 날' 기준으로 오른다(handlePick).
   // 홈에는 부작용 없이 현재 값만 보여준다.
   const [streak, setStreak] = useState(() => peekStreak(dateKey, yesterdayKey));
@@ -351,6 +355,12 @@ export default function App() {
     }
     // 궁합 화면만 해시로 반영(새로고침 유지 + 딥링크 재현). replaceState 라 히스토리 오염 없음.
     const target = screen === 'compat' ? '#/compat' : '#/';
+    // 궁합 링크(/compat?with=, ?go=compat)로 들어온 흔적은 궁합을 떠날 때 지운다. 새로고침하면 또 궁합이 열리고
+    // 홈에서 궁합을 다시 열어도 링크로 받은 띠가 상대 칸에 남았다(12-03 점검)
+    if (screen !== 'compat' && (window.location.pathname.endsWith('/compat') || window.location.search)) {
+      inviteWith.current = null;
+      try { window.history.replaceState(null, '', `${window.location.pathname.replace(/\/compat$/, '/')}#/`); } catch { /* no-op */ }
+    }
     if (typeof window !== 'undefined' && window.location.hash !== target) {
       try {
         window.history.replaceState(null, '', target);
@@ -434,8 +444,12 @@ export default function App() {
         saveTodayDraw(d);
         setTodayDraw(d);
         setStamps(addStamp(dateKey));
-        // 연속 출석 3일째, 7일째면 토스 포인트를 준다(12-03, pointPolicy). 실패해도 쪽지는 그대로 열린다
-        if (drawsToday === 1 && pointFor(streakNow)) void givePointToday(dateKey, pointFor(streakNow)).then((r) => { if (r.ok) flash(`연속 ${streakNow}일째라 토스 포인트 ${pointFor(streakNow)}원을 받았어요. 지금까지 받은 토스 포인트는 ${r.total}원이에요`); });
+        // 연속 출석 3일째, 7일째면 토스 포인트를 준다(12-03, pointPolicy). 실패해도 쪽지는 그대로 열린다.
+        // 그날 첫 쪽지에서 실패하면 같은 날 다음 쪽지에서 다시 보낸다(성공한 날만 기록해 하루 두 번은 안 나간다)
+        if (pointFor(streakNow)) void givePointToday(dateKey, pointFor(streakNow)).then((r) => {
+          if (r.ok) flash(`연속 ${streakNow}일째라 토스 포인트 ${pointFor(streakNow)}원을 받았어요. 지금까지 받은 토스 포인트는 ${r.total}원이에요`);
+          else if (r.tried) flash('토스 포인트 지급이 늦어지고 있어요. 오늘 쪽지를 한 번 더 받으면 다시 보내 드려요');
+        });
         const fresh = { date: dateKey, done: [], total: 5, concern: concernKey };
         saveTodayChecks(fresh);
         setChecks(fresh);
@@ -590,12 +604,13 @@ export default function App() {
     };
     const days = Array.from({ length: 30 }, (_, n) => scoreOn(n));
     // 이번 주 7일을 다 채웠으면 출석 선물로 '까치의 한 주 정리' 를 준다
-    const week = weekCount(stamps, dateKey) >= 7 ? weekReport([-6, -5, -4, -3, -2, -1, 0].map(scoreOn), days) : null;
+    // 연속 7일째(7일마다)에만 준다. 최근 7일 도장 수로 세면 매일 오는 사람은 매일 받았다(12-03 점검)
+    const week = streak > 0 && streak % 7 === 0 ? weekReport([-6, -5, -4, -3, -2, -1, 0].map(scoreOn), days) : null;
     // 어제보다 왜 올랐는지 설명하려면 어제 날의 성격이 필요하다(11-25)
     const yd = new Date(`${dateKey}T12:00:00`); yd.setDate(yd.getDate() - 1);
     const yGroup = buildDeepRead(pillars, deep.timing, concernKey, concernOption, todayKey(yd), null).todayGroup;
     return { clash: clashYears(pillars.year.branch, pillars.day.branch, Number(dateKey.slice(0, 4))), days: pickDays(days), week, yGroup, tomorrowScore: days[1]?.score };
-  }, [deep, concernKey, concernOption, pillars, dateKey, stamps]);
+  }, [deep, concernKey, concernOption, pillars, dateKey, streak]);
 
   function handleConcern(key: ConcernKey) {
     setConcernKey(key);
@@ -629,6 +644,19 @@ export default function App() {
     setScreen('result');
   }
 
+  // 홈의 '오늘 쪽지 열기' 와 같은 길. 보관함이 비었을 때 '오늘 쪽지 받기' 도 이 길로 간다(12-03 점검: 홈으로만 돌아갔다)
+  function startFromHome(c?: ConcernKey | 'none') {
+    pendingConcern.current = c ?? null;
+    // 넣어둔 정보가 있으면 그걸로 볼지 새로 넣을지 먼저 묻는다
+    if (birthReady) {
+      setAskWho(true);
+      return;
+    }
+    setNewPerson(false);
+    setBirthNext('concern');
+    setScreen('birth');
+  }
+
   function startDraw(type: FortuneType = 'tomorrow') {
     markVisit(dateKey);
     setSpin((v) => v + 1);
@@ -637,12 +665,13 @@ export default function App() {
     setConcernKey(null);
     setConcernOption(null);
     setConcernInFlow(true);
-    setScreen('concern');
-    // 홈에서 고민 칩을 눌러 들어왔으면 고민 고르기를 건너뛴다
+    // 홈에서 고민 칩을 눌러 들어왔으면 고민 고르기를 건너뛴다. 고민 없이 보는 길은 고민 화면을 쌓지 않는다
+    // (12-03 점검: 뒤로 가면 본 적 없는 고민 화면이 나왔다)
     const c = pendingConcern.current;
     pendingConcern.current = null;
-    if (c === 'none') setScreen('pick');
-    else if (c) handleConcern(c);
+    if (c === 'none') { setScreen('pick'); return; }
+    setScreen('concern');
+    if (c) handleConcern(c);
   }
 
   function handleSaveBirth(b: StoredBirth) {
@@ -784,17 +813,7 @@ export default function App() {
           //
           // 고칠 길은 홈에 따로 낸다(아래 onEditBirth). 화면을 건너뛰면서
           // 고칠 데까지 없애면 생년월일을 영영 못 고친다.
-          onStart={(c) => {
-            pendingConcern.current = c ?? null;
-            // 넣어둔 정보가 있으면 그걸로 볼지 새로 넣을지 먼저 묻는다
-            if (birthReady) {
-              setAskWho(true);
-              return;
-            }
-            setNewPerson(false);
-            setBirthNext('concern');
-            setScreen('birth');
-          }}
+          onStart={startFromHome}
           savedBirth={birthReady ? birthSummary : null}
           userName={birthReady ? birth?.name ?? null : null}
           onEditBirth={() => {
@@ -905,7 +924,7 @@ export default function App() {
           history={loadHistory()}
           today={dateKey}
           onOpenToday={(c) => reopenToday(c)}
-          onStart={() => goBack()}
+          onStart={() => { setScreen('home'); startFromHome(); }}
           onBack={() => goBack()}
         />
       )}

@@ -112,6 +112,7 @@ type Props = {
   onAskNoti?: () => Promise<NotiAgreement>;
 };
 
+const PROMO_LINE = '연속으로 쪽지를 받으면 3일째에 토스 포인트 3원, 7일째에 10원을 드려요. 자세한 조건은 홈에서 볼 수 있어요.';
 const NOTI_YES = '응, 알려 줘';
 const NOTI_NO = '괜찮아';
 // '괜찮아' 는 토스 동의 창을 띄우기 전이라 한 번 더 묻는다. 사흘 뒤에 한 번만(두 번 거절하면 더 안 묻는다)
@@ -201,19 +202,25 @@ export function KkachiChat(p: Props) {
   //   같은 고민, 같은 상황일 때만 잇는다(12-03 지인 피드백: 어제 '끝난 사이' 이야기가 오늘 '만나는 사람 있어요' 에 따라와
   //   전 연인 설정이 굳었다). 쪽지는 달라도 된다
   const sameConcern = (c?: string) => (c ?? '').startsWith(`${p.concernKey}/${p.read.optionKey ?? ''}/`);
-  const lastRow = readLog().filter((r) => sameConcern(r.c) && r.plan && r.d < p.dateKey && r.d >= weekAgo(p.dateKey)).sort((a, b) => (a.d !== b.d ? (a.d < b.d ? 1 : -1) : a.c === ck ? -1 : b.c === ck ? 1 : 0))[0];
+  // 이미 어땠는지 답한 할 일은 다시 묻지 않는다. 오늘 답한 것만 남겨 오늘 대화에 그대로 보이게 한다(12-03 점검: 며칠 뒤 같은 체크인이 또 나왔다)
+  const lastRow = readLog().filter((r) => sameConcern(r.c) && r.plan && (!r.how || r.hd === p.dateKey) && r.d < p.dateKey && r.d >= weekAgo(p.dateKey)).sort((a, b) => (a.d !== b.d ? (a.d < b.d ? 1 : -1) : a.c === ck ? -1 : b.c === ck ? 1 : 0))[0];
   const lastKey = lastRow?.d ?? p.yesterdayKey;
   const lastCk = lastRow?.c ?? ck;
   const lastWhen = lastKey === p.yesterdayKey ? '어제' : `${dayLabel(lastKey)}에`;
   const yPlanSaved = loadTalk(`plan:${lastKey}:${lastCk}`);
   // 지난 이야기를 이어 볼지 새로 볼지 사용자가 고른다(12-03 지인 피드백: 들어가면 어제 이야기가 강제로 이어졌다).
   // 새로 보기를 고르면 오늘은 지난 할 일과 기억한 내 이야기를 꺼내지 않고 AI 에도 넘기지 않는다
-  const [startPick, setStartPick] = useState(() => loadTalk(`start:${p.dateKey}:${ck}`));
+  // 쪽지가 달라도 같은 고민, 같은 상황이면 한 번만 묻는다
+  const startKey = `start:${p.dateKey}:${p.concernKey}/${p.read.optionKey ?? ''}`;
+  const [startPick, setStartPick] = useState(() => loadTalk(startKey));
   const startNew = startPick === 'new';
   const yPlan = startNew ? null : yPlanSaved;
   const [ended, setEnded] = useState(() => loadTalk(`end:${p.dateKey}:${ck}`) === '1');
   // 오늘 까치가 알림을 물었을 때 고른 답. 고민마다가 아니라 하루에 한 번 묻는다
   const [notiPick, setNotiPick] = useState(() => loadTalk(`noti:${p.dateKey}`));
+  // 알림은 하루에 한 번, 물은 대화에서만 보여 준다. 다른 대화 끝에 이미 눌린 답이 따라 나오지 않게(12-03 점검)
+  const notiCk = loadTalk(`notiCk:${p.dateKey}`);
+  const notiElsewhere = !!notiPick && !!notiCk && notiCk !== ck;
   // AI 답: 질문 열쇠 → 답. 직접 물은 질문 목록. 광고로 늘린 횟수. 기다리는 질문
   const readJson = <T,>(k: string, d: T): T => { try { return (JSON.parse(loadTalk(k) ?? 'null') as T) ?? d; } catch { return d; } };
   const [ai, setAi] = useState<Record<string, string>>(() => readJson(`ai:${p.dateKey}:${ck}`, {}));
@@ -238,12 +245,17 @@ export function KkachiChat(p: Props) {
     .map((a) => ({ ...a, options: fitOptions(p.concernKey, opt, a.q, a.options, (o) => Object.values(FACT_LINE[p.concernKey]?.[a.id]?.[o] ?? {})) }))
     .filter((a): a is typeof a & { options: string[] } => a.options !== null);
   const [todayQ, setTodayQ] = useState(() => loadTalk(`todayQ:${p.dateKey}:${ck}`));
-  const [answers, setAnswers] = useState(() => Object.fromEntries(asks.map((a) => [a.id, loadTalk(`ask:${p.concernKey}:${a.id}`)])));
+  // 사람 관계는 상황마다 '그 사람' 이 다르다. 회사 사람에게 한 답이 가족 대화로 넘어가지 않게 상황까지 키에 넣는다(12-03 점검)
+  const askKey = (id: string) => `ask:${p.concernKey === 'people' ? `people/${opt}` : p.concernKey}:${id}`;
+  const [answers, setAnswers] = useState(() => Object.fromEntries(asks.map((a) => [a.id, loadTalk(askKey(a.id))])));
   const [memOpen, setMemOpen] = useState(false);
   const [forgot, setForgot] = useState(false);
   // 잊기: 저장된 답을 비운다. 다음 말부터 AI 에도 안 넘어간다
-  const forget = (id: string) => { saveTalk(`ask:${p.concernKey}:${id}`, ''); setAnswers((m) => ({ ...m, [id]: null })); setForgot(true); };
-  const known = startNew ? [] : asks.filter((a) => answers[a.id] && answers[a.id]!.split('|')[1] < p.dateKey);
+  // 잊기: '-|' 로 남겨 같은 질문을 오늘 바로 다시 묻지 않게 한다. 오늘 이미 나온 기억 말풍선은 그대로 둔다(fact0)
+  const forget = (id: string) => { saveTalk(askKey(id), '-|'); setAnswers((m) => ({ ...m, [id]: '-|' })); setForgot(true); };
+  const known = startNew ? [] : asks.filter((a) => answers[a.id] && !answers[a.id]!.startsWith('-|') && answers[a.id]!.split('|')[1] < p.dateKey);
+  // 오늘 꺼낼 기억 한마디는 열 때 정해 둔다. 대화 중에 칩을 지워도 이미 나온 말풍선이 바뀌거나 사라지지 않게(12-03 점검)
+  const [fact0] = useState(() => { const f = known[Number(p.dateKey.slice(8)) % Math.max(1, known.length)]; return f ? { id: f.id, ans: answers[f.id]!.split('|')[0] } : null; });
   // 답한 내용은 고민 전체에서 기억하지만, '이미 답한 질문' 으로 다시 보여 주는 건 그 질문을 받은 대화에서만 한다.
   // 다른 상황이나 고민을 열었는데 앞에서 한 답이 미리 눌린 채로 나오던 문제(11-25 사장님: 저절로 친구가 눌러지냐)
   const askedHere = loadTalk(`askedIn:${p.dateKey}:${ck}`);
@@ -434,7 +446,7 @@ export function KkachiChat(p: Props) {
     if (startPick) {
       me(startNew ? NEW : CONT);
       if (startNew) bot('좋아요. 지난 이야기는 접어 두고 오늘 쪽지를 새로 펼쳐 볼게요.', KKACHI.happy);
-    } else ask([CONT, NEW], (v) => { const k = v === NEW ? 'new' : 'cont'; saveTalk(`start:${p.dateKey}:${ck}`, k); setStartPick(k); });
+    } else ask([CONT, NEW], (v) => { const k = v === NEW ? 'new' : 'cont'; saveTalk(startKey, k); setStartPick(k); });
   }
   if (yPlan) {
     bot(<>{lastWhen} {didOf(yPlan)} 했죠. 해 보니 어땠어요?</>, KKACHI.base);
@@ -443,7 +455,7 @@ export function KkachiChat(p: Props) {
       said('how', yHow === '잘 됐어'
         ? (p.band === 'hard' ? `잘했어요. 다만 오늘은 ${luckName}이 ${p.score}점으로 조금 약한 날이라, 어제보다 조금 가볍게 이어 가 보세요.` : (p.band === 'good' ? `잘했어요. 오늘은 ${luckName}이 ${p.score}점으로 좋은 날이라 어제 하던 걸 그대로 이어 가 보세요.` : `잘했어요. 오늘은 ${luckName}이 ${p.score}점으로 무난한 날이라 어제 하던 걸 차분히 이어 가 보세요.`))
         : (p.band === 'good' ? `그랬군요. 그래도 오늘은 ${luckName}이 ${p.score}점으로 ${(p.delta ?? 0) > 0 ? '어제보다 나은' : '좋은'} 날이라 다시 해 보기 좋아요.` : `그랬군요. 그런 날도 있어요. 오늘은 쪽지에 적은 하지 말아야 할 일부터 피해 가 보세요.`));
-    } else ask(['잘 됐어', '별로였어'], (v) => { startReact('how', `${lastWhen} ${didOf(yPlan)} 했죠. 해 보니 어땠어요?`, v); saveTalk(`how:${lastKey}:${lastCk}`, v); writeLog(readLog().map((r) => (r.d === lastKey && (r.c ?? ck) === lastCk ? { ...r, how: v } : r))); setYHow(v); });
+    } else ask(['잘 됐어', '별로였어'], (v) => { startReact('how', `${lastWhen} ${didOf(yPlan)} 했죠. 해 보니 어땠어요?`, v); saveTalk(`how:${lastKey}:${lastCk}`, v); writeLog(readLog().map((r) => (r.d === lastKey && (r.c ?? ck) === lastCk ? { ...r, how: v, hd: p.dateKey } : r))); setYHow(v); });
   }
 
   const yearTalk = thisYear && nextYear
@@ -457,9 +469,8 @@ export function KkachiChat(p: Props) {
 
 
   // 기억한 내 이야기 하나를 오늘 운과 엮는다. 여럿이면 날마다 돌아가며 하나
-  if (known.length) {
-    const f = known[Number(p.dateKey.slice(8)) % known.length];
-    const line = FACT_LINE[p.concernKey]?.[f.id]?.[answers[f.id]!.split('|')[0]]?.[p.band];
+  if (fact0 && !startNew) {
+    const line = FACT_LINE[p.concernKey]?.[fact0.id]?.[fact0.ans]?.[p.band];
     if (line && !clashes(p.concernKey, opt, line)) bot(<Lines text={line} />, KKACHI.base);
   }
 
@@ -505,7 +516,7 @@ export function KkachiChat(p: Props) {
       ask(today.options, (v) => {
         startReact(`ask:${today.id}`, today.q, v);
         const val = `${v}|${p.dateKey}`;
-        saveTalk(`ask:${p.concernKey}:${today.id}`, val);
+        saveTalk(askKey(today.id), val);
         saveTalk(`askedIn:${p.dateKey}:${ck}`, today.id);
         setAnswers((m) => ({ ...m, [today.id]: val }));
       });
@@ -558,7 +569,7 @@ export function KkachiChat(p: Props) {
       : (p.band === 'good' ? `좋아요. 오늘 ${luckName}이 ${p.score}점으로 좋긴 하지만, 서두르지 않는 것도 괜찮은 선택이에요.` : p.band === 'ok' ? '좋아요. 오늘은 그렇게 해도 괜찮아요.' : `좋아요. 쪽지에서 말한 대로 오늘은 그게 맞아요.`);
     said('plan', then ? `${fit} ${then}` : fit, KKACHI.happy);
     // 내년 이야기는 아직 안 한 날만 내일로 미룬다(오늘 이미 했으면 또 미루지 않는다)
-    const yearDone = !!yPlan; // 어제 기록이 없는 날(처음이거나 쉬었다 온 날)만 내년 이야기를 내일로 미룬다
+    const yearDone = !!yPlanSaved; // 어제 기록이 없는 날(처음이거나 쉬었다 온 날)만 내년 이야기를 내일로 미룬다
     closing = `오늘은 여기까지 할게요. ${luckyBye} 해 보고 어땠는지${nextYear && !yearDone ? `, 그리고 ${nextYear.label} ${luckName} 이야기는` : '는'} 내일 쪽지에서 이어서 해요.`;
   } else ask(closeOpts.map((o) => o.btn), (v) => {
     const o = closeOpts.find((x) => x.btn === v)!;
@@ -582,6 +593,7 @@ export function KkachiChat(p: Props) {
     `고민: ${p.concernLabel}`,
     // 고른 상황을 꼭 넘긴다. 없으면 사귀는 사람에게 썸처럼, 헤어진 사람에게 연애 중처럼 답했다(12-02)
     `고른 상황: ${findConcern(p.concernKey).options.find((o) => o.key === p.read.optionKey)?.label ?? '안 고름'} (이 상황에 맞는 말만 한다. 다른 관계를 지어내지 않는다)`,
+    p.concernKey === 'love' && opt === 'past' ? '끝난 사이다. 다시 연락하거나 만나라고 권하지 않는다. 답장 이야기도 하지 않는다' : '',
     `뽑은 쪽지: ${p.note.name}(${p.note.kind})${p.note.msg ? `, 쪽지 한마디: ${p.note.msg}` : ''}`,
     `오늘 쪽지 질문: ${p.answer.q}`,
     `쪽지 결론과 풀이: ${pick.line}`,
@@ -680,7 +692,7 @@ export function KkachiChat(p: Props) {
   // 끝인사 뒤에 까치가 내일 알림을 묻는다. 결과를 다 본 자리라 받겠다는 사람이 많다(조사: 가치 본 뒤 묻기).
   // '응' 이면 토스 동의 창이 뜬다. 오늘 이미 답했으면 그 답을 그대로 다시 보여 준다
   function notiTalk() {
-    if (stopped || (!notiPick && (!p.onAskNoti || !notiNoOk(p.dateKey)))) return;
+    if (stopped || notiElsewhere || (!notiPick && (!p.onAskNoti || !notiNoOk(p.dateKey)))) return;
     bot(<Lines text="내일 아침 10시에 새 쪽지를 물고 오면 알림으로 알려 드릴까요?" />, KKACHI.happy);
     if (!notiPick) {
       items.push(<Pick options={[NOTI_YES, NOTI_NO]} onStop={null} onPick={(v) => {
@@ -688,10 +700,11 @@ export function KkachiChat(p: Props) {
         if (v === NOTI_NO) {
           const n = Number((loadTalk('notiNo') ?? '|0').split('|')[1]) + 1;
           saveTalk('notiNo', `${p.dateKey}|${n}`);
-          saveTalk(`noti:${p.dateKey}`, 'no'); setNotiPick('no');
+          saveTalk(`noti:${p.dateKey}`, 'no'); saveTalk(`notiCk:${p.dateKey}`, ck); setNotiPick('no');
           return;
         }
         setNotiPick('wait');
+        saveTalk(`notiCk:${p.dateKey}`, ck);
         void p.onAskNoti?.().then((r) => { saveTalk(`noti:${p.dateKey}`, r); setNotiPick(r); });
       }} />);
       stopped = true;
@@ -711,7 +724,7 @@ export function KkachiChat(p: Props) {
   if (plan && steps.includes('done')) {
     bot(<Lines text={closing} />);
     // 내일 다시 올 이유(12-03 하루 첫 쪽지 토스 포인트). '쌓여요' 는 보장처럼 읽혀서 조건과 횟수를 같이 말한다
-    if (promoOn()) bot('연속으로 쪽지를 받으면 3일째에 토스 포인트 3원, 7일째에 10원을 드려요.', KKACHI.happy);
+    if (promoOn()) bot(PROMO_LINE, KKACHI.happy);
     notiTalk();
   }
 
@@ -719,6 +732,7 @@ export function KkachiChat(p: Props) {
     stopped = false;
     me('오늘은 그만할래');
     bot(<Lines text={`알겠어요. 오늘은 여기까지 할게요. 쪽지에 적은 할 일 하나만 기억해 두세요. ${luckyBye} 내일 새 쪽지로 다시 만나요.`} />, KKACHI.happy);
+    if (promoOn()) bot(PROMO_LINE, KKACHI.happy);
     notiTalk();
     stopped = true;
   }
@@ -759,7 +773,7 @@ export function KkachiChat(p: Props) {
       {known.length || forgot ? (
         <aside className="kc-mem">
           <button type="button" className="kc-mem__h" aria-expanded={memOpen} onClick={() => setMemOpen((v) => !v)}>
-            까치가 기억하는 것 {known.length ? <b className="num">{known.length}</b> : null} <span aria-hidden>{memOpen ? '접기' : '보기'}</span>
+            까치가 기억하는 것{known.length ? <> <b className="num">{known.length}</b>개</> : null} <span aria-hidden>{memOpen ? '접기' : '펼치기'}</span>
           </button>
           {memOpen ? (
             <span className="kc-mem__chips">

@@ -101,7 +101,8 @@ export function HomeScreen({
   const dk = todayKey(new Date());
   // 끝까지 갔는지: 궁금한 것까지 '이제 됐어' 를 눌렀거나 그만하기를 눌렀는지(할 일만 정한 건 아직 덜 끝난 것)
   const follow = today ? null : recentPlan(dk);
-  const talkDone = !!((loadTalk(`steps:${dk}:${today?.ck ?? ''}`) ?? '').includes('"done"') || loadTalk(`end:${dk}:${today?.ck ?? ''}`));
+  // 고민 없이 본 쪽지는 까치 대화가 없어 늘 끝난 것으로 본다(12-03 점검: '이야기 남았어요' 가 나왔다)
+  const talkDone = (!!today && !today.concern) || !!((loadTalk(`steps:${dk}:${today?.ck ?? ''}`) ?? '').includes('"done"') || loadTalk(`end:${dk}:${today?.ck ?? ''}`));
   // 순위는 그 띠와 오늘 날짜(일진)의 사이로 매긴다. '찰떡 사이' 만 적으면 누구와
   // 찰떡인지가 없다. 오늘 날의 띠는 순위에서 자기 자신(비화·자형)인 띠다.
   const dayAnimal = findZodiac(ranking.find((r) => r.relation === 'self' || r.relation === 'selfPunish')?.animal ?? '');
@@ -222,11 +223,11 @@ export function HomeScreen({
           <p className="hm-bank__t">쪽지 받고 토스 포인트</p>
           <p className="hm-bank__v">지금까지 받은 토스 포인트 <b className="num">{pointTotal()}</b>원</p>
           <p className="hm-bank__s">연속으로 쪽지를 받으면 3일째에 토스 포인트 3원, 7일째에 10원을 바로 드려요. 7일이 지나면 다시 3일째부터 받아요.</p>
-          <p className="hm-bank__n">예산이 다 쓰이면 일찍 끝날 수 있어요. 이 프로모션은 사전 고지 없이 중단될 수 있어요.</p>
+          <p className="hm-bank__n">하루라도 빠지면 연속 일수는 처음부터 다시 세요. 부정한 방법으로 참여하면 지급되지 않아요. 예산이 다 쓰이면 일찍 끝날 수 있어요. 이 프로모션은 사전 고지 없이 중단될 수 있어요.</p>
         </section>
       ) : null}
 
-      <StampCard stamps={stamps} streak={streak} yesterdayDone={yesterdayDone} id="home-stamp" />
+      <StampCard stamps={stamps} streak={streak} yesterdayDone={yesterdayDone} id="home-stamp" note={!promoOn()} />
 
       {/* 모아 둔 쪽지와 친구 궁합. 매일 쌓이는 걸 보러, 친구를 부르러 들어오는 길(12-03) */}
       {onArchive || onCompat ? (

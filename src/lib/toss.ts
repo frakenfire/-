@@ -196,14 +196,14 @@ const PROMO_CODE: string = '01M8WVDQ6YC8D5Z4PCX468MQ60';
 export const promoOn = (): boolean => PROMO_CODE !== '';
 
 /** 오늘 몫의 토스 포인트를 준다(amount 가 0 이면 안 준다). 오늘 이미 받았으면 다시 부르지 않는다. 받은 합계는 기기에 적어 홈에 보여 준다 */
-export async function givePointToday(dateKey: string, amount: number): Promise<{ ok: boolean; total: number }> {
+export async function givePointToday(dateKey: string, amount: number): Promise<{ ok: boolean; tried: boolean; total: number }> {
   const total = Number(safeLoad('pointTotal') ?? 0);
-  if (!promoOn() || amount <= 0 || safeLoad('pointDay') === dateKey) return { ok: false, total };
+  if (!promoOn() || amount <= 0 || safeLoad('pointDay') === dateKey) return { ok: false, tried: false, total };
   const r = await grantPoints(amount);
-  if (r !== 'ok') return { ok: false, total };
+  if (r !== 'ok') return { ok: false, tried: r === 'fail', total };
   safeSave('pointDay', dateKey);
   safeSave('pointTotal', String(total + amount));
-  return { ok: true, total: total + amount };
+  return { ok: true, tried: true, total: total + amount };
 }
 export const pointTotal = (): number => Number(safeLoad('pointTotal') ?? 0);
 const safeLoad = (k: string) => { try { return window.localStorage.getItem(`kkachiPoint:${k}`); } catch { return null; } };

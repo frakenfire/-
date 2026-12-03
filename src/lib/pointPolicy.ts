@@ -13,6 +13,9 @@ export function pointFor(streak: number): number {
   return POINT_STEPS.find((s) => s.day === d)?.won ?? 0;
 }
 
+/** 연속 n 일째가 선물 날(광고 없이 + 토스 포인트)인가 */
+export const pointDay = (streak: number): boolean => pointFor(streak) > 0;
+
 /** 다음에 받는 날까지 남은 날 수와 금액. 오늘 아직 안 왔으면 오늘이 streak+1 일째다 */
 export function nextPoint(streak: number, drawnToday: boolean): { inDays: number; day: number; won: number } {
   const first = drawnToday ? streak + 1 : streak + 1;

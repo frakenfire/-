@@ -4016,5 +4016,7 @@ strong {
 .hm-bank__v b { color: var(--brand-strong); }
 .hm-bank__s { margin: 8px 0 0; font-size: 14px; line-height: 21px; color: var(--gray-600); word-break: keep-all; }
 .hm-bank__n { margin: 6px 0 0; font-size: 13px; line-height: 19.5px; color: var(--gray-500); word-break: keep-all; }
-.rn-gift--point { margin-top: 8px; }
 .opt-row__follow { flex: none; font-size: 13px; line-height: 19.5px; }
+.rn-gift__note { margin: 8px 0 0; font-size: 13px; line-height: 19.5px; color: var(--gray-500); word-break: keep-all; }
+/* 홈 포인트 카드와 더 보기 카드도 출석 카드와 같은 테두리, 같은 간격(12-03 점검: 위 간격만 넓었다) */
+.hm-bank.sec-card, .hm-more.sec-card { margin-top: 0; margin-bottom: 20px; border: 1px solid var(--gray-200); box-shadow: none; }

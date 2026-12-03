@@ -206,7 +206,8 @@ export function CompatScreen({
   }
 
   // 받은 사람이 링크를 누르면 궁합 화면이 열리고 내 띠가 상대 칸에 들어가 있다. 자기 띠만 고르면 바로 우리 궁합이 나온다
-  const invitePath = () => (mode === 'zodiac' && myZodiac ? `/compat?with=${myZodiac}` : '/compat');
+  // 첫 화면 주소에 값을 붙인다. '/compat' 같은 경로는 토스가 첫 화면을 내주지 않으면 빈 화면이 될 수 있다(12-03 점검)
+  const invitePath = () => (mode === 'zodiac' && myZodiac ? `/?go=compat&with=${myZodiac}` : '/?go=compat');
 
   async function unlockByShare() {
     if (busy || !myLabel || !friendLabel) return;

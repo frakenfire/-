@@ -3,7 +3,7 @@ import { loadTalk, saveTalk } from './storage.ts';
 import type { ConcernKey } from '../data/concerns.ts';
 
 // 까치랑 정한 날의 기록. 다음 날 결과까지 붙는다. '기억하고 있어요' 에 쓴다
-export type LogRow = { d: string; c?: string; plan: string; how?: string };
+export type LogRow = { d: string; c?: string; plan: string; how?: string; hd?: string };
 export const readLog = (): LogRow[] => { try { return JSON.parse(loadTalk('log') ?? '[]') as LogRow[]; } catch { return []; } };
 export const writeLog = (rows: LogRow[]) => saveTalk('log', JSON.stringify(rows.slice(-60)));
 export const weekAgo = (key: string) => { const d = new Date(`${key}T12:00:00`); d.setDate(d.getDate() - 6); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };

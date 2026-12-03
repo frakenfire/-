@@ -25,8 +25,10 @@ export function ArchiveScreen({ history, today, onOpenToday, onStart, onBack }: 
   const kinds = [...new Set(history.map((h) => h.concernKey ?? ''))];
   const shown = history.filter((h) => filter === 'all' || (h.concernKey ?? '') === filter).sort((a, b) => (a.date < b.date ? 1 : -1));
   const days = [...new Set(shown.map((h) => h.date))];
-  const planned = log.filter((r) => r.plan).length;
-  const good = log.filter((r) => r.how === '잘 됐어').length;
+  // 할 일 기록은 보관함보다 먼저 쌓였다. 보관함에 있는 날만 센다(쪽지 2장인데 할 일 5번처럼 안 맞지 않게)
+  const days0 = new Set(history.map((h) => h.date));
+  const planned = log.filter((r) => r.plan && days0.has(r.d)).length;
+  const good = log.filter((r) => r.how === '잘 됐어' && days0.has(r.d)).length;
 
   return (
     <AppLayout onBack={onBack} title="쪽지 보관함">

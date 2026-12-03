@@ -137,7 +137,7 @@ export async function shareMessage(text: string, path = '/'): Promise<ShareOutco
  * 궁합 잠금 해제용 공유. 실제 공유(shared) 또는 복사(copied) 성공에만 true.
  * 취소·실패는 false (보상 위장 금지).
  */
-export async function shareForUnlock(text: string, path = '/compat'): Promise<boolean> {
+export async function shareForUnlock(text: string, path = '/?go=compat'): Promise<boolean> {
   const outcome = await shareMessage(text, path);
   return outcome === 'shared' || outcome === 'copied';
 }
