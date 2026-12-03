@@ -192,7 +192,7 @@ export function reportError(where: string, error: unknown): void {
 // 토스 포인트 모으기(12-03 사장님: 토스처럼 몇 원씩 모으는 개념). 콘솔 프로모션 '미션 진행하고 포인트 받기' 의 코드.
 // 하루 첫 쪽지를 받으면 하루 한 번 준다(콘솔의 1인 하루 최대 금액도 같은 값). 검토가 끝나 코드가 나오기 전에는 비워 둬서 안 보인다.
 // 테스트는 코드 앞에 TEST_ 를 붙인 값으로 토스 앱(QR)에서 한다(포인트가 실제로 나가지 않는다)
-const PROMO_CODE = '';
+const PROMO_CODE: string = '01M8WVDQ6YC8D5Z4PCX468MQ60';
 export const PROMO_AMOUNT = 5;
 export const promoOn = (): boolean => PROMO_CODE !== '';
 
