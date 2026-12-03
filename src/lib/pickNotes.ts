@@ -52,9 +52,11 @@ export function pickNotesFor(
     birth?: BirthInput | null;
     /** 오늘 답과 부딪히는 방향. 이 방향 쪽지는 놓지 않는다 */
     avoid?: NoteDirection;
+    /** 어제, 오늘 이미 받은 쪽지. 까치는 매일 새 쪽지를 물어 온다(12-03 사장님: 오늘 쪽지를 기대하게) */
+    skip?: string[];
   },
 ): NotePick {
-  const { dateKey, fortuneType, mood, nonce, birth = null, avoid } = args;
+  const { dateKey, fortuneType, mood, nonce, birth = null, avoid, skip = [] } = args;
 
   let leaning: NoteDirection | null = null;
   let birthKey = '';
@@ -71,9 +73,13 @@ export function pickNotesFor(
   // 방향이 맞는 쪽지를 3배, 어느 쪽이든 어울리는 쪽지를 2배로 넣는다.
   // 반대 방향도 1배로 남겨둔다 — 아예 빼면 매일 같은 성격의 쪽지만 나온다.
   const pool: Note[] = [];
+  // 받은 쪽지를 빼고 나면 여섯 장이 안 되는 경우에만 다시 넣는다
+  const fresh = all.filter((n) => !skip.includes(n.id) && !(avoid && (NOTE_DIRECTION[n.id] ?? 'any') === avoid));
+  const skipping = fresh.length >= count ? skip : [];
   for (const n of all) {
     const dir = NOTE_DIRECTION[n.id] ?? 'any';
     if (avoid && dir === avoid) continue;
+    if (skipping.includes(n.id)) continue;
     const weight = leaning === null ? 1 : dir === leaning ? 3 : dir === 'any' ? 2 : 1;
     for (let i = 0; i < weight; i += 1) pool.push(n);
   }

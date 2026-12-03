@@ -208,14 +208,10 @@ export function KkachiChat(p: Props) {
   const lastKey = lastRow?.d ?? p.yesterdayKey;
   const lastCk = lastRow?.c ?? ck;
   const lastWhen = lastKey === p.yesterdayKey ? '어제' : `${dayLabel(lastKey)}에`;
+  // 지난번 할 일은 묻지 않고 그대로 이어 묻는다. 오늘 새 쪽지가 먼저고, 지난 이야기는 참고로 얹는다(12-03 사장님).
+  // 같은 고민, 같은 상황일 때만 이어서 다른 상황 이야기가 따라오지 않는다
   const yPlanSaved = loadTalk(`plan:${lastKey}:${lastCk}`);
-  // 지난 이야기를 이어 볼지 새로 볼지 사용자가 고른다(12-03 지인 피드백: 들어가면 어제 이야기가 강제로 이어졌다).
-  // 새로 보기를 고르면 오늘은 지난 할 일과 기억한 내 이야기를 꺼내지 않고 AI 에도 넘기지 않는다
-  // 쪽지가 달라도 같은 고민, 같은 상황이면 한 번만 묻는다
-  const startKey = `start:${p.dateKey}:${p.concernKey}/${p.read.optionKey ?? ''}`;
-  const [startPick, setStartPick] = useState(() => loadTalk(startKey));
-  const startNew = startPick === 'new';
-  const yPlan = startNew ? null : yPlanSaved;
+  const yPlan = yPlanSaved;
   const [ended, setEnded] = useState(() => loadTalk(`end:${p.dateKey}:${ck}`) === '1');
   // 오늘 까치가 알림을 물었을 때 고른 답. 고민마다가 아니라 하루에 한 번 묻는다
   const [notiPick, setNotiPick] = useState(() => loadTalk(`noti:${p.dateKey}`));
@@ -254,7 +250,7 @@ export function KkachiChat(p: Props) {
   // 잊기: 저장된 답을 비운다. 다음 말부터 AI 에도 안 넘어간다
   // 잊기: '-|' 로 남겨 같은 질문을 오늘 바로 다시 묻지 않게 한다. 오늘 이미 나온 기억 말풍선은 그대로 둔다(fact0)
   const forget = (id: string) => { saveTalk(askKey(id), '-|'); setAnswers((m) => ({ ...m, [id]: '-|' })); setForgot(true); };
-  const known = startNew ? [] : asks.filter((a) => answers[a.id] && !answers[a.id]!.startsWith('-|') && answers[a.id]!.split('|')[1] < p.dateKey);
+  const known = asks.filter((a) => answers[a.id] && !answers[a.id]!.startsWith('-|') && answers[a.id]!.split('|')[1] < p.dateKey);
   // 오늘 꺼낼 기억 한마디는 열 때 정해 둔다. 대화 중에 칩을 지워도 이미 나온 말풍선이 바뀌거나 사라지지 않게(12-03 점검)
   const [fact0] = useState(() => { const f = known[Number(p.dateKey.slice(8)) % Math.max(1, known.length)]; return f ? { id: f.id, ans: answers[f.id]!.split('|')[0] } : null; });
   // 답한 내용은 고민 전체에서 기억하지만, '이미 답한 질문' 으로 다시 보여 주는 건 그 질문을 받은 대화에서만 한다.
@@ -428,17 +424,6 @@ export function KkachiChat(p: Props) {
   // 버튼 답은 미리 써 둔 문장으로 한다(12-03 영업이익 40%: 버튼 답마다 AI 를 부르면 하루 광고 수익보다 AI 비용이 컸다).
   // 오늘 이미 AI 가 써 둔 답(reacts)은 그대로 보여 준다
 
-  const CONT = '이어서 할래';
-  const NEW = '새로 볼래';
-  // 이어서 보기를 고르고 답까지 한 날도 고른 기록이 남아야 한다(답하고 나면 질문이 사라졌다)
-  if (yPlanSaved && (!yHow || startPick)) {
-    // 고르기 전에는 지난 이야기를 꺼내지 않는다
-    bot(<><span className="kc-s">{lastWhen === '어제' ? '어제' : '지난번'} {luckName} 이야기가 남아 있어요.</span><span className="kc-s">이어서 볼까요, 오늘은 새로 볼까요?</span></>, KKACHI.base);
-    if (startPick) {
-      me(startNew ? NEW : CONT);
-      if (startNew) bot('좋아요. 지난 이야기는 접어 두고 오늘 쪽지를 새로 펼쳐 볼게요.', KKACHI.happy);
-    } else ask([CONT, NEW], (v) => { const k = v === NEW ? 'new' : 'cont'; saveTalk(startKey, k); setStartPick(k); });
-  }
   if (yPlan) {
     bot(<>{lastWhen} {didOf(yPlan)} 했죠. 해 보니 어땠어요?</>, KKACHI.base);
     if (yHow) {
@@ -460,7 +445,7 @@ export function KkachiChat(p: Props) {
 
 
   // 기억한 내 이야기 하나를 오늘 운과 엮는다. 여럿이면 날마다 돌아가며 하나
-  if (fact0 && !startNew) {
+  if (fact0) {
     const line = FACT_LINE[p.concernKey]?.[fact0.id]?.[fact0.ans]?.[p.band];
     if (line && !clashes(p.concernKey, opt, line)) bot(<Lines text={line} />, KKACHI.base);
   }
@@ -604,7 +589,7 @@ export function KkachiChat(p: Props) {
     known.length ? `사용자가 전에 알려 준 것: ${known.map((a) => `${a.k} ${answers[a.id]!.split('|')[0]}`).join(', ')}` : '',
     plan ? `오늘 사용자가 까치와 정한 일: ${didOf(plan)}(이 선택을 존중하고 반대로 권하지 않는다)` : '',
     yPlan ? `지난번 까치와 정한 일: ${didOf(yPlan)}${yHow ? `(결과: ${yHow})` : ''}` : '',
-    yAsked.length && !startNew ? `어제 사용자가 까치에게 물었던 것: ${yAsked.join(' / ')}` : '',
+    yAsked.length ? `어제 사용자가 까치에게 물었던 것: ${yAsked.join(' / ')}` : '',
   ].filter(Boolean).join('\n');
   const MORE = `${AD_MARK}${AI_PER_AD}번 더 물어보기`;
   const qOf = (k: string) => (k.startsWith('f') ? frees[Number(k.slice(1))] ?? '' : turns.find((x) => x.k === k)?.btn ?? '');
@@ -733,7 +718,7 @@ export function KkachiChat(p: Props) {
   // 이미 다 답한 날 다시 열면 한 번에 보여 준다. 처음이면 0.7초마다 한 칸씩.
   const doneAtMount = useRef(!stopped || cut);
   // 오늘 이미 한 번이라도 답한 대화를 '다시 보기' 로 열면, 본 데까지는 바로 펼치고 멈춘 질문부터 잇는다(11-25)
-  const resumed = useRef(steps.length > 0 || !!plan || !!todayQ || !!askedToday || pastAskedToday || (!!yPlan && !!yHow) || !!startPick);
+  const resumed = useRef(steps.length > 0 || !!plan || !!todayQ || !!askedToday || pastAskedToday || (!!yPlan && !!yHow));
   const [shown, setShown] = useState(() => (doneAtMount.current || resumed.current ? items.length : 1));
   const total = items.length;
   // 다음 말풍선은 앞 말풍선 길이만큼 기다렸다가 올린다(읽을 틈 없이 '막 나온다' 는 지적, 11-25). 쪽지 다음은 가장 오래 기다린다

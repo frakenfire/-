@@ -566,8 +566,9 @@ export default function App() {
         nonce: drawNonce,
         birth: birthInput,
         avoid: todayBand === 'hard' ? 'push' : todayBand === 'good' ? 'hold' : undefined,
+        skip: loadHistory().filter((h) => h.date === dateKey || h.date === yesterdayKey).map((h) => h.noteId),
       }),
-    [dateKey, fortuneType, mood, drawNonce, birthInput, todayBand],
+    [dateKey, yesterdayKey, fortuneType, mood, drawNonce, birthInput, todayBand],
   );
   const shownNotes = notePick.notes;
 
