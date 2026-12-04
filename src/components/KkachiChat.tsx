@@ -547,11 +547,14 @@ export function KkachiChat(p: Props) {
       ? `${lastWhen === '어제' ? '어제랑' : '지난번이랑'} 같은 쪽이네요. ${(closeOpts[k]?.then ?? '').replace(/^좋아요\.\s*/, '').replace(/^오늘은\s*/, '')}`.trim()
       : (closeOpts[k]?.then ?? '').replace(/^좋아요\.\s*/, '').replace(/^오늘은\s*/, '');
     // 고른 쪽이 오늘 운과 맞는지 한마디 붙인다. 0 은 적극적인 쪽, 1 은 조심하는 쪽
+    // 고른 쪽에 맞장구만 치지 않고 늘 이유(오늘 점수와 날의 결)를 같이 말한다(12-04 사장님: 대답만 하고 이유 설명을 안 한다)
     const fit = k === 0
-      ? (holdBack ? `쪽지에서는 ${noteSaid} 그래도 해 보기로 했으면 이렇게 해 보세요.` : p.band === 'hard' ? `좋아요. 대신 오늘은 가볍게만 해 보세요.` : p.band === 'good' ? `좋아요. 오늘은 ${luckName}이 ${p.score}점이라 해 볼 만해요.` : `좋아요. 쪽지에서는 ${noteSaid} 그 선만 지키면 돼요.`)
-      : (p.band === 'good' ? `좋아요. ${luckName}이 ${p.score}점이긴 한데 서두를 건 없죠.` : p.band === 'ok' ? '좋아요.' : `좋아요. 오늘은 그게 맞아요.`);
+      ? (holdBack ? `오늘은 ${luckName}이 ${p.score}점으로 낮은 날이라 쪽지에서는 ${noteSaid.replace(/^오늘은\s*/, '')} 그래도 해 보기로 했으면 이렇게 해 보세요.` : p.band === 'good' ? `좋아요. 오늘은 ${luckName}이 ${p.score}점이라 해 볼 만해요.` : `좋아요. ${luckName}이 ${p.score}점으로 무난한 날이라 해 봐도 돼요. 쪽지에서는 ${noteSaid.replace(/^오늘은\s*/, '')} 그 선만 지키면 돼요.`)
+      : (p.band === 'good' ? `좋아요. ${luckName}이 ${p.score}점이긴 한데 서두를 건 없죠.` : p.band === 'ok' ? `좋아요. ${luckName}이 ${p.score}점으로 무난한 날이라 한 번 더 살펴보고 정해도 늦지 않아요.` : `좋아요. ${luckName}이 ${p.score}점으로 낮은 날이라 오늘은 그게 맞아요.`);
     // 같은 쪽을 또 고른 날은 운 한마디를 빼고 바로 할 일로 잇는다(앞뒤 말이 따로 놀았다)
-    said('plan', again ? `좋아요. ${then}` : then ? `${fit} ${then}` : fit, KKACHI.happy);
+    // 같은 쪽이어도 오늘 이유는 말한다(12-04): 좋아요. 어제랑 같은 쪽이네요. + 오늘 점수 이유 + 할 일
+    const [sameLine, ...thenRest] = then.split(/(?<=\.)\s+/);
+    said('plan', again ? `좋아요. ${sameLine} ${fit.replace(/^좋아요\.\s*/, '')} ${thenRest.join(' ')}`.trim() : then ? `${fit} ${then}` : fit, KKACHI.happy);
     // 내년 이야기는 아직 안 한 날만 내일로 미룬다(오늘 이미 했으면 또 미루지 않는다)
     const yearDone = !!yPlanSaved; // 어제 기록이 없는 날(처음이거나 쉬었다 온 날)만 내년 이야기를 내일로 미룬다
     closing = `오늘은 여기까지예요. ${luckyBye} 오늘 정한 거 해 보고, 내일 쪽지 받을 때 어땠는지 알려 주세요.${nextYear && !yearDone ? ` ${nextYear.label} ${luckName} 얘기는 내일 이어서 할게요.` : ''}`.replace(/\s+/g, ' ');
