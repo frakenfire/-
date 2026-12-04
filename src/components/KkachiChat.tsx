@@ -417,7 +417,10 @@ export function KkachiChat(p: Props) {
   bot(p.note.again ? <><span className="kc-s">{`어제랑 같은 ${p.note.name} 쪽지가 또 왔네요.`}</span><span className="kc-s">그래도 한마디랑 할 일은 오늘 걸로 새로 적었어요.</span></> : `오늘 쪽지는 ${p.note.name}${hasBatchim(p.note.name) ? '이에요' : '예요'}.`, KKACHI.happy);
 
   // AI 가 이어 말한 답(없으면 미리 써 둔 말). 받는 중이면 '쓰는 중' 에서 멈춘다
+  // 미리 써 둔 말 가운데 오늘 화면에 나온 것. AI 에 넘겨서 같은 말을 되풀이하거나 거꾸로 말하지 않게 한다(12-04)
+  const spoken: string[] = [];
   const said = (key: string, fallback: string, face?: string) => {
+    spoken.push(reacts[key] ?? fallback);
     if (reacting === key) { if (!stopped) { items.push(<Typing />); stopped = true; } return; }
     bot(<Lines text={reacts[key] ?? fallback} stagger={freshReact.current.has(key)} />, face);
   };
@@ -588,6 +591,7 @@ export function KkachiChat(p: Props) {
     p.days.good.length === 2 ? `앞으로 한 달 좋은 날: ${dayLabel(p.days.good[0])}, ${dayLabel(p.days.good[1])}${p.days.bad ? `, 피할 날: ${dayLabel(p.days.bad)}` : ''}` : '',
     p.tomorrowScore ? `내일 ${luckName}: ${p.tomorrowScore}점` : '',
     yearTalk ? `내년: ${yearTalk}` : '',
+    spoken.length ? `까치가 오늘 이미 한 말: ${spoken.join(' ')}` : '',
     known.length ? `사용자가 전에 알려 준 것: ${known.map((a) => `${a.k} ${answers[a.id]!.split('|')[0]}`).join(', ')}` : '',
     plan ? `오늘 사용자가 까치와 정한 일: ${didOf(plan)}(이 선택을 존중하고 반대로 권하지 않는다)` : '',
     yPlan ? `지난번 까치와 정한 일: ${didOf(yPlan)}${yHow ? `(결과: ${yHow})` : ''}` : '',

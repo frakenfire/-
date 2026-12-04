@@ -22,7 +22,7 @@ await page.locator('.kc-note__q').waitFor({ timeout: 20000 });
 for (let n = 0; n < 30 && !/아래에서 골라 보세요/.test(await text()); n++) {
   await sleep(1500);
   const l = await labels();
-  if (l.length && !/아래에서 골라 보세요/.test(await text())) await page.locator('.kc-pick').first().click();
+  if (l.length && !/아래에서 골라 보세요/.test(await text())) await page.locator('.kc-pick').nth(process.env.LAST ? l.length - 1 : 0).click();
 }
 for (let i = 0; i < Number(process.env.N ?? 3); i++) {
   await sleep(1500);
