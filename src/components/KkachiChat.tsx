@@ -4,7 +4,7 @@ import type { DeepRead } from '../lib/deepRead.ts';
 import type { TodayAnswer } from '../data/todayAnswer.ts';
 import { dayLabel, readLog, writeLog, weekAgo } from '../lib/kkachiTalk.ts';
 import { loadTalk, saveTalk } from '../lib/storage.ts';
-import { withJosa } from '../lib/josa.ts';
+import { hasBatchim, withJosa } from '../lib/josa.ts';
 import { findConcern, type ConcernKey } from '../data/concerns.ts';
 import { BIG_MOVE, QUIET_DO } from '../lib/todayDecision.ts';
 import { clashes, fitOptions } from '../data/situationClash.ts';
@@ -414,7 +414,7 @@ export function KkachiChat(p: Props) {
   // 어느 질문에서든 '오늘은 그만할래' 로 끝낼 수 있다.
   // 쪽지 내용을 먼저 다 보여 주고, 묻는 건 그다음에 한다(사장님 11-24: 쪽지를 뽑았는데 질문부터 나오면 말이 안 된다)
   // 뽑은 쪽지를 까치가 받아 준다. 다시 뽑아도 어떤 쪽지가 왔는지 대화가 먼저 짚는다(11-30)
-  bot(p.note.again ? <><span className="kc-s">{`어제랑 같은 ${p.note.name} 쪽지가 또 왔어요.`}</span><span className="kc-s">그래도 한마디랑 할 일은 오늘에 맞춰 새로 적었어요.</span></> : `오늘 까치가 물고 온 건 ${p.note.name} 쪽지예요.`, KKACHI.happy);
+  bot(p.note.again ? <><span className="kc-s">{`어제랑 같은 ${p.note.name} 쪽지가 또 왔네요.`}</span><span className="kc-s">그래도 한마디랑 할 일은 오늘 걸로 새로 적었어요.</span></> : `오늘 쪽지는 ${p.note.name}${hasBatchim(p.note.name) ? '이에요' : '예요'}.`, KKACHI.happy);
 
   // AI 가 이어 말한 답(없으면 미리 써 둔 말). 받는 중이면 '쓰는 중' 에서 멈춘다
   const said = (key: string, fallback: string, face?: string) => {
@@ -425,13 +425,13 @@ export function KkachiChat(p: Props) {
   // 오늘 이미 AI 가 써 둔 답(reacts)은 그대로 보여 준다
 
   if (yPlan) {
-    bot(<>{lastWhen}는 {didOf(yPlan).replace(/^이번엔\s*/, '')} 했잖아요. 해 보니 어땠어요?</>, KKACHI.base);
+    bot(<>{lastWhen} {didOf(yPlan).replace(/^이번엔\s*/, '')} 한 거, 해 보니 어땠어요?</>, KKACHI.base);
     if (yHow) {
       me(yHow);
       const prev = lastWhen === '어제' ? '어제' : '지난번';
       said('how', yHow === '잘 됐어'
-        ? (p.band === 'hard' ? `잘했네요. 다만 오늘 ${luckName}은 ${p.score}점으로 좀 약해서, ${prev}보다 가볍게만 하세요.` : (p.band === 'good' ? `잘했네요. 오늘 ${luckName}은 ${p.score}점이라 ${prev} 하던 대로 밀고 가세요.` : `잘했네요. 오늘 ${luckName}은 ${p.score}점이라 ${prev}처럼만 해도 충분해요.`))
-        : (p.band === 'good' ? `아쉬웠네요. 그래도 오늘 ${luckName}은 ${p.score}점으로 ${(p.delta ?? 0) > 0 ? '어제보다 올라서' : '좋은 편이라'} 다시 해 보기 좋아요.` : `그런 날도 있죠. 오늘은 쪽지에 적은 하지 말아야 할 일부터 피해 보세요.`));
+        ? (p.band === 'hard' ? `잘했어요. 다만 오늘은 ${luckName}이 ${p.score}점으로 좀 약해서 ${prev}보다 가볍게 하는 게 좋겠어요.` : (p.band === 'good' ? `잘했네요. 오늘은 ${luckName}이 ${p.score}점이라 ${prev} 하던 대로 이어 가면 돼요.` : `잘했네요. 오늘은 ${luckName}이 ${p.score}점이라 ${prev}처럼만 해도 충분해요.`))
+        : (p.band === 'good' ? `아쉬웠겠어요. 그래도 오늘은 ${luckName}이 ${p.score}점이라 ${prev}보다는 나은 날이에요.` : `그런 날도 있죠. 오늘은 쪽지에 적은 하지 말아야 할 일만 피해도 충분해요.`));
     } else ask(['잘 됐어', '별로였어'], (v) => { saveTalk(`how:${lastKey}:${lastCk}`, v); writeLog(readLog().map((r) => (r.d === lastKey && (r.c ?? ck) === lastCk ? { ...r, how: v, hd: p.dateKey } : r))); setYHow(v); });
   }
 
@@ -474,7 +474,7 @@ export function KkachiChat(p: Props) {
       // 틀렸으면 둘러대지 않고 인정한다(11-30 사장님: '아니'라고 했는데 마음속 결심이 바뀌었을 거라며 우김)
       bot(<Lines text={past === '맞아'
         ? `역시 그랬군요. ${p.clash.past.length > 1 ? '그 두 해' : '그해'}엔 사주와 정면으로 부딪히는 글자가 들어와서 큰 변화가 생기기 쉬워요. 이런 해는 ${p.clash.next}년에 다시 와요.`
-        : '아, 아니었군요. 제가 잘못 봤어요.'} />);
+        : '아, 아니었군요. 제가 잘못 봤네요.'} />);
     } else ask(['맞아', '아니'], (v) => { saveTalk('pastHit', v); saveTalk('pastHitDate', p.dateKey); saveTalk('pastHitCk', ck); setPast(v); });
   }
 
@@ -539,14 +539,14 @@ export function KkachiChat(p: Props) {
       : /해요\.$/.test(ansSents[0]) ? ansSents[0].replace(/해요\.$/, '하다고 했어요.')
       : `${ansSents[0].replace(/\.$/, '')}라고 했어요.`;
     // 지난번과 같은 쪽을 고르면 같은 말을 되풀이하지 않고 오늘 쪽지의 할 일로 이어 준다(12-03: 버튼 답을 미리 쓴 문장으로 되돌리며)
-    const again = !!yPlanSaved && btnOf(yPlanSaved) === btnOf(plan) && !!doItems[0];
+    const again = !!yPlanSaved && btnOf(yPlanSaved) === btnOf(plan);
     const then = again
-      ? `${lastWhen === '어제' ? '어제랑' : '지난번이랑'} 같은 쪽이네요. 그럼 오늘은 쪽지에 적은 '${doItems[0].action}'부터 해 보세요.`
+      ? `${lastWhen === '어제' ? '어제랑' : '지난번이랑'} 같은 쪽이네요. ${(closeOpts[k]?.then ?? '').replace(/^좋아요\.\s*/, '').replace(/^오늘은\s*/, '')}`.trim()
       : (closeOpts[k]?.then ?? '').replace(/^좋아요\.\s*/, '').replace(/^오늘은\s*/, '');
     // 고른 쪽이 오늘 운과 맞는지 한마디 붙인다. 0 은 적극적인 쪽, 1 은 조심하는 쪽
     const fit = k === 0
-      ? (holdBack ? `쪽지에서는 ${noteSaid} 그래도 해 보기로 했으면 이렇게 하세요.` : p.band === 'hard' ? `좋아요. 대신 오늘은 가볍게만 하세요.` : p.band === 'good' ? `좋아요. 오늘 ${luckName}은 ${p.score}점이라 해 볼 만해요.` : `좋아요. 쪽지에서는 ${noteSaid} 그 선만 지키면서 하세요.`)
-      : (p.band === 'good' ? `좋아요. 오늘 ${luckName}은 ${p.score}점으로 좋지만 서두를 필요는 없어요.` : p.band === 'ok' ? '좋아요.' : `좋아요. 오늘은 그게 맞아요.`);
+      ? (holdBack ? `쪽지에서는 ${noteSaid} 그래도 해 보기로 했으면 이렇게 해 보세요.` : p.band === 'hard' ? `좋아요. 대신 오늘은 가볍게만 해 보세요.` : p.band === 'good' ? `좋아요. 오늘은 ${luckName}이 ${p.score}점이라 해 볼 만해요.` : `좋아요. 쪽지에서는 ${noteSaid} 그 선만 지키면 돼요.`)
+      : (p.band === 'good' ? `좋아요. ${luckName}이 ${p.score}점이긴 한데 서두를 건 없죠.` : p.band === 'ok' ? '좋아요.' : `좋아요. 오늘은 그게 맞아요.`);
     // 같은 쪽을 또 고른 날은 운 한마디를 빼고 바로 할 일로 잇는다(앞뒤 말이 따로 놀았다)
     said('plan', again ? `좋아요. ${then}` : then ? `${fit} ${then}` : fit, KKACHI.happy);
     // 내년 이야기는 아직 안 한 날만 내일로 미룬다(오늘 이미 했으면 또 미루지 않는다)
@@ -615,7 +615,7 @@ export function KkachiChat(p: Props) {
   const countKey = `aicount:${p.dateKey}:${p.concernKey}`;
   const counts = readJson<Record<string, number>>(countKey, {});
   const usedElsewhere = Object.entries(counts).some(([c, n]) => c !== ck && n > 0);
-  bot(<><span className="kc-s">{p.name ? `${p.name}님, ` : ''}더 궁금한 거 있으면 아래에서 골라 보세요.</span>{usedElsewhere ? <span className="kc-s">앞 쪽지에서 물어본 것도 횟수에 같이 들어가요.</span> : <span className="kc-s">{AI_FREE}번까지는 그냥 물어볼 수 있고, 그다음엔 광고를 보면 {AI_PER_AD}번씩 더 물어볼 수 있어요.</span>}<span className="kc-s kc-hint">질문에는 AI가 답해요</span></>, p.bird);
+  bot(<><span className="kc-s">{p.name ? `${p.name}님, ` : ''}더 궁금한 거 있으면 아래에서 골라 보세요.</span>{usedElsewhere ? <span className="kc-s">앞 쪽지에서 물어본 것도 횟수에 같이 들어가요.</span> : <><span className="kc-s">{AI_FREE}번까지는 무료예요.</span><span className="kc-s">그다음엔 광고를 보면 {AI_PER_AD}번씩 더 물어볼 수 있어요.</span></>}<span className="kc-s kc-hint">질문에는 AI가 답해요</span></>, p.bird);
   const qSteps = steps.filter((k) => k !== 'done');
   for (const k of qSteps) {
     me(qOf(k));
