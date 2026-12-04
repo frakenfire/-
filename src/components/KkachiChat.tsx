@@ -371,7 +371,7 @@ export function KkachiChat(p: Props) {
       ? <><span className="kc-s">오늘 {luckName}이 {p.score}점으로 {bandWord}.</span><Lines text={[...ansWhy, '이런 날은 무리하지 않고 쉬어 가는 게 좋아요.'].join(' ')} /></>
       : <>{doItems.map((x) => <span key={x.action} className="kc-s kc-why"><span className="kc-k">{x.action}</span>{x.why}</span>)}</> },
     { k: 'dont', btn: '하지 말라는 건 왜 그래?', say: <>{dontItems.map((x) => <span key={x.action} className="kc-s kc-why"><span className="kc-k">{x.action}</span>{x.why}</span>)}</> },
-    ...(p.days.good.length === 2 ? [{ k: 'when', btn: whenOpt?.[1] ?? WHEN_Q[p.concernKey], say: <><span className="kc-s">앞으로 한 달 사이에는 {dayLabel(p.days.good[0])}과 {dayLabel(p.days.good[1])}이 {whenOpt?.[0] ?? DAY_TITLE[p.concernKey]}이에요.</span>{p.days.bad ? <span className="kc-s">{dayLabel(p.days.bad)}은 피하는 게 좋아요.</span> : null}</> }] : []),
+    ...(p.days.good.length === 2 ? [{ k: 'when', btn: whenOpt?.[1] ?? WHEN_Q[p.concernKey], say: <><span className="kc-s">앞으로 한 달 사이에는 {dayLabel(p.days.good[0])}과 {dayLabel(p.days.good[1])}이 {whenOpt?.[0] ?? DAY_TITLE[p.concernKey]}이에요.</span><span className="kc-s">{`그 사이 ${luckName}이 가장 높게 나오는 두 날이라서 그래요.`}</span>{p.days.bad ? <span className="kc-s">{`${dayLabel(p.days.bad)}은 ${luckName}이 가장 낮게 나와서 피하는 게 좋아요.`}</span> : null}</> }] : []),
     ...(month ? [{ k: 'month', btn: `이번 달 ${luckName}은?`, say: <Lines text={month.v} /> }] : []),
     // 앞날이 궁금할 때: 내일 점수와 내일 쪽지 예고(11-25 사장님: 앞으로가 더 궁금하면)
     ...(p.tomorrowScore ? [{ k: 'tomorrow', btn: '내일은 어때?', say: <Lines text={`내일 ${luckName}은 ${p.tomorrowScore}점으로 ${p.tomorrowScore > p.score + 4 ? `오늘보다 ${p.tomorrowScore - p.score}점 높아요. 오늘 미룬 일이 있으면 내일 하세요.` : p.tomorrowScore < p.score - 4 ? `오늘보다 ${p.score - p.tomorrowScore}점 낮아요. 꼭 할 일은 내일 말고 오늘 해 두세요.` : '오늘이랑 비슷해요. 오늘 하던 대로 내일도 하면 돼요.'} 자세한 건 내일 쪽지에 적어 올게요.`} /> }] : []),
@@ -424,6 +424,12 @@ export function KkachiChat(p: Props) {
     if (reacting === key) { if (!stopped) { items.push(<Typing />); stopped = true; } return; }
     bot(<Lines text={reacts[key] ?? fallback} stagger={freshReact.current.has(key)} />, face);
   };
+  // 버튼 답에 이유가 없으면 오늘 운으로 이유를 붙인다(12-04 사장님: 대답만 하고 이유를 안 말한다).
+  // '~다면,' 은 가정이라 이유로 치지 않는다. 숫자는 '오늘 정하기' 답에서 말하니 여기선 말로만
+  const HAS_WHY = /라서|이라|라 |니까|이니|거든요|때문|점이|점으로|날이(니|라|어서|에요)|해서|어서 |아서 |으니|날엔|날에는/;
+  const dayWhy = `${luckName}이 ${p.band === 'good' ? '좋은' : p.band === 'ok' ? '무난한' : '조금 약한'} 편이라서 그래요.`;
+  const withWhy = (t: string) => (HAS_WHY.test(t.replace(/^[^,]*다면,\s*/, '')) ? t : `${t} ${dayWhy}`);
+  const noTip = `알겠어요. 기억해 둘게요. 오늘은 ${luckName}이 ${p.band === 'hard' ? '조금 약한 날이라 쪽지에 적은 하지 말아야 할 일만 피해도 충분해요' : `${p.band === 'good' ? '좋은' : '무난한'} 날이라 쪽지에 적은 할 일 하나부터 해 보면 좋아요`}.`;
   // 버튼 답은 미리 써 둔 문장으로 한다(12-03 영업이익 40%: 버튼 답마다 AI 를 부르면 하루 광고 수익보다 AI 비용이 컸다).
   // 오늘 이미 AI 가 써 둔 답(reacts)은 그대로 보여 준다
 
@@ -434,7 +440,7 @@ export function KkachiChat(p: Props) {
       const prev = lastWhen === '어제' ? '어제' : '지난번';
       said('how', yHow === '잘 됐어'
         ? (p.band === 'hard' ? `잘했어요. 다만 오늘은 ${luckName}이 ${p.score}점으로 좀 약해서 ${prev}보다 가볍게 하는 게 좋겠어요.` : (p.band === 'good' ? `잘했네요. 오늘은 ${luckName}이 ${p.score}점이라 ${prev} 하던 대로 이어 가면 돼요.` : `잘했네요. 오늘은 ${luckName}이 ${p.score}점이라 ${prev}처럼만 해도 충분해요.`))
-        : (p.band === 'good' ? `아쉬웠겠어요. 그래도 오늘은 ${luckName}이 ${p.score}점이라 ${prev}보다는 나은 날이에요.` : `그런 날도 있죠. 오늘은 쪽지에 적은 하지 말아야 할 일만 피해도 충분해요.`));
+        : (p.band === 'good' ? `아쉬웠겠어요. 그래도 오늘은 ${luckName}이 ${p.score}점이라 ${prev}보다는 나은 날이에요.` : `그런 날도 있죠. 오늘은 ${luckName}이 ${p.band === 'ok' ? '무난한' : '조금 약한'} 날이라 쪽지에 적은 하지 말아야 할 일만 피해도 충분해요.`));
     } else ask(['잘 됐어', '별로였어'], (v) => { saveTalk(`how:${lastKey}:${lastCk}`, v); writeLog(readLog().map((r) => (r.d === lastKey && (r.c ?? ck) === lastCk ? { ...r, how: v, hd: p.dateKey } : r))); setYHow(v); });
   }
 
@@ -491,7 +497,7 @@ export function KkachiChat(p: Props) {
       // 다음 날 '~라고 하셨죠' 로 쓰는 한마디에서 앞 문장만 빼면 오늘 바로 해 줄 조언이 된다
       const picked = answers[today.id]!.split('|')[0];
       const tip = FACT_LINE[p.concernKey]?.[today.id]?.[picked]?.[p.band];
-      said(`ask:${today.id}`, tip && !clashes(p.concernKey, opt, tip) ? tip.replace(/^[^.]*하셨죠\.\s*/, '') : '알겠어요. 기억해 둘게요.');
+      said(`ask:${today.id}`, tip && !clashes(p.concernKey, opt, tip) ? withWhy(tip.replace(/^[^.]*하셨죠\.\s*/, '')) : noTip);
     } else {
       ask(today.options, (v) => {
         const val = `${v}|${p.dateKey}`;
@@ -516,7 +522,7 @@ export function KkachiChat(p: Props) {
       if (todayQ) {
         me(todayQ);
         const reply = tq.reply[todayQ]?.[p.band];
-        said(`tq:${tq.id}`, reply && !clashes(p.concernKey, opt, reply) ? reply : '알겠어요. 기억해 둘게요.');
+        said(`tq:${tq.id}`, reply && !clashes(p.concernKey, opt, reply) ? withWhy(reply) : noTip);
       } else {
         ask(tq.options, (v) => { saveTalk(`todayQ:${p.dateKey}:${ck}`, v); setTodayQ(v); });
       }
@@ -549,8 +555,8 @@ export function KkachiChat(p: Props) {
     // 고른 쪽이 오늘 운과 맞는지 한마디 붙인다. 0 은 적극적인 쪽, 1 은 조심하는 쪽
     // 고른 쪽에 맞장구만 치지 않고 늘 이유(오늘 점수와 날의 결)를 같이 말한다(12-04 사장님: 대답만 하고 이유 설명을 안 한다)
     const fit = k === 0
-      ? (holdBack ? `오늘은 ${luckName}이 ${p.score}점으로 낮은 날이라 쪽지에서는 ${noteSaid.replace(/^오늘은\s*/, '')} 그래도 해 보기로 했으면 이렇게 해 보세요.` : p.band === 'good' ? `좋아요. 오늘은 ${luckName}이 ${p.score}점이라 해 볼 만해요.` : `좋아요. ${luckName}이 ${p.score}점으로 무난한 날이라 해 봐도 돼요. 쪽지에서는 ${noteSaid.replace(/^오늘은\s*/, '')} 그 선만 지키면 돼요.`)
-      : (p.band === 'good' ? `좋아요. ${luckName}이 ${p.score}점이긴 한데 서두를 건 없죠.` : p.band === 'ok' ? `좋아요. ${luckName}이 ${p.score}점으로 무난한 날이라 한 번 더 살펴보고 정해도 늦지 않아요.` : `좋아요. ${luckName}이 ${p.score}점으로 낮은 날이라 오늘은 그게 맞아요.`);
+      ? (holdBack ? `오늘은 ${luckName}이 ${p.score}점으로 조금 약한 날이라 쪽지에서는 ${noteSaid.replace(/^오늘은\s*/, '')} 그래도 해 보기로 했으면 이렇게 해 보세요.` : p.band === 'good' ? `좋아요. 오늘은 ${luckName}이 ${p.score}점이라 해 볼 만해요.` : `좋아요. ${luckName}이 ${p.score}점으로 무난한 날이라 해 봐도 돼요. 쪽지에서는 ${noteSaid.replace(/^오늘은\s*/, '')} 그 선만 지키면 돼요.`)
+      : (p.band === 'good' ? `좋아요. ${luckName}이 ${p.score}점으로 좋은 날이지만, 먼저 살펴보고 움직이면 실수할 일이 더 줄어요.` : p.band === 'ok' ? `좋아요. ${luckName}이 ${p.score}점으로 무난한 날이라 한 번 더 살펴보고 정해도 늦지 않아요.` : `좋아요. ${luckName}이 ${p.score}점으로 조금 약한 날이라 오늘은 그게 맞아요.`);
     // 같은 쪽을 또 고른 날은 운 한마디를 빼고 바로 할 일로 잇는다(앞뒤 말이 따로 놀았다)
     // 같은 쪽이어도 오늘 이유는 말한다(12-04): 좋아요. 어제랑 같은 쪽이네요. + 오늘 점수 이유 + 할 일
     const [sameLine, ...thenRest] = then.split(/(?<=\.)\s+/);
@@ -659,7 +665,9 @@ export function KkachiChat(p: Props) {
         if (v === DONE) return pushStep('done');
         if (aiNext.includes(v)) return askFree(v);
         const t = turns.find((x) => x.btn === v)!;
-        pushStep(t.k); if (t.k !== 'tomorrow') void askAI(t.k, t.btn);
+        // 점수가 왜 바뀌었는지·좋은 날·내일은 사주 계산으로 정해진 답이라 AI 에 맡기지 않는다
+        // (12-04 점검: AI 가 '53점으로 낮아졌거든요' 처럼 질문을 되풀이하는 걸 이유라고 댔다)
+        pushStep(t.k); if (!['tomorrow', 'delta', 'when'].includes(t.k)) void askAI(t.k, t.btn);
       }, used > 0);
     } else if (bonus >= MAX_ADS) {
       bot(<><span className="kc-s">오늘 {luckName} 질문은 여기까지예요.</span><span className="kc-s">내일 새 쪽지가 오면 다시 {AI_FREE}번 물어볼 수 있어요.</span></>);
