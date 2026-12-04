@@ -3247,7 +3247,7 @@ strong {
 .rn-stamp--new .rn-stamp__dot { animation: rn-stampin 0.5s var(--ease-spring) both; }
 @keyframes rn-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.1); border-color: var(--brand); } }
 @keyframes rn-stampin { 0% { transform: scale(0.8); } 60% { transform: scale(1.12); } 100% { transform: scale(1); } }
-.rn-gift { margin: 14px 0 0; display: flex; align-items: center; gap: 6px; padding: 10px 12px; border-radius: 12px; background: var(--brand-soft); font-size: 15px; line-height: 22.5px; font-weight: 600; color: var(--brand-strong); }
+.rn-gift { margin: 14px 0 0; display: block; padding: 12px 14px; word-break: keep-all; border-radius: 12px; background: var(--brand-soft); font-size: 15px; line-height: 22.5px; font-weight: 600; color: var(--brand-strong); }
 .rn-stamps__hint + .rn-gift, .rn-gift + .rn-stamps__hint { margin-top: 10px; }
 .rn-left { margin: 0 0 10px; font-size: 15px; line-height: 22.5px; font-weight: 600; color: var(--gray-700); }
 .rn-left b { font-size: 20px; line-height: 29px; color: var(--brand-strong); }

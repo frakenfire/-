@@ -225,7 +225,7 @@ export function HomeScreen({
             <button type="button" className="hm-more__row" onClick={onArchive}>
               <span className="hm-more__body">
                 <span className="hm-more__t">쪽지 보관함</span>
-                <span className="hm-more__s">{archiveCount ? `지금까지 받은 쪽지 ${archiveCount}장과 까치와 정한 일을 모아 봐요` : '받은 쪽지가 날짜별로 여기에 모여요'}</span>
+                <span className="hm-more__s">{archiveCount ? `지금까지 받은 쪽지 ${archiveCount}장과 까치와 정한 일을 모아 봐요.` : '받은 쪽지가 날짜별로 여기에 모여요.'}</span>
               </span>
               <span className="hm-more__c" aria-hidden>›</span>
             </button>
@@ -234,7 +234,7 @@ export function HomeScreen({
             <button type="button" className="hm-more__row" onClick={onCompat}>
               <span className="hm-more__body">
                 <span className="hm-more__t">친구랑 오늘 궁합 보기</span>
-                <span className="hm-more__s">띠만 고르면 오늘 우리 사이 점수가 나와요. 링크로 친구도 불러 보세요</span>
+                <span className="hm-more__s"><span className="sent">띠만 고르면 오늘 우리 사이 점수가 나와요.</span><span className="sent">링크로 친구도 불러 보세요.</span></span>
               </span>
               <span className="hm-more__c" aria-hidden>›</span>
             </button>
