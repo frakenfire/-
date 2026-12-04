@@ -13,8 +13,6 @@ import { recentPlan } from '../lib/kkachiTalk.ts';
 import { personaKeyword } from '../data/todayPersona.ts';
 import { useState } from 'react';
 import { loadTalk } from '../lib/storage.ts';
-import { promoOn, pointTotal } from '../lib/toss.ts';
-import { POINT_RULE } from '../lib/pointPolicy.ts';
 
 // 글자를 세 갈래로 묶는다. 같은 글자는 언제나 같은 색이 되도록, 점수가 아니라
 // 관계 자체로 가른다. 합(찰떡·짝꿍)은 파랑, 부딪히는 쪽은 진한 회색, 나머지는 회색.
@@ -217,18 +215,8 @@ export function HomeScreen({
       )}
 
 
-      {/* 토스 포인트 혜택(12-03). 프로모션 가이드: 지급 시점, 조건, 제한과 '사전 고지 없이 중단될 수 있어요' 를 알린다.
-          '저금통, 모았어요' 는 적립이나 예금처럼 읽혀서(유사수신, 자체 포인트로 오해) 받은 금액으로만 쓴다 */}
-      {promoOn() ? (
-        <section className="sec-card hm-bank">
-          <p className="hm-bank__t">쪽지 받고 토스 포인트</p>
-          <p className="hm-bank__v">지금까지 받은 토스 포인트 <b className="num">{pointTotal()}</b>원</p>
-          <p className="hm-bank__s">{POINT_RULE.replace('드려요.', '바로 드려요.')} 7일이 지나면 다시 3일째부터 받아요.</p>
-          <p className="hm-bank__n">하루라도 빠지면 연속 일수는 처음부터 다시 세요. 부정한 방법으로 참여하면 지급되지 않아요. 예산이 다 쓰이면 일찍 끝날 수 있어요. 이 프로모션은 사전 고지 없이 중단될 수 있어요.</p>
-        </section>
-      ) : null}
 
-      <StampCard stamps={stamps} streak={streak} yesterdayDone={yesterdayDone} id="home-stamp" note={!promoOn()} />
+      <StampCard stamps={stamps} streak={streak} yesterdayDone={yesterdayDone} id="home-stamp" />
 
       {/* 모아 둔 쪽지와 친구 궁합. 매일 쌓이는 걸 보러, 친구를 부르러 들어오는 길(12-03) */}
       {onArchive || onCompat ? (
