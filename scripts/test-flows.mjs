@@ -22,8 +22,10 @@ async function finishChat() {
   for (let n = 0; n < 90; n++) {
     await sleep(700);
     if (await page.locator('.kk-more').count()) return;
-    const p = page.locator('.kc-pick').filter({ hasNotText: /이제 됐어|직접 물어볼래|2번 더 물어보기/ });
-    if (await p.count()) await p.first().click(); else if (await page.locator('.kc-pick', { hasText: '이제 됐어' }).count()) await page.locator('.kc-pick', { hasText: '이제 됐어' }).first().click();
+    // AI 질문은 무료 5번에 제안 질문이 계속 붙어서(12-04) 이제 됐어가 보이면 바로 누른다
+    const done = page.locator('.kc-pick', { hasText: '이제 됐어' });
+    const p = page.locator('.kc-pick').filter({ hasNotText: /이제 됐어|광고|물어보기/ });
+    if (await done.count()) await done.first().click(); else if (await p.count()) await p.first().click();
   }
 }
 async function goHome() { await page.goto('http://localhost:5173/'); await sleep(1500); }
@@ -81,7 +83,8 @@ await sleep(2000);
 const stopBtn = page.locator('.kc-stop').first();
 if (await stopBtn.count()) {
   await stopBtn.click(); await sleep(3500);
-  check(/다시 만나요/.test(await chatText()) && (await pickCount()) === 0, '그만하기를 누르면 인사로 끝난다');
+  console.log('   그만한 뒤:', (await chatText()).split('\n').slice(-3).join(' | '), '버튼', await pickCount());
+  check(/내일 새 쪽지 들고 올게요/.test(await chatText()) && (await pickCount()) === 0, '그만하기를 누르면 인사로 끝난다');
 } else check(false, '그만하기 버튼이 없다');
 
 console.log('6) 이어 보기: 새 고민(마음) 중간에 나갔다 오기');
@@ -108,7 +111,8 @@ for (let n = 0; n < 90; n++) {
   await sleep(700);
   if (await page.locator('.kk-more').count()) break;
   const before = await page.locator('.kc-bub--me').count();
-  const p = page.locator('.kc-pick').filter({ hasNotText: /이제 됐어|직접 물어볼래|2번 더 물어보기/ });
+  const done = page.locator('.kc-pick', { hasText: '이제 됐어' });
+  const p = (await done.count()) ? done : page.locator('.kc-pick').filter({ hasNotText: /이제 됐어|광고|물어보기/ });
   if (await p.count()) { await p.first().click(); await sleep(300); const after = await page.locator('.kc-bub--me').count(); if (after - before > 1) check(false, '한 번 눌렀는데 답이 두 개 생겼다'); }
 }
 const t7 = await chatText();

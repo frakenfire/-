@@ -921,7 +921,7 @@ export function buildDeepRead(
   const topic = withJosa(YEAR_TOPIC[concernKey], '과와');
   const yearGap =
     y0.score >= y1.score
-      ? `올해 ${y0.score}점, 내년 ${y1.score}점이에요. ${topic} 관련된 중요한 결정은 올해 안에 마무리하고, 내년에는 이룬 것을 지키는 데 힘을 쓰는 편이 좋아요.`
+      ? `올해 ${y0.score}점, 내년 ${y1.score}점이에요. ${topic} 관련된 중요한 결정은 올해 안에 마무리하고, 내년에는 이룬 것을 지키는 데 힘을 쓰는 게 좋아요.`
       : `올해 ${y0.score}점, 내년 ${y1.score}점이에요. 올해는 차근차근 준비하고, ${topic} 관련된 큰 결정이나 새로운 시작은 내년에 해도 늦지 않아요.`;
 
   // 달 한 덩이 — 겉(천간)과 속(지지)을 따로 대야 열두 달이 전부 다른 얼굴이 된다

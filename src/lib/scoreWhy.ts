@@ -45,7 +45,7 @@ export function scoreWhyOf(read: DeepRead, concernKey: ConcernKey, _concernLabel
   const text = [
     `${top.k} 점수가 ${top.score}점으로 가장 높고, ${low.k} 점수가 ${low.score}점으로 가장 낮아요.`,
     top.k === '오늘'
-      ? '미뤄 둔 일이 있다면 다른 날보다 오늘 시작하는 편이 좋아요.'
+      ? '미뤄 둔 일이 있다면 다른 날보다 오늘 시작하는 게 좋아요.'
       : order(top.k) > order(low.k)
         ? `${low.k} 점수는 아쉽지만 ${withJosa(SPAN_OF[top.k] ?? top.k, '은는')} 한결 수월하게 보낼 수 있어요.`
         : `${withJosa(top.k, '이가')} 든든한 편이라 ${low.k} 점수가 낮아도 크게 흔들리지 않고 지낼 수 있어요.`,

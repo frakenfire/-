@@ -1,5 +1,5 @@
-// 까치 AI 질문 단계(11-30): 누르는 질문만(직접 입력 없음), 무료 2번 → 광고 한 번에 2번씩 세 번까지 → 오늘은 끝.
-//   node scripts/test-ai.mjs   (실제 AI 서버로 8번 묻는다)
+// 까치 AI 질문 단계(12-03): 누르는 질문만(직접 입력 없음), 무료 5번 → 광고 한 번에 3번씩 두 번까지 → 오늘은 끝.
+//   node scripts/test-ai.mjs   (실제 AI 서버로 11번 묻는다)
 import { chromium } from 'playwright-core';
 const b = await chromium.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe' });
 const page = await b.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
@@ -10,7 +10,7 @@ let fails = 0;
 const check = (ok, msg) => { console.log(ok ? '  통과' : '  실패', msg); if (!ok) fails++; };
 const text = () => page.evaluate(() => document.querySelector('.kc')?.innerText ?? '');
 const labels = () => page.locator('.kc-pick').allInnerTexts();
-const AD = /2번 더 물어보기/;
+const AD = /3번 더 물어보기/;
 await page.goto('http://localhost:5173/');
 await page.evaluate(() => localStorage.clear()); await page.reload(); await sleep(1000);
 await page.getByRole('button', { name: /쪽지 열기/ }).first().click(); await sleep(500);
@@ -32,13 +32,13 @@ for (let n = 0; n < 60; n++) {
 check(qa, '질문 단계 안내가 나온다');
 const t0 = await text();
 check(!(await labels()).includes('직접 물어볼래') && (await page.locator('.kc input').count()) === 0, '직접 써서 묻는 칸·버튼이 없다');
-check(/2번은 무료예요\.\s*광고를 보면 2번씩 더/.test(t0), '무료 2번·광고 한 번에 2번을 처음에 알려 준다');
+check(/5번까지는 무료예요\.\s*그다음엔 광고를 보면 3번씩 더/.test(t0), '무료 5번·광고 한 번에 3번을 처음에 알려 준다');
 check(/질문에는 AI가 답해요/.test(t0), "안내 말풍선에 'AI 답변' 대신 '질문에는 AI가 답해요'");
 
 const asked = [];
 // 질문 하나를 누르고 답(또는 다음 버튼)이 올 때까지 기다린다
 async function askOne() {
-  const c = (await labels()).find((x) => !/이제 됐어/.test(x) && !AD.test(x));
+  const c = (await labels()).find((x) => !/이제 됐어|내일은 어때/.test(x) && !AD.test(x));
   if (!c) return false;
   asked.push(c);
   await page.locator('.kc-pick', { hasText: c }).first().click();
@@ -50,24 +50,24 @@ await askOne();
 let t = await text();
 const after = t.slice(t.lastIndexOf(asked[0]) + asked[0].length).trim();
 check(after.length > 30 && !/답을 가져오지 못했어요/.test(after), `질문에 AI 답이 온다: ${asked[0]} → ${after.split('\n')[0].slice(0, 60)}`);
-await askOne();
+for (let i = 0; i < 4; i++) await askOne();
 t = await text();
-check(/무료 질문 2번을 다 썼어요/.test(t), '두 번 묻고 나면 광고 안내');
-check(/^▷\s*광고\s*2번 더 물어보기\|이제 됐어$/.test((await labels()).join('|')), `한도 뒤 버튼(광고 표시): ${(await labels()).join(' / ')}`);
+check(/무료 질문 5번을 다 썼어요/.test(t), '다섯 번 묻고 나면 광고 안내');
+check(/^▷\s*광고\s*3번 더 물어보기\|이제 됐어$/.test((await labels()).join('|')), `한도 뒤 버튼(광고 표시): ${(await labels()).join(' / ')}`);
 check((await page.locator('.kc-stop').count()) === 0, "질문 단계엔 '오늘은 그만할래'가 겹쳐 나오지 않는다");
-// 광고 세 번(브라우저에선 미지원 → 무료로 통과), 매번 2번씩
-for (let ad = 1; ad <= 3; ad++) {
+// 광고 두 번(브라우저에선 미지원 → 무료로 통과), 매번 3번씩
+for (let ad = 1; ad <= 2; ad++) {
   await page.locator('.kc-pick', { hasText: AD }).click();
   await sleep(800);
-  check(/남은 질문 2번/.test(await text()), `광고 ${ad}번째 뒤 남은 질문 2번`);
-  await askOne(); await askOne();
-  if (ad < 3) check(new RegExp(`광고는 ${3 - ad}번 더 볼 수 있어요`).test(await text()), `광고 ${ad}번째를 쓰면 남은 광고 수(${3 - ad}번)를 알려 준다`);
+  check(/남은 질문 3번/.test(await text()), `광고 ${ad}번째 뒤 남은 질문 3번`);
+  await askOne(); await askOne(); await askOne();
+  if (ad < 2) check(new RegExp(`광고는 ${2 - ad}번 더 볼 수 있어요`).test(await text()), `광고 ${ad}번째를 쓰면 남은 광고 수(${2 - ad}번)를 알려 준다`);
 }
 t = await text();
-check(/오늘 .+ 질문은 여기까지예요/.test(t) && /내일 새 쪽지가 오면 다시 2번/.test(t), '광고 세 번까지 쓰면 오늘은 끝, 내일 다시');
+check(/오늘 .+ 질문은 여기까지예요/.test(t) && /내일 새 쪽지가 오면 다시 5번/.test(t), '광고 두 번까지 쓰면 오늘은 끝, 내일 다시');
 check((await labels()).join('|') === '이제 됐어', `끝난 뒤엔 광고 버튼이 다시 안 나온다: ${(await labels()).join(' / ')}`);
 const meN = await page.evaluate(() => document.querySelectorAll('.kc-row--me').length);
-check(asked.length === 8 && meN >= 8, `물은 질문 8개(무료 2 + 광고 3번 x 2)가 말풍선으로 남는다: ${asked.length}개, 말풍선 ${meN}개`);
+check(asked.length === 11 && meN >= 11, `물은 질문 11개(무료 5 + 광고 2번 x 3)가 말풍선으로 남는다: ${asked.length}개, 말풍선 ${meN}개`);
 const fails0 = (t.match(/답을 가져오지 못했어요/g) ?? []).length;
 check(fails0 === 0, `AI 답을 못 받은 질문 ${fails0}개`);
 // 다시 들어와도 답이 그대로
