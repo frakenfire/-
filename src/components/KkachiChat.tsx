@@ -133,12 +133,15 @@ function saveThread(dateKey: string, ck: string, el: HTMLElement | null) {
     const c = el.cloneNode(true) as HTMLElement;
     c.querySelectorAll('.kc-picks, .kc-mem, .kc-end, .kc-left').forEach((x) => x.remove());
     c.querySelectorAll('.kc-typing').forEach((x) => x.closest('.kc-row')?.parentElement?.remove());
+    // 버튼을 뺀 자리의 빈 칸도 지운다. 남기면 다시 볼 때 대화 사이가 휑하게 빈다
+    c.querySelectorAll(':scope > div').forEach((d) => { if (!d.textContent?.trim()) d.remove(); });
     const list = loadThread(dateKey).filter((x) => x.ck !== ck);
     localStorage.setItem(threadKey(dateKey), JSON.stringify([...list, { ck, html: c.innerHTML }].slice(-6)));
   } catch { /* 저장이 막혀도 대화는 그대로 */ }
 }
 
 const PROMO_LINE = POINT_CHAT;
+const STOP_LABEL = '다른 고민 이야기할래';
 const NOTI_YES = '응, 알려 줘';
 const NOTI_NO = '괜찮아';
 // '괜찮아' 는 토스 동의 창을 띄우기 전이라 한 번 더 묻는다. 사흘 뒤에 한 번만(두 번 거절하면 더 안 묻는다)
@@ -204,7 +207,8 @@ function Pick({ options, onPick, onStop }: { options: string[]; onPick: (v: stri
           {o.startsWith(AD_MARK) ? <><AdBadge label="광고" /> {o.slice(AD_MARK.length)}</> : o}
         </button>
       ))}
-      {onStop ? <button type="button" className="kc-stop" onClick={onStop}>오늘은 그만할래</button> : null}
+      {/* 대화 중에 다른 고민으로 가는 길(12-07 사장님: 다른 내용 하려면 어떻게 하냐). 그만두기보다 넘어가기가 하고 싶은 일이다 */}
+      {onStop ? <button type="button" className="kc-stop" onClick={onStop}>{STOP_LABEL}</button> : null}
     </div>
   );
 }
@@ -289,7 +293,9 @@ export function KkachiChat(p: Props) {
   const log = readLog().filter((r) => r.d < p.dateKey);
   const pastAskedToday = loadTalk('pastHitDate') === p.dateKey && (loadTalk('pastHitCk') ?? ck) === ck;
   // 과거 맞히기와 일주 이름표는 처음 만난 날만 길게 한다. 다음 날부터는 '기억하고 있어요' 한 줄
-  const firstDay = !log.length && (!past || pastAskedToday);
+  // 일주 소개와 과거 맞히기는 오늘 처음 연 분야 대화에서만 한다. 답을 안 하고 다른 분야로 넘어가도 같은 말을 또 하지 않는다(12-07 퍼널 점검)
+  const [introHere] = useState(() => { const k = `introCk:${p.dateKey}`; const c = loadTalk(k); if (!c) saveTalk(k, ck); return !c || c === ck; });
+  const firstDay = !log.length && (!past || pastAskedToday) && introHere;
   const month0 = p.read.now.rows.find((r) => r.k === '이번 달' || r.k === '이번 달 운세');
   const month = month0 && !clashes(p.concernKey, opt, month0.v) ? month0 : undefined;
   const [thisYear, nextYear] = p.read.years;
@@ -516,7 +522,7 @@ export function KkachiChat(p: Props) {
   }
 
   // 하루에 하나씩 나에 대해 묻는다. 과거 맞히기를 한 날은 건너뛴다(질문이 몰리면 귀찮다)
-  const pastDone = !p.clash?.past.length || (!!past && !pastAskedToday);
+  const pastDone = !p.clash?.past.length || !introHere || (!!past && !pastAskedToday);
   const today = askedToday ?? (pastDone ? nextAsk : undefined);
   if (today) {
     bot(<>궁금한 게 하나 있어요.<br /><b>{today.q}</b></>, KKACHI.base);
@@ -783,10 +789,9 @@ export function KkachiChat(p: Props) {
 
   if (cut) {
     stopped = false;
-    me('오늘은 그만할래');
-    bot(<Lines text={`알겠어요. 오늘은 여기까지예요. 쪽지에 적은 할 일 하나만 해 보세요. ${luckyBye} 내일 새 쪽지 들고 올게요.`.replace(/\s+/g, ' ')} />, KKACHI.happy);
-    if (promoOn()) bot(PROMO_LINE, KKACHI.happy);
-    notiTalk();
+    me(STOP_LABEL);
+    // 넘어가려는 사람에게 알림·포인트 안내를 끼우지 않는다. 바로 분야를 묻는다(그건 대화를 끝까지 한 자리에서)
+    bot(<Lines text={`좋아요. 이 이야기는 여기까지 할게요. 쪽지에 적은 할 일 하나만 해 보세요. ${luckyBye}`.replace(/\s+/g, ' ')} />, KKACHI.happy);
     nextTalk();
     stopped = true;
   }
@@ -794,7 +799,8 @@ export function KkachiChat(p: Props) {
   // 이미 다 답한 날 다시 열면 한 번에 보여 준다. 처음이면 0.7초마다 한 칸씩.
   const doneAtMount = useRef(!stopped || cut);
   // 오늘 이미 한 번이라도 답한 대화를 '다시 보기' 로 열면, 본 데까지는 바로 펼치고 멈춘 질문부터 잇는다(11-25)
-  const resumed = useRef(steps.length > 0 || !!plan || !!todayQ || !!askedToday || pastAskedToday || (!!yPlan && !!yHow));
+  // 아무것도 안 누르고 나갔다 와도 이미 본 대화다. 나갈 때 떠 둔 대화가 있으면 처음부터 다시 치지 않는다(12-07 사장님: 이어 보기는 이어진 데서부터)
+  const resumed = useRef(steps.length > 0 || !!plan || !!todayQ || !!askedToday || pastAskedToday || (!!yPlan && !!yHow) || loadThread(p.dateKey).some((t) => t.ck === ck));
   const [shown, setShown] = useState(() => (doneAtMount.current || resumed.current ? items.length : 1));
   const total = items.length;
   // 다음 말풍선은 앞 말풍선 길이만큼 기다렸다가 올린다(읽을 틈 없이 '막 나온다' 는 지적, 11-25). 쪽지 다음은 가장 오래 기다린다
@@ -900,12 +906,19 @@ export function NextChat({ card, talk, dateKey, drawn, adNext, onNext }: { card:
   const boxRef = useRef<HTMLElement>(null);
   const c = key ? findConcern(key) : null;
   const again = !!key && drawn.includes(key);
-  const items: ReactNode[] = [
-    <Bot face={KKACHI.happy}>오늘 쪽지 물어 왔어요!</Bot>,
-    <Note>{card}</Note>,
-    ...talk.map((t) => <Bot face={KKACHI.base}><Lines text={t} /></Bot>),
-    <Bot face={KKACHI.base}>어떤 분야부터 이야기해 볼까요?</Bot>,
-  ];
+  // 오늘 이미 분야 이야기를 했으면(홈 '다른 고민도 보기') 쪽지를 또 물어 오지 않는다.
+  // 오늘 나눈 대화를 그대로 위에 두고, 맨 밑에서 다음 분야만 묻는다(12-07 사장님: 쪽지 두 번 물어 오면 안 된다)
+  const [more] = useState(() => drawn.length > 0 && loadThread(dateKey).length > 0);
+  const [past] = useState(() => (more ? loadThread(dateKey).filter((t) => t.ck !== 'more') : []));
+  const seenKey = `noneSeen:${dateKey}`;
+  const items: ReactNode[] = more
+    ? [<Bot face={KKACHI.base}>다른 분야도 이야기해 볼까요?</Bot>]
+    : [
+        <Bot face={KKACHI.happy}>오늘 쪽지 물어 왔어요!</Bot>,
+        <Note>{card}</Note>,
+        ...talk.map((t) => <Bot face={KKACHI.base}><Lines text={t} /></Bot>),
+        <Bot face={KKACHI.base}>어떤 분야부터 이야기해 볼까요?</Bot>,
+      ];
   if (!c) items.push(<Pick options={CONCERNS.map((x) => x.label)} onStop={null} onPick={(v) => setKey(CONCERNS.find((x) => x.label === v)!.key)} />);
   else {
     items.push(<Me text={c.label} />);
@@ -916,27 +929,38 @@ export function NextChat({ card, talk, dateKey, drawn, adNext, onNext }: { card:
       else items.push(<Me text={opt} />, <Bot face={KKACHI.happy}><GoOn label={c.label} ad={adNext} /></Bot>);
     }
   }
-  // 말풍선은 한 칸씩 올린다. 고른 뒤에 생긴 칸은 바로 보여 준다
-  const [shown, setShown] = useState(1);
+  // 말풍선은 한 칸씩 올린다. 고른 뒤에 생긴 칸은 바로 보여 준다.
+  // 오늘 이미 끝까지 본 대화면 처음부터 다시 치지 않고 한 번에 펼친다(12-07 사장님: 이어 보기는 이어진 데서부터)
+  const [shown, setShown] = useState(() => (more || loadTalk(seenKey) === '1' ? items.length : 1));
   const total = items.length;
   useEffect(() => {
-    if (shown >= total) return;
+    if (shown >= total) { if (!more) saveTalk(seenKey, '1'); return; }
     const t = window.setTimeout(() => setShown((n) => n + 1), key ? 500 : 1100);
     return () => window.clearTimeout(t);
-  }, [shown, total, key]);
+  }, [shown, total, key]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!c || (!again && !opt)) return;
     const o = again ? null : c.options.find((x) => x.label === opt)?.key ?? null;
-    const t = window.setTimeout(() => { saveThread(dateKey, 'none', boxRef.current); onNext(c.key, o); }, 1400);
+    // 처음 대화는 'none' 으로, 다음 분야만 물은 꼬리는 'more' 로 떠 둔다. 처음 대화(오늘 전체 운)를 덮어쓰지 않게
+    const t = window.setTimeout(() => { saveThread(dateKey, more ? 'more' : 'none', boxRef.current); onNext(c.key, o); }, 1400);
     return () => window.clearTimeout(t);
   }, [key, opt]); // eslint-disable-line react-hooks/exhaustive-deps
   const endRef = useRef<HTMLDivElement>(null);
   useEffect(() => { if (key) endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }); }, [shown, key]);
+  // 다시 열었으면 메신저처럼 대화 끝(고를 버튼)으로 내려 준다
+  useEffect(() => {
+    if (shown < total) return;
+    const t = window.setTimeout(() => endRef.current?.scrollIntoView({ block: 'end' }), 300);
+    return () => window.clearTimeout(t);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <section ref={boxRef} className="kc kc--next" aria-label="까치가 전하는 오늘 쪽지">
-      {items.slice(0, shown).map((node, k) => <div key={k}>{node}</div>)}
-      {shown < total ? <Typing /> : null}
-      <div ref={endRef} className="kc-end" />
-    </section>
+    <>
+      {past.map((t) => <section key={t.ck} className="kc kc--past" aria-label="앞에서 본 쪽지 대화" dangerouslySetInnerHTML={{ __html: t.html }} />)}
+      <section ref={boxRef} className="kc kc--next" aria-label="까치가 전하는 오늘 쪽지">
+        {items.slice(0, shown).map((node, k) => <div key={k}>{node}</div>)}
+        {shown < total ? <Typing /> : null}
+        <div ref={endRef} className="kc-end" />
+      </section>
+    </>
   );
 }

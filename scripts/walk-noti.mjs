@@ -1,5 +1,5 @@
 // 대화 끝에 까치가 알림을 묻는지 걸어 본다(12-02). node scripts/walk-noti.mjs [stop]
-//   인자 없으면 '이제 됐어' 까지, stop 이면 첫 질문에서 '오늘은 그만할래'. 끝에 '응, 알려 줘' 를 누른다.
+//   인자 없으면 '이제 됐어' 까지, stop 이면 첫 질문에서 '다른 고민 이야기할래'. 끝에 '응, 알려 줘' 를 누른다.
 import { chromium } from 'playwright-core';
 const stopMode = process.argv[2] === 'stop';
 const b = await chromium.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe' });

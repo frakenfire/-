@@ -72,6 +72,10 @@ console.log('3) 홈 → 다른 고민도 보기 → 돈/모으고 싶어요');
 await goHome();
 await page.getByRole('button', { name: /다른 고민도 보기/ }).first().click(); await sleep(800);
 if (await page.getByRole('button', { name: /정보로 볼게요/ }).count()) { await page.getByRole('button', { name: /정보로 볼게요/ }).first().click(); await sleep(800); }
+// 12-07 사장님: 쪽지를 또 물어 오지 않는다. 오늘 대화는 위에 그대로, 맨 밑에서 다음 분야만 묻는다
+check(!/오늘 쪽지 물어 왔어요/.test(await page.locator('.kc--next').innerText()) && /다른 분야도 이야기해 볼까요/.test(await page.locator('.kc--next').innerText()), '다른 고민도 보기는 쪽지를 또 물어 오지 않고 분야만 묻는다');
+check(await page.locator('.kc--past').count() >= 2, '다른 고민도 보기 위에 오늘 나눈 대화가 그대로 있다');
+check(await page.evaluate(() => window.scrollY) > 200, '다른 고민도 보기는 맨 밑(고를 버튼)으로 내려 준다');
 await toResultFromConcern(1, 0);
 const q2 = await noteQ();
 check(q2 !== q1 && /아껴야|써도/.test(q2), `다른 고민은 다른 쪽지: ${q2}`);
@@ -101,7 +105,7 @@ const stopBtn = page.locator('.kc-stop').first();
 if (await stopBtn.count()) {
   await stopBtn.click(); await sleep(9000);
   console.log('   그만한 뒤:', (await chatText()).split('\n').slice(-3).join(' | '), '버튼', await pickCount());
-  check(/내일 새 쪽지 들고 올게요/.test(await chatText()) && (await onlyNext()), '그만하기를 누르면 인사로 끝난다');
+  check(/이 이야기는 여기까지/.test(await chatText()) && (await onlyNext()), '다른 고민 이야기할래를 누르면 바로 다른 분야를 묻는다');
 } else check(false, '그만하기 버튼이 없다');
 
 console.log('6) 이어 보기: 새 고민(마음) 중간에 나갔다 오기');

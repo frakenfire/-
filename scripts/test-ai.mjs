@@ -55,7 +55,7 @@ for (let i = 0; i < 4; i++) await askOne();
 t = await text();
 check(/무료 질문 5번을 다 썼어요/.test(t), '다섯 번 묻고 나면 광고 안내');
 check(/^▷\s*광고\s*3번 더 물어보기\|이제 됐어$/.test((await labels()).join('|')), `한도 뒤 버튼(광고 표시): ${(await labels()).join(' / ')}`);
-check((await page.locator('.kc-stop').count()) === 0, "질문 단계엔 '오늘은 그만할래'가 겹쳐 나오지 않는다");
+check((await page.locator('.kc-stop').count()) === 0, "질문 단계엔 '다른 고민 이야기할래'가 겹쳐 나오지 않는다");
 // 광고 두 번(브라우저에선 미지원 → 무료로 통과), 매번 3번씩
 for (let ad = 1; ad <= 2; ad++) {
   await page.locator('.kc-pick', { hasText: AD }).click();

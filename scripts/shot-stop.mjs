@@ -1,4 +1,4 @@
-// '오늘은 그만할래' 시험: 쪽지 아래 첫 질문 하나만 묻고 그만하기를 누른다. 대화가 인사로 끝나고 아래 내용이 열리는지 본다.
+// '다른 고민 이야기할래' 시험: 쪽지 아래 첫 질문 하나만 묻고 그만하기를 누른다. 대화가 인사로 끝나고 아래 내용이 열리는지 본다.
 //   node scripts/shot-stop.mjs <폴더>
 import { chromium } from 'playwright-core';
 import { mkdirSync } from 'node:fs';

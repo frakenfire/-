@@ -100,8 +100,8 @@ export function HomeScreen({
   const dk = todayKey(new Date());
   // 끝까지 갔는지: 궁금한 것까지 '이제 됐어' 를 눌렀거나 그만하기를 눌렀는지(할 일만 정한 건 아직 덜 끝난 것)
   const follow = today ? null : recentPlan(dk);
-  // 고민 없이 본 쪽지는 까치 대화가 없어 늘 끝난 것으로 본다(12-03 점검: '이야기 남았어요' 가 나왔다)
-  const talkDone = (!!today && !today.concern) || !!((loadTalk(`steps:${dk}:${today?.ck ?? ''}`) ?? '').includes('"done"') || loadTalk(`end:${dk}:${today?.ck ?? ''}`));
+  // 12-07부터 오늘 전체만 본 날은 까치가 분야를 묻고 기다리는 중이라 덜 끝난 것이다(이어 보기)
+  const talkDone = !!(today?.concern) && !!((loadTalk(`steps:${dk}:${today?.ck ?? ''}`) ?? '').includes('"done"') || loadTalk(`end:${dk}:${today?.ck ?? ''}`));
   // 순위는 그 띠와 오늘 날짜(일진)의 사이로 매긴다. '찰떡 사이' 만 적으면 누구와
   // 찰떡인지가 없다. 오늘 날의 띠는 순위에서 자기 자신(비화·자형)인 띠다.
   const dayAnimal = findZodiac(ranking.find((r) => r.relation === 'self' || r.relation === 'selfPunish')?.animal ?? '');
