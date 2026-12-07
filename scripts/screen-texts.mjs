@@ -10,7 +10,7 @@ await page.reload(); await sleep(1200);
 await dump('home-new');
 await page.getByRole('button', { name: /쪽지 열기|운세 보기/ }).first().click(); await sleep(600);
 await dump('birth');
-await page.getByPlaceholder('한글 이름').fill('김토스'); await page.locator('[role=listbox][aria-label="태어난 해"] [role=option][aria-selected=true]').click(); await page.getByRole('button', { name: /태어난 시각을 몰라요/ }).click();
+await page.getByPlaceholder('한글 이름').fill('김토스'); await page.getByLabel('생년월일', { exact: true }).fill('19950101'); await page.getByRole('button', { name: /태어난 시각을 몰라요/ }).click();
 await page.getByRole('button', { name: '여자' }).first().click();
 await page.locator('button.btn--primary').click(); await sleep(800);
 await dump('concern');

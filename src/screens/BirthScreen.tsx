@@ -41,7 +41,7 @@ const KOREAN_NAME = /^[가-힣]{1,10}$/;
 // 네이티브 date/time 입력을 쓰다가 두 가지에 데였다.
 //  - 기기 로케일을 따라가 한국 사용자에게 '03/15/1994' 로 보인다.
 //  - 피커에서 고른 값이 앱으로 안 넘어와, 화면엔 값이 있는데 버튼만 죽었다.
-// 그래서 굴려서 고르는 피커를 직접 쓴다. 굴려도 되고 눌러도 된다.
+// 그래서 시각은 굴려서 고르는 피커를 직접 쓴다. 생년월일은 12-07부터 숫자 8자리 입력 칸이다(휠 굴리기 불편).
 export function BirthScreen({ initial, onSave, onClear, onBack, inFlow = false, ctaLabel }: Props) {
   const init = initial ? parseBirth(initial.date, initial.time) : null;
   // 음력으로 넣었던 사람에게는 음력 그대로 다시 보여준다.
@@ -66,7 +66,13 @@ export function BirthScreen({ initial, onSave, onClear, onBack, inFlow = false, 
   const [genderWarn, setGenderWarn] = useState(false);
   // 처음 보이는 1995년 1월 1일, 오후 12시는 고른 값이 아니다. 손대지 않았으면 저장하지 않는다.
   const [dateTouched, setDateTouched] = useState(!!initial);
-  const [typed, setTyped] = useState('');
+  // 생년월일은 숫자 8자리를 치는 칸 하나다(12-07 사장님: 휠 굴리기 불편, 토스 가입 화면처럼). 상태는 숫자만 갖고 점은 보여줄 때 찍는다
+  const [typed, setTyped] = useState(() => {
+    const y = initLunar?.year ?? init?.year;
+    const m = initLunar?.month ?? init?.month;
+    const d = initLunar?.day ?? init?.day;
+    return initial && y && m && d ? `${y}${pad(m)}${pad(d)}` : '';
+  });
   const [timeTouched, setTimeTouched] = useState(!!initial);
   const [dateWarn, setDateWarn] = useState(false);
   const [timeWarn, setTimeWarn] = useState(false);
@@ -74,11 +80,7 @@ export function BirthScreen({ initial, onSave, onClear, onBack, inFlow = false, 
   const genderRef = useRef<HTMLDivElement>(null);
   const dateRef = useRef<HTMLDivElement>(null);
   const timeRef = useRef<HTMLDivElement>(null);
-  const pickDate = (set: (v: number) => void) => (v: number) => {
-    set(v);
-    setDateTouched(true);
-    setDateWarn(false);
-  };
+  const dateInRef = useRef<HTMLInputElement>(null);
 
   // 안 채운 칸을 알려주는 방식.
   //
@@ -120,12 +122,25 @@ export function BirthScreen({ initial, onSave, onClear, onBack, inFlow = false, 
     cal === 'lunar' ? lunarToSolar(year, month, safeDay, leapOn) : { year, month, day: safeDay };
 
   // 음력 해는 양력보다 한 해 앞에서 시작한다 (1930년 1월 1일은 음력 1929년이다).
-  const YEARS = useMemo(
-    () => range(cal === 'lunar' ? 1929 : 1930, THIS_YEAR, (n) => `${n}`),
-    [cal],
-  );
-  const MONTHS = useMemo(() => range(1, 12, (n) => `${n}월`), []);
-  const DAYS = useMemo(() => range(1, maxDay, (n) => `${n}일`), [maxDay]);
+  const minYear = cal === 'lunar' ? 1929 : 1930;
+  // 여덟 자리가 다 들어왔는데 dateTouched 가 꺼져 있으면 없는 날짜다
+  const badDate = typed.length === 8 && !dateTouched;
+  const shown = typed.slice(0, 4) + (typed.length > 4 ? `.${typed.slice(4, 6)}` : '') + (typed.length > 6 ? `.${typed.slice(6)}` : '');
+  function typeDate(raw: string) {
+    const v = raw.replace(/\D/g, '').slice(0, 8);
+    setTyped(v);
+    setDateWarn(false);
+    const [y, m, d] = [Number(v.slice(0, 4)), Number(v.slice(4, 6)), Number(v.slice(6, 8))];
+    const last = cal === 'lunar' ? (lunarMonthLength(y, m, false) ?? 30) : daysIn(y, m);
+    const ok = v.length === 8 && y >= minYear && y <= THIS_YEAR && m >= 1 && m <= 12 && d >= 1 && d <= last;
+    setDateTouched(ok);
+    if (!ok) return;
+    setYear(y);
+    setMonth(m);
+    setDay(d);
+    // 다 쳤으면 키패드를 내려 아래 칸이 보이게 한다
+    dateInRef.current?.blur();
+  }
   // 오전/오후는 값 0·1, 시는 1~12, 분은 5분 단위 — 태어난 시각을 분 단위로 기억하는 사람은 드물다.
   const AMPM: WheelItem[] = [
     { value: 0, label: '오전' },
@@ -153,19 +168,16 @@ export function BirthScreen({ initial, onSave, onClear, onBack, inFlow = false, 
   // 달력을 바꿔도 가리키는 날은 같아야 한다. 같은 날을 다른 말로 다시 적어준다.
   function switchCal(next: 'solar' | 'lunar') {
     if (next === cal) return;
-    if (next === 'lunar') {
-      const l = solarToLunar(year, month, safeDay);
-      setYear(l.year);
-      setMonth(l.month);
-      setDay(l.day);
-      setLeap(l.leap);
-    } else if (solar) {
-      setYear(solar.year);
-      setMonth(solar.month);
-      setDay(solar.day);
-      setLeap(false);
-    }
     setCal(next);
+    // 아직 안 쳤거나 덜 쳤으면 숫자는 그대로 두고 달력만 바꾼다
+    if (!dateTouched) return;
+    const to = next === 'lunar' ? solarToLunar(year, month, safeDay) : solar;
+    if (!to) return;
+    setYear(to.year);
+    setMonth(to.month);
+    setDay(to.day);
+    setLeap(next === 'lunar' && 'leap' in to ? !!to.leap : false);
+    setTyped(`${to.year}${pad(to.month)}${pad(to.day)}`);
   }
   const timeStr = unknownTime ? null : `${pad(hour24)}:${pad(minute)}`;
   const place = findPlace(placeId);
@@ -176,7 +188,8 @@ export function BirthScreen({ initial, onSave, onClear, onBack, inFlow = false, 
 
   const notice = useMemo(() => (input ? boundaryNotice(input) : null), [input]);
   // 오늘 뒤의 날짜는 태어난 날이 될 수 없다
-  const future = dateStr > todayKey();
+  // 친 숫자가 올해를 넘으면 날짜로 받지 않으므로 친 숫자로도 본다
+  const future = dateStr > todayKey() || (typed.length === 8 && typed > todayKey().replace(/-/g, ''));
 
   // 아래 버튼과 이름 칸 Enter 가 같이 쓴다.
   // 버튼을 잠그지는 않는다. 안 눌리면 '왜 안 되지' 로 멈춘다. 눌러서 알려준다.
@@ -193,7 +206,7 @@ export function BirthScreen({ initial, onSave, onClear, onBack, inFlow = false, 
       setTimeWarn(missTime);
       if (missName) nudge(nameRef.current, nameRef.current);
       else if (missGender) nudge(genderRef.current);
-      else if (missDate) nudge(dateRef.current);
+      else if (missDate) nudge(dateRef.current, dateInRef.current);
       else nudge(timeRef.current);
       return;
     }
@@ -305,8 +318,8 @@ export function BirthScreen({ initial, onSave, onClear, onBack, inFlow = false, 
         )}
       </div>
 
-      <div className="wheel-group" ref={dateRef}>
-          <span className="wheel-group__k">생년월일</span>
+      <div className={dateWarn || badDate || future ? 'field field--warn' : 'field'} ref={dateRef}>
+          <span className="field__k">생년월일</span>
           {/* 음력 생일만 아는 분이 많다. 음력을 양력인 줄 알고 넣으면
               여덟 글자가 통째로 남의 것이 되므로, 무엇으로 넣는지 먼저 고르게 한다. */}
           <div className="seg cal-seg">
@@ -322,56 +335,41 @@ export function BirthScreen({ initial, onSave, onClear, onBack, inFlow = false, 
               </button>
             ))}
           </div>
-          {/* 고르기 전에는 휠이 가리키는 기본값을 고른 값처럼 적지 않는다 */}
-          <span className="wheel-group__v">
-            {dateTouched ? (
-              <>
-                {cal === 'lunar' ? '음력 ' : ''}
-                {year}년 {leapOn ? '윤' : ''}
-                {month}월 {safeDay}일
-              </>
-            ) : '날짜를 골라 주세요'}
-          </span>
-          {cal === 'lunar' ? (
-            <span className="wheel-group__sub">
-              {solar
-                ? `양력으로는 ${solar.year}년 ${solar.month}월 ${solar.day}일이에요`
-                : '그해에는 없는 날짜예요'}
-            </span>
-          ) : null}
-          {/* 굴리기 불편하다는 말(12-07 사장님)에 숫자로도 넣게 한다. 여덟 자리가 맞으면 휠이 그 날짜로 간다 */}
           <input
+            ref={dateInRef}
             className="field__input"
             type="text"
             inputMode="numeric"
-            maxLength={8}
-            placeholder="숫자로 입력해도 돼요 예: 19950315"
-            aria-label="생년월일 숫자로 입력"
-            value={typed}
-            onChange={(e) => {
-              const v = e.target.value.replace(/\D/g, '').slice(0, 8);
-              setTyped(v);
-              const [y, m, d] = [Number(v.slice(0, 4)), Number(v.slice(4, 6)), Number(v.slice(6, 8))];
-              if (v.length === 8 && y >= YEARS[0].value && y <= THIS_YEAR && m >= 1 && m <= 12 && d >= 1 && d <= daysIn(y, m)) {
-                setYear(y);
-                setMonth(m);
-                setDay(d);
-                setDateTouched(true);
-                setDateWarn(false);
-              }
+            autoComplete="bday"
+            maxLength={10}
+            placeholder="생년월일 8자리"
+            aria-label="생년월일"
+            aria-invalid={dateWarn || badDate || future || undefined}
+            aria-describedby="birth-date-hint"
+            value={shown}
+            onChange={(e) => typeDate(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') e.currentTarget.blur();
             }}
           />
-          <div className="wheel-row">
-            <WheelPicker items={YEARS} value={year} onChange={pickDate(setYear)} label="태어난 해" />
-            <WheelPicker items={MONTHS} value={month} onChange={pickDate(setMonth)} label="태어난 달" />
-            <WheelPicker items={DAYS} value={safeDay} onChange={pickDate(setDay)} label="태어난 날" />
-          </div>
-          {future || dateWarn ? (
-            <span className="field__warn" role="alert">
+          {future || badDate || dateWarn ? (
+            <span className="field__warn" id="birth-date-hint" role="alert">
               <span className="field__warn__mark" aria-hidden>!</span>
-              {future ? '오늘 이후의 날짜는 고를 수 없어요.' : '태어난 날을 골라 주세요. 이미 맞는 날짜라면 한 번 눌러 주세요.'}
+              {future
+                ? '오늘 이후의 날짜는 넣을 수 없어요.'
+                : badDate
+                  ? '없는 날짜예요. 다시 확인해 주세요.'
+                  : '생년월일 8자리를 입력해 주세요.'}
             </span>
-          ) : null}
+          ) : (
+            <span className="field__hint" id="birth-date-hint">
+              {cal === 'lunar' && dateTouched
+                ? solar
+                  ? `양력으로는 ${solar.year}년 ${solar.month}월 ${solar.day}일이에요.`
+                  : '그해에는 없는 날짜예요.'
+                : '숫자만 입력하면 돼요. 예: 19950315'}
+            </span>
+          )}
           {/* 윤달은 그 해 그 달에만 있다. 없는 해에도 칸을 띄워두면 뭘 고르라는 건지 모른다. */}
           {leapAvail ? (
             <button

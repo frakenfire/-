@@ -42,7 +42,7 @@ console.log('1) 처음 온 사람: 연애/썸 쪽지를 끝까지');
 await page.goto('http://localhost:5173/');
 await page.evaluate(() => localStorage.clear()); await page.reload(); await sleep(1000);
 await page.getByRole('button', { name: /쪽지 열기/ }).first().click(); await sleep(500);
-await page.getByPlaceholder('한글 이름').fill('김토스'); await page.locator('[role=listbox][aria-label="태어난 해"] [role=option][aria-selected=true]').click(); await page.getByRole('button', { name: /태어난 시각을 몰라요/ }).click();
+await page.getByPlaceholder('한글 이름').fill('김토스'); await page.getByLabel('생년월일', { exact: true }).fill('19950101'); await page.getByRole('button', { name: /태어난 시각을 몰라요/ }).click();
 await page.getByRole('button', { name: '여자' }).first().click();
 await page.locator('button.btn--primary').click(); await sleep(800);
 // 12-07 새 입구: 쪽지는 고르지 않는다. 까치가 대화창에서 물어 오고, 오늘 전체를 말한 뒤 분야와 상황을 묻는다

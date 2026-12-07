@@ -103,9 +103,7 @@ async function pickBirth(page, { year, month, day, ampm, hour, minute }) {
     await wheel.getByRole('option', { name: text, exact: true }).first().click();
     await wait(page, 250);
   };
-  await tap('태어난 해', String(year));
-  await tap('태어난 달', `${month}월`);
-  await tap('태어난 날', `${day}일`);
+  await page.getByLabel('생년월일', { exact: true }).fill(`${year}${String(month).padStart(2, '0')}${String(day).padStart(2, '0')}`);
   if (ampm) {
     await tap('오전 오후', ampm);
     await tap('시', `${hour}시`);
@@ -502,8 +500,7 @@ async function run(browser) {
       check(!(await page.locator('.btn--primary').first().isDisabled()),
         '[사주입력] 버튼을 비활성으로 잠그지 않음');
       // 휠은 늘 값을 갖고 있어 '미입력' 상태가 없다 — 대신 기본값으로도 바로 진행되는지 본다
-      check((await page.locator('.wheel').count()) === 6, '[사주입력] 생년월일·시각 휠 6개');
-      check((await page.locator('.wheel-group__v').count()) >= 1, '[사주입력] 고른 값이 요약 줄에 보인다');
+      check((await page.locator('.wheel').count()) === 3, '[사주입력] 시각 휠 3개(생년월일은 입력 칸)');
 
       // 안 채우고 넘기면 안 채웠다고 떠야 한다.
       // 잠긴 버튼은 이유를 안 알려주고, 조용히 안내 문구만 바꾸면 아무도 못 본다.
@@ -672,9 +669,9 @@ async function run(browser) {
       const before = (await bodyText(page)).match(/양력 (\d{4})년 (\d{1,2})월 (\d{1,2})일/);
       await page.getByRole('button', { name: '양력' }).first().click();
       await wait(page, 600);
-      const after = (await page.locator('.wheel-group__v').first().innerText()).trim();
+      const after = await page.getByLabel('생년월일', { exact: true }).inputValue();
       check(
-        !!before && after.startsWith(`${before[1]}년 ${before[2]}월 ${before[3]}일`),
+        !!before && after === `${before[1]}.${before[2].padStart(2, '0')}.${before[3].padStart(2, '0')}`,
         '[음력] 양력으로 되돌려도 같은 날',
         `${before ? before.slice(1).join('-') : '?'} vs ${after}`,
       );

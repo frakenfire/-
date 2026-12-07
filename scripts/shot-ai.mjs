@@ -16,7 +16,7 @@ for (const [ci, oi, name] of CASES) {
   await page.goto('http://localhost:5173/');
   await page.evaluate(() => localStorage.clear()); await page.reload(); await sleep(1000);
   await page.getByRole('button', { name: /쪽지 열기/ }).first().click(); await sleep(500);
-  await page.getByPlaceholder('한글 이름').fill('김토스'); await page.locator('[role=listbox][aria-label="태어난 해"] [role=option][aria-selected=true]').click(); await page.getByRole('button', { name: /태어난 시각을 몰라요/ }).click();
+  await page.getByPlaceholder('한글 이름').fill('김토스'); await page.getByLabel('생년월일', { exact: true }).fill('19950101'); await page.getByRole('button', { name: /태어난 시각을 몰라요/ }).click();
   await page.getByRole('button', { name: '여자' }).first().click();
   await page.locator('button.btn--primary').click(); await sleep(700);
   if (ci === 0) await page.screenshot({ path: `${out}/0-고민고르기.png` });
