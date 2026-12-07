@@ -8,7 +8,8 @@ import { sajuToday, dailyZodiacRanking } from '../lib/saju.ts';
 import type { BranchRelation } from '../lib/saju.ts';
 import { buildRankingShareText } from '../lib/share.ts';
 import { findZodiac, type Zodiac } from '../data/zodiac.ts';
-import { findConcern, type ConcernKey } from '../data/concerns.ts';
+import { CONCERNS, findConcern, type ConcernKey } from '../data/concerns.ts';
+import { AdBadge } from '../components/AdNotice.tsx';
 import { recentPlan } from '../lib/kkachiTalk.ts';
 import { personaKeyword } from '../data/todayPersona.ts';
 import { useState } from 'react';
@@ -66,6 +67,11 @@ type Props = {
   stamps?: string[];
   /** 어제 해본 것 개수 */
   yesterdayDone?: number;
+  /** 오늘 이미 이야기한 분야. 홈에서 분야를 바로 고르게 한다(12-07) */
+  drawn?: string[];
+  onConcern?: (key: ConcernKey) => void;
+  /** 새 분야를 열 때 광고가 나오는지. 나오면 고르기 전에 알린다 */
+  adNext?: boolean;
 };
 
 // 홈 — '클릭해서 시작'하는 호기심 히어로(물음표)를 중심으로 정리.
@@ -85,6 +91,9 @@ export function HomeScreen({
   today = null,
   stamps = [],
   yesterdayDone = 0,
+  drawn = [],
+  onConcern,
+  adNext = false,
 }: Props) {
   // 오늘 이미 뽑았으면 그 결과를 히어로 카드에도 반영한다(잠긴 ?  실제 값).
   // 주간 캘린더는 띠가 있어야 계산된다. 잠금 상태에서도 미리 계산해두면
@@ -170,9 +179,26 @@ export function HomeScreen({
               {talkDone ? '오늘 쪽지 다시 보기' : '오늘 쪽지 이어 보기'}
             </button>
           ) : null}
-          <button type="button" className="btn btn--weak hx__cta hx__cta--sub" onClick={() => onStart()}>
-            다른 고민도 보기
-          </button>
+          {/* 다른 고민은 버튼 하나 뒤에 숨기지 않고 분야를 바로 보여 준다(12-07 사장님: 다른 고민을 잘 볼 수 있게).
+              누르면 오늘 대화창 맨 밑에서 까치가 그 분야 이야기를 잇는다 */}
+          {onConcern ? (
+            <div className="hcx">
+              <p className="hcx__k">다른 고민도 까치랑 이야기해 보세요</p>
+              <div className="hcx__grid">
+                {CONCERNS.map((c) => (
+                  <button key={c.key} type="button" className={drawn.includes(c.key) ? 'hcx__btn hcx__btn--done' : 'hcx__btn'} onClick={() => onConcern(c.key)}>
+                    {c.label}
+                    {drawn.includes(c.key) ? <span className="hcx__tag">이야기함</span> : null}
+                  </button>
+                ))}
+              </div>
+              {adNext ? <p className="hcx__ad"><AdBadge label="광고" /> 새 분야는 짧은 광고를 보고 열려요.</p> : null}
+            </div>
+          ) : (
+            <button type="button" className="btn btn--weak hx__cta hx__cta--sub" onClick={() => onStart()}>
+              다른 고민도 보기
+            </button>
+          )}
         </section>
       ) : (
         // 첫 화면(11-26 사장님: 세련되고 귀엽게, 모션도). 까치가 쪽지를 물고 날아와 둥실 떠 있고, 말풍선이 톡 튄다

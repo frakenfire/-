@@ -3265,6 +3265,15 @@ strong {
 @keyframes hx-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
 .hx__cta { width: 100%; margin-top: 16px; }
 .hx__cta--sub { margin-top: 8px; }
+/* 홈에서 다른 고민 분야를 바로 고르는 칸(12-07). 버튼 하나 뒤에 숨기면 다른 고민이 있는 줄 모른다 */
+.hcx { width: 100%; margin-top: 20px; text-align: left; }
+.hcx__k { margin: 0 0 8px; font-size: 15px; line-height: 22.5px; font-weight: 600; color: var(--gray-800); }
+.hcx__grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.hcx__btn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 56px; padding: 8px 4px; border: 0; border-radius: 12px; background: var(--gray-100); font-size: 15px; line-height: 22.5px; font-weight: 600; color: var(--gray-800); word-break: keep-all; }
+.hcx__btn:active { background: var(--gray-200); }
+.hcx__btn--done { color: var(--gray-600); }
+.hcx__tag { font-size: 12px; line-height: 18px; font-weight: 500; color: var(--brand-strong); }
+.hcx__ad { display: flex; align-items: center; gap: 6px; margin: 8px 0 0; font-size: 13px; line-height: 19.5px; font-weight: 500; color: var(--gray-600); }
 .hx__score { display: flex; align-items: center; gap: 16px; margin-top: 14px; width: 100%; }
 .hx__ring { position: relative; flex: none; display: flex; align-items: baseline; justify-content: center; width: 104px; height: 104px; padding-top: 28px; border-radius: 50%; background: conic-gradient(#3182f6 var(--p), #e5e8eb 0); }
 .hx__ring::before { content: ''; position: absolute; inset: 9px; border-radius: 50%; background: var(--white); }

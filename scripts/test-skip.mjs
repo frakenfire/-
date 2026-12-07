@@ -58,8 +58,10 @@ const t = await page.evaluate(() => document.querySelector('.kc:not(.kc--past)')
 const line = t.split('\n').find((l) => /해 보니 어땠어요/.test(l)) ?? '(없음)';
 check(/^(어제|지난번|\d+월 \d+일에) .+ 한 거, 해 보니 어땠어요\?$/.test(line), `건너뛰고 와도 지난번 정한 일을 묻는다: ${line}`);
 // 같은 고민인데 상황을 바꿔 골라도 지난번 정한 일을 잇는다(11-30, 주말 작업에서 찾음)
+// 같은 날 같은 분야는 홈에서 그 대화를 다시 연다(12-07). 상황만 다른 경우를 보려고 오늘 뽑은 기록을 지우고 처음 입구로 간다
+await page.evaluate(() => localStorage.removeItem('tomorrowNoteTodayDraw'));
 await page.goto('http://localhost:5173/'); await sleep(1500);
-await page.getByRole('button', { name: /다른 고민도 보기/ }).first().click(); await sleep(800);
+await page.getByRole('button', { name: /쪽지 열기/ }).first().click(); await sleep(800);
 if (await page.getByRole('button', { name: /정보로 볼게요/ }).count()) { await page.getByRole('button', { name: /정보로 볼게요/ }).first().click(); await sleep(800); }
 await open(2, 2);
 await page.locator('.kc:not(.kc--past) .kc-pick').first().waitFor({ timeout: 20000 });

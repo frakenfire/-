@@ -9,7 +9,7 @@
 import { loadFullScreenAd, showFullScreenAd } from '@apps-in-toss/web-framework';
 import type { AdResult } from './adResult.ts';
 
-export { isRewarded, isUnsupportedFreePass, adResultMessage } from './adResult.ts';
+export { isRewarded, isUnsupportedFreePass, isNoFillFreePass, adResultMessage } from './adResult.ts';
 export type { AdResult } from './adResult.ts';
 
 // 광고 지점별 adGroupId.
@@ -35,8 +35,10 @@ export const AD_GROUPS = {
   // adPolicy.ts 의 shouldShowNoteAd 에 있고 테스트가 못 박는다.
   note: 'ait.v2.live.ce62bd8747d24d40',
   compat: 'ait.v2.live.ce62bd8747d24d40',
-  // 결과를 다 본 뒤 '다른 고민도' 를 여는 자리.
-  concern: 'ait.v2.live.ce62bd8747d24d40',
+  // 사람이 직접 눌러서 보는 보상 자리('광고 보고 더 물어보기', '다른 고민 열기').
+  // 12-07 사장님: 리워드가 작동을 안 한다. 전면 그룹(ce62…)을 보상 자리에 같이 써서, 채워질 광고가 없으면
+  // '불러오지 못했어요' 만 뜨고 아무것도 안 열렸다(12-04~05 요청 23건 중 노출 5건). 콘솔의 보상형 그룹 '다른 고민 열기' 로 바꾼다
+  concern: 'ait.v2.live.6d5d7c31970f4dc7',
 } as const;
 
 export type AdPlacement = keyof typeof AD_GROUPS;

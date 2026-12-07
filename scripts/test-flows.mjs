@@ -14,6 +14,12 @@ const chatText = () => page.evaluate(() => document.querySelector('.kc:not(.kc--
 const pickCount = () => page.locator('.kc:not(.kc--past) .kc-pick').count();
 // 끝난 대화엔 '다른 분야도 이야기해 볼까요?' 버튼만 남는다(12-07)
 const onlyNext = async () => /다른 분야도 이야기해 볼까요/.test(await chatText()) && (await page.locator('.kc:not(.kc--past) .kc-pick', { hasText: /이제 됐어|물어보기|광고|괜찮아/ }).count()) === 0;
+// 12-07: 홈에서 분야를 바로 고른다. 오늘 대화창 맨 밑에서 까치가 그 분야 상황을 묻는다
+async function fromHome(label, oi) {
+  await page.locator('.hcx__btn', { hasText: label }).first().click(); await sleep(1200);
+  await page.locator('.kc--next .kc-pick').nth(oi).click();
+  await page.locator('.kc:not(.kc--past) .kc-note__q').waitFor({ timeout: 20000 }); await sleep(800);
+}
 async function toResultFromConcern(ci, oi) {
   // 12-07: 홈의 '다른 고민도 보기' 는 오늘 대화창을 다시 열고, 까치가 분야를 묻는다
   await page.locator('.concern-row, .kc--next .kc-pick').first().waitFor({ timeout: 30000 });
@@ -68,15 +74,18 @@ await page.getByRole('button', { name: /오늘 쪽지 다시 보기|이어 보�
 check((await noteQ()) === q1, '다시 보기는 같은 쪽지');
 check((await onlyNext()) && /여기까지/.test(await chatText()), '다시 보기는 끝난 대화 그대로');
 
-console.log('3) 홈 → 다른 고민도 보기 → 돈/모으고 싶어요');
+console.log('3) 홈에서 분야(돈) 바로 고르기 → 모으고 싶어요');
 await goHome();
-await page.getByRole('button', { name: /다른 고민도 보기/ }).first().click(); await sleep(800);
-if (await page.getByRole('button', { name: /정보로 볼게요/ }).count()) { await page.getByRole('button', { name: /정보로 볼게요/ }).first().click(); await sleep(800); }
-// 12-07 사장님: 쪽지를 또 물어 오지 않는다. 오늘 대화는 위에 그대로, 맨 밑에서 다음 분야만 묻는다
-check(!/오늘 쪽지 물어 왔어요/.test(await page.locator('.kc--next').innerText()) && /다른 분야도 이야기해 볼까요/.test(await page.locator('.kc--next').innerText()), '다른 고민도 보기는 쪽지를 또 물어 오지 않고 분야만 묻는다');
-check(await page.locator('.kc--past').count() >= 2, '다른 고민도 보기 위에 오늘 나눈 대화가 그대로 있다');
-check(await page.evaluate(() => window.scrollY) > 200, '다른 고민도 보기는 맨 밑(고를 버튼)으로 내려 준다');
-await toResultFromConcern(1, 0);
+check(await page.locator('.hcx__btn').count() === 6, '홈에 분야 6개가 바로 보인다');
+check(/이야기함/.test(await page.locator('.hcx__btn', { hasText: '연애' }).innerText()), '이야기한 분야는 표시된다');
+await page.locator('.hcx__btn', { hasText: '돈' }).first().click(); await sleep(1200);
+// 12-07 사장님: 쪽지를 또 물어 오지 않는다. 오늘 대화는 위에 그대로, 맨 밑에서 그 분야 상황만 묻는다
+const nx = await page.locator('.kc--next').innerText();
+check(!/오늘 쪽지 물어 왔어요/.test(nx) && /다른 분야도 이야기해 볼까요/.test(nx) && /돈/.test(nx), '홈에서 고른 분야는 쪽지를 또 물어 오지 않고 상황만 묻는다');
+check(await page.locator('.kc--past').count() >= 2, '위에 오늘 나눈 대화가 그대로 있다');
+check(await page.evaluate(() => window.scrollY) > 200, '맨 밑(고를 버튼)으로 내려 준다');
+await page.locator('.kc--next .kc-pick').nth(0).click();
+await page.locator('.kc:not(.kc--past) .kc-note__q').waitFor({ timeout: 20000 }); await sleep(800);
 const q2 = await noteQ();
 check(q2 !== q1 && /아껴야|써도/.test(q2), `다른 고민은 다른 쪽지: ${q2}`);
 await page.locator('.kc:not(.kc--past) .kc-pick').first().waitFor({ timeout: 20000 }).catch(() => {});
@@ -110,9 +119,7 @@ if (await stopBtn.count()) {
 
 console.log('6) 이어 보기: 새 고민(마음) 중간에 나갔다 오기');
 await goHome();
-await page.getByRole('button', { name: /다른 고민도 보기/ }).first().click(); await sleep(800);
-if (await page.getByRole('button', { name: /정보로 볼게요/ }).count()) { await page.getByRole('button', { name: /정보로 볼게요/ }).first().click(); await sleep(800); }
-await toResultFromConcern(5, 0);
+await fromHome('마음', 0);
 await page.locator('.kc:not(.kc--past) .kc-pick').first().waitFor({ timeout: 20000 }); await page.locator('.kc:not(.kc--past) .kc-pick').first().click(); await sleep(3000);
 const before = (await chatText()).length;
 await goHome();
@@ -123,9 +130,7 @@ check(await page.evaluate(() => window.scrollY) > 200, '이어 보기는 대화 
 
 console.log('7) 또 다른 고민(사람 관계) 같은 날');
 await goHome();
-await page.getByRole('button', { name: /다른 고민도 보기/ }).first().click(); await sleep(800);
-if (await page.getByRole('button', { name: /정보로 볼게요/ }).count()) { await page.getByRole('button', { name: /정보로 볼게요/ }).first().click(); await sleep(800); }
-await toResultFromConcern(3, 0);
+await fromHome('사람 관계', 0);
 await page.locator('.kc:not(.kc--past) .kc-pick').first().waitFor({ timeout: 20000 });
 check((await page.locator('.kc:not(.kc--past) .kc-bub--me').count()) === 0, '새 고민에 미리 눌린 답이 없다');
 for (let n = 0; n < 90; n++) {

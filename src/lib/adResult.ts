@@ -20,6 +20,15 @@ export function isUnsupportedFreePass(result: AdResult): boolean {
   return result.status === 'unsupported';
 }
 
+/**
+ * 광고가 아예 오지 않은 경우(채울 광고가 없음, 띄우기 실패). 사람이 닫은 게 아니라 광고 쪽 사정이라
+ * 누른 사람에게 '다시 눌러 주세요' 를 되풀이시키지 않고 그냥 열어 준다(12-07 사장님: 리워드가 작동을 안 한다).
+ * 닫은 것(dismissed)과 오류(error·timeout)는 여전히 열지 않는다.
+ */
+export function isNoFillFreePass(result: AdResult): boolean {
+  return result.status === 'failed' && (result.code === 'not-loaded' || result.code === 'failedToShow');
+}
+
 /** 결과 상태에 맞는 사용자 안내 문구. */
 export function adResultMessage(result: AdResult): string {
   switch (result.status) {

@@ -1,7 +1,7 @@
 // 퍼널 점검(12-07): 사람이 보는 화면(폰 한 화면) 그대로 찍는다
 //  A. 오늘 전체만 보고 나감 → 홈 → 이어 보기
 //  B. 연애 고르고 첫 질문에서 나감 → 홈 → 이어 보기
-//  C. 홈 → 다른 고민도 보기
+//  C. 홈에서 분야(돈) 바로 고르기
 //  D. 대화 중 '다른 고민 이야기할래'
 //   node scripts/walk-funnel.mjs <저장 폴더>
 import { chromium } from 'playwright-core';
@@ -49,9 +49,10 @@ await page.getByRole('button', { name: /이어 보기|다시 보기/ }).first().
 await snap('B-resume');
 
 await home();
-await page.getByRole('button', { name: /다른 고민도 보기/ }).first().click(); await sleep(1500);
+await page.evaluate(() => scrollTo(0, 0)); await page.locator('.hcx').scrollIntoViewIfNeeded(); await sleep(300);
+await snap('C-home-grid');
+await page.locator('.hcx__btn', { hasText: '돈' }).first().click(); await sleep(1500);
 await snap('C-other');
-await page.locator('.kc--next .kc-pick', { hasText: '돈' }).first().click(); await sleep(1000);
 await page.locator('.kc--next .kc-pick').first().click();
 await page.locator('.kc:not(.kc--past) .kc-pick').first().waitFor({ timeout: 30000 }); await sleep(800);
 await snap('C-money');

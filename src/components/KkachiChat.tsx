@@ -20,7 +20,7 @@ import { SCENE_BY_OPTION } from '../data/sceneByOption.ts';
 import type { GodGroup } from '../lib/tenGods.ts';
 import { splitSentences } from '../lib/sentences.ts';
 import { askKkachi, AI_FREE, AI_PER_AD, MAX_ADS, type AiTurn } from '../lib/kkachiAI.ts';
-import { showRewardAd, isRewarded, isUnsupportedFreePass } from '../lib/ads.ts';
+import { showRewardAd, isRewarded, isUnsupportedFreePass, isNoFillFreePass } from '../lib/ads.ts';
 import { AdBadge } from './AdNotice.tsx';
 import { promoOn, type NotiAgreement } from '../lib/toss.ts';
 import { POINT_CHAT } from '../lib/pointPolicy.ts';
@@ -712,7 +712,7 @@ export function KkachiChat(p: Props) {
       ask([MORE, DONE], async (v) => {
         if (v === DONE) return pushStep('done');
         const r = await showRewardAd('concern');
-        if (isRewarded(r) || isUnsupportedFreePass(r)) { const nb = bonus + 1; saveTalk(`aibonus:${p.dateKey}:${p.concernKey}`, String(nb)); setBonus(nb); setAdFail(false); }
+        if (isRewarded(r) || isUnsupportedFreePass(r) || isNoFillFreePass(r)) { const nb = bonus + 1; saveTalk(`aibonus:${p.dateKey}:${p.concernKey}`, String(nb)); setBonus(nb); setAdFail(false); }
         else setAdFail(true);
       }, true);
     }
@@ -900,8 +900,9 @@ export function Arriving({ name, ad }: { name: string | null; ad: boolean }) {
 
 // 하루 첫 대화. 까치가 물어 온 쪽지를 건네고, 오늘 전체 운이 왜 그런지 말한 뒤, 분야를 물어 같은 창에서 잇는다
 // (12-07 사장님: 쪽지 고르기 없이 까치가 물어 오고, 전체 운은 무슨 기운인지 더 이야기하고, 대화창 위주로)
-export function NextChat({ card, talk, dateKey, drawn, adNext, onNext }: { card: ReactNode; talk: string[]; dateKey: string; drawn: string[]; adNext: boolean; onNext: (key: ConcernKey, option: string | null) => void }) {
-  const [key, setKey] = useState<ConcernKey | null>(null);
+export function NextChat({ card, talk, dateKey, drawn, adNext, onNext, preKey = null }: { card: ReactNode; talk: string[]; dateKey: string; drawn: string[]; adNext: boolean; onNext: (key: ConcernKey, option: string | null) => void; preKey?: ConcernKey | null }) {
+  // 홈에서 분야를 골라 왔으면 그 분야를 고른 채로 열어 상황만 묻는다
+  const [key, setKey] = useState<ConcernKey | null>(preKey);
   const [opt, setOpt] = useState<string | null>(null);
   const boxRef = useRef<HTMLElement>(null);
   const c = key ? findConcern(key) : null;
@@ -931,7 +932,7 @@ export function NextChat({ card, talk, dateKey, drawn, adNext, onNext }: { card:
   }
   // 말풍선은 한 칸씩 올린다. 고른 뒤에 생긴 칸은 바로 보여 준다.
   // 오늘 이미 끝까지 본 대화면 처음부터 다시 치지 않고 한 번에 펼친다(12-07 사장님: 이어 보기는 이어진 데서부터)
-  const [shown, setShown] = useState(() => (more || loadTalk(seenKey) === '1' ? items.length : 1));
+  const [shown, setShown] = useState(() => (more || preKey || loadTalk(seenKey) === '1' ? items.length : 1));
   const total = items.length;
   useEffect(() => {
     if (shown >= total) { if (!more) saveTalk(seenKey, '1'); return; }

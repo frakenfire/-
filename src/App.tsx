@@ -6,7 +6,7 @@ import { todayKey } from './lib/dateSeed.ts';
 import { pickNotesFor } from './lib/pickNotes.ts';
 import { generateFortune } from './lib/generateFortune.ts';
 import { luckPercentile } from './lib/luck.ts';
-import { showRewardAd, preloadAd, isRewarded, isUnsupportedFreePass } from './lib/ads.ts';
+import { showRewardAd, preloadAd, isRewarded, isUnsupportedFreePass, isNoFillFreePass } from './lib/ads.ts';
 import { shouldShowNoteAd } from './lib/adPolicy.ts';
 import { WhoSheet } from './components/WhoSheet.tsx';
 import { todayVibe } from './lib/dayVibe.ts';
@@ -671,7 +671,7 @@ export default function App() {
   // 홈의 '오늘 쪽지 열기' 와 같은 길. 보관함이 비었을 때 '오늘 쪽지 받기' 도 이 길로 간다(12-03 점검: 홈으로만 돌아갔다)
   function startFromHome(c?: ConcernKey | 'none') {
     // 오늘 쪽지를 이미 받았으면 그 대화창을 다시 연다. 거기서 까치가 분야를 묻는다(12-07: 다른 창으로 가지 않게)
-    if (!c && loadTodayDraw(dateKey, null)) { reopenToday(null); return; }
+    if (!c && loadTodayDraw(dateKey, null)) { setPreKey(null); reopenToday(null); return; }
     pendingConcern.current = c ?? null;
     // 넣어둔 정보가 있으면 그걸로 볼지 새로 넣을지 먼저 묻는다
     if (birthReady) {
@@ -774,7 +774,7 @@ export default function App() {
   // 한 번 연 고민은 그 날 다시 묻지 않는다 — 같은 값에 두 번 받으면 통행료다.
   async function handleUnlockConcern(key: ConcernKey): Promise<boolean> {
     const result = await showRewardAd('concern');
-    if (!isRewarded(result) && !isUnsupportedFreePass(result)) return false;
+    if (!isRewarded(result) && !isUnsupportedFreePass(result) && !isNoFillFreePass(result)) return false;
     setUnlockedConcerns(addUnlockedConcern(dateKey, key));
     logEvent('concern_unlocked', { concern: key });
     paidAtEntry.current = true;
@@ -784,7 +784,16 @@ export default function App() {
 
   // 까치 대화에서 다른 분야를 골랐을 때(12-07). 화면을 옮기지 않고 같은 대화창에서 잇는다.
   // 오늘 이미 본 분야면 그 대화를 다시 꺼내고, 아니면 광고 차례일 때 말풍선 예고 뒤 광고를 띄우고 그 분야로 푼다
+  // 홈에서 분야를 바로 골랐을 때(12-07). 오늘 이미 본 분야면 그 대화를, 아니면 오늘 대화창 맨 밑에서 그 분야 상황을 묻는다
+  const [preKey, setPreKey] = useState<ConcernKey | null>(null);
+  function openConcernFromHome(key: ConcernKey) {
+    if (loadTodayDraw(dateKey, key)) { reopenToday(key); return; }
+    if (loadTodayDraw(dateKey, null)) { setPreKey(key); reopenToday(null); return; }
+    startFromHome(key);
+  }
+
   async function nextFromChat(key: ConcernKey, option: string | null) {
+    setPreKey(null);
     if (loadTodayDraw(dateKey, key)) { reopenToday(key); return; }
     logEvent('concern_picked', { concern: key, option: option ?? '', from: 'chat' });
     await noteAd(300);
@@ -822,7 +831,7 @@ export default function App() {
 
   async function handleCompatAdUnlock(): Promise<boolean> {
     const result = await showRewardAd('compat');
-    return isRewarded(result) || isUnsupportedFreePass(result);
+    return isRewarded(result) || isUnsupportedFreePass(result) || isNoFillFreePass(result);
   }
 
   return (
@@ -834,7 +843,10 @@ export default function App() {
           archiveCount={loadHistory().length}
           onCompat={() => setScreen('compat')}
           todayNoteName={todayDraw ? NOTES.find((x) => x.id === todayDraw.noteId)?.name ?? null : null}
-          onReopen={() => reopenToday()}
+          onReopen={() => { setPreKey(null); reopenToday(); }}
+          drawn={drawnConcerns(dateKey)}
+          onConcern={todayDraw ? openConcernFromHome : undefined}
+          adNext={noteAdNext}
           today={todayDraw?.summary ? { ...todayDraw.summary, done: loadTodayChecks(dateKey, todayDraw.concernKey).done.length, ck: `${todayDraw.concernKey ?? ''}/${todayDraw.option ?? ''}/${todayDraw.noteId}` } : null}
           stamps={stamps}
           yesterdayDone={checksOn(yesterdayKey)}
@@ -917,6 +929,7 @@ export default function App() {
           talk={talk}
           onBack={() => goBack()}
           onNext={(k, o) => void nextFromChat(k, o)}
+          preKey={preKey}
           drawn={drawnConcerns(dateKey)}
           arriving={arriving}
           adNext={noteAdNext}
