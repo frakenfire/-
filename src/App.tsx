@@ -610,8 +610,25 @@ export default function App() {
   function handleConcernOption(optionKey: string) {
     setConcernOption(optionKey);
     logEvent('concern_picked', { concern: concernKey ?? '', option: optionKey });
-    setScreen('pick');
+    openWithTodayNote();
   }
+
+  // 오늘 이미 쪽지를 뽑았으면 분야를 바꿔도 쪽지를 다시 고르지 않는다. 오늘 쪽지로 그 분야를 바로 편다
+  // (12-07 사장님: 쪽지 열기 선택을 없애든지, 대화하면서 분야별로 보든지)
+  const autoNote = useRef<Note | null>(null);
+  function openWithTodayNote() {
+    const d = loadTodayDraw(dateKey);
+    const n = d ? NOTES.find((x) => x.id === d.noteId) : undefined;
+    if (!n || !fortuneType || !mood) { setScreen('pick'); return; }
+    autoNote.current = n;
+    setScreen('reveal');
+  }
+  useEffect(() => {
+    if (screen !== 'reveal' || !autoNote.current) return;
+    const n = autoNote.current;
+    autoNote.current = null;
+    void handlePick([n]);
+  }, [screen]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // 뽑기 시작 — 이름·성별을 받고, 고민과 보고 싶은 부분을 물은 뒤에 쪽지를 고른다.
   // 기분은 묻지 않는다. 보통 기분이 기본이다.
@@ -751,7 +768,7 @@ export default function App() {
     setConcernKey(key);
     setConcernOption(option);
     logEvent('concern_picked', { concern: key, option: option ?? '', from: 'chat' });
-    setScreen('pick');
+    openWithTodayNote();
   }
 
   function openConcern(key: ConcernKey) {

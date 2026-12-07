@@ -39,7 +39,15 @@ await page.getByRole('button', { name: /쪽지 열기/ }).first().click(); await
 await page.getByPlaceholder('한글 이름').fill('김토스'); await page.locator('[role=listbox][aria-label="태어난 해"] [role=option][aria-selected=true]').click(); await page.getByRole('button', { name: /태어난 시각을 몰라요/ }).click();
 await page.getByRole('button', { name: '여자' }).first().click();
 await page.locator('button.btn--primary').click(); await sleep(800);
-await toResultFromConcern(2, 1);
+// 12-07 새 입구: 쪽지부터 뽑고, 오늘 전체를 본 뒤 까치 대화에서 분야와 상황을 고른다(쪽지는 다시 안 고름)
+check(await page.locator('.note-grid > *').count() > 0, '생일 다음은 바로 쪽지 뽑기');
+await page.locator('.note-grid > *').first().click({ force: true });
+await page.locator('.kc--next').waitFor({ timeout: 20000 });
+check(/오늘 전체 운은 \d+점/.test(await page.locator('.kc--next').innerText()), '쪽지를 뽑으면 까치가 오늘 전체부터 말한다');
+await page.locator('.kc--next .kc-pick', { hasText: '연애' }).first().click(); await sleep(600);
+await page.locator('.kc--next .kc-pick').nth(1).click();
+await page.locator('.kc:not(.kc--past) .kc-note__q').waitFor({ timeout: 30000 }); await sleep(800);
+check(await page.locator('.kc--past').count() === 1, '분야 대화 위에 오늘 전체 대화가 붙어 있다');
 const q1 = await noteQ();
 check(/다가가도/.test(q1), `첫 쪽지 질문: ${q1}`);
 await finishChat();

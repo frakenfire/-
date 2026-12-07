@@ -122,6 +122,17 @@ const threadKey = (dateKey: string) => `thread:${dateKey}`;
 export function loadThread(dateKey: string): { ck: string; html: string }[] {
   try { return JSON.parse(localStorage.getItem(threadKey(dateKey)) ?? '[]'); } catch { return []; }
 }
+// 화면을 떠날 때 대화를 떠 둔다. 다음 쪽지 위에 그대로 붙는다(누를 버튼과 '쓰는 중' 은 뺀다)
+function saveThread(dateKey: string, ck: string, el: HTMLElement | null) {
+  if (!el) return;
+  try {
+    const c = el.cloneNode(true) as HTMLElement;
+    c.querySelectorAll('.kc-picks, .kc-mem, .kc-end, .kc-left').forEach((x) => x.remove());
+    c.querySelectorAll('.kc-typing').forEach((x) => x.closest('.kc-row')?.parentElement?.remove());
+    const list = loadThread(dateKey).filter((x) => x.ck !== ck);
+    localStorage.setItem(threadKey(dateKey), JSON.stringify([...list, { ck, html: c.innerHTML }].slice(-6)));
+  } catch { /* 저장이 막혀도 대화는 그대로 */ }
+}
 
 const PROMO_LINE = POINT_CHAT;
 const NOTI_YES = '응, 알려 줘';
@@ -752,7 +763,7 @@ export function KkachiChat(p: Props) {
       return;
     }
     bot(c.question, KKACHI.base);
-    if (leaving) { me(leaving); bot('좋아요. 쪽지를 골라 주세요.', KKACHI.happy); stopped = true; waitingNext = true; return; }
+    if (leaving) { me(leaving); bot('좋아요. 그 이야기로 쪽지를 펼칠게요.', KKACHI.happy); stopped = true; waitingNext = true; return; }
     items.push(<Pick options={c.options.map((o) => o.label)} onPick={(v) => { acted.current = true; setLeaving(v); }} onStop={null} />);
     stopped = true; waitingNext = true;
   }
@@ -800,19 +811,10 @@ export function KkachiChat(p: Props) {
     const t = window.setTimeout(() => go(nextKey, opt), 900);
     return () => window.clearTimeout(t);
   }, [leaving]); // eslint-disable-line react-hooks/exhaustive-deps
-  // 이 화면을 떠날 때 지금 대화를 떠 둔다. 다음 쪽지 위에 그대로 붙는다(누를 버튼과 '쓰는 중' 은 뺀다)
+  // 이 화면을 떠날 때 지금 대화를 떠 둔다. 다음 쪽지 위에 그대로 붙는다
   useEffect(() => {
     const el = boxRef.current;
-    return () => {
-      if (!el) return;
-      try {
-        const c = el.cloneNode(true) as HTMLElement;
-        c.querySelectorAll('.kc-picks, .kc-mem, .kc-end, .kc-left').forEach((x) => x.remove());
-        c.querySelectorAll('.kc-typing').forEach((x) => x.closest('.kc-row')?.parentElement?.remove());
-        const list = loadThread(p.dateKey).filter((x) => x.ck !== ck);
-        localStorage.setItem(threadKey(p.dateKey), JSON.stringify([...list, { ck, html: c.innerHTML }].slice(-6)));
-      } catch { /* 저장이 막혀도 대화는 그대로 */ }
-    };
+    return () => saveThread(p.dateKey, ck, el);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const { onDone } = p;
   useEffect(() => { if (finished) onDone?.(); }, [finished, onDone]);
@@ -862,10 +864,12 @@ export function KkachiChat(p: Props) {
   );
 }
 
-// 고민 없이 본 오늘 운세 아래에서도 까치가 분야를 묻고, 분야 → 상황 → 쪽지 고르기로 잇는다(12-07 사장님: 쪽지 원툴, 다른 퍼널이 없다)
-export function NextChat({ drawn, onNext }: { drawn: string[]; onNext: (key: ConcernKey, option: string | null) => void }) {
+// 쪽지를 뽑으면 까치가 오늘 전체를 먼저 말하고, 분야를 물어 분야 → 상황 → 그 분야 대화로 잇는다
+// (12-07 사장님: 쪽지 원툴, 다른 퍼널이 없다. 점신·포스텔러처럼 총운 먼저, 헬로우봇처럼 대화 안 버튼으로 다음)
+export function NextChat({ summary, dateKey, drawn, onNext }: { summary: string; dateKey: string; drawn: string[]; onNext: (key: ConcernKey, option: string | null) => void }) {
   const [key, setKey] = useState<ConcernKey | null>(null);
   const [opt, setOpt] = useState<string | null>(null);
+  const boxRef = useRef<HTMLElement>(null);
   const c = key ? findConcern(key) : null;
   const again = !!key && drawn.includes(key);
   useEffect(() => {
@@ -874,14 +878,19 @@ export function NextChat({ drawn, onNext }: { drawn: string[]; onNext: (key: Con
     const t = window.setTimeout(() => onNext(c.key, o), 900);
     return () => window.clearTimeout(t);
   }, [key, opt]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    const el = boxRef.current;
+    return () => saveThread(dateKey, 'none', el);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <section className="kc kc--next" aria-label="까치와 분야 고르기">
-      <Bot face={KKACHI.base}><Lines text="분야를 고르면 그 분야 쪽지로 더 이야기해 볼게요. 어떤 게 궁금해요?" /></Bot>
+    <section ref={boxRef} className="kc kc--next" aria-label="까치와 분야 고르기">
+      <Bot face={KKACHI.base}><Lines text={summary} /></Bot>
+      <Bot face={KKACHI.base}>어떤 분야부터 이야기해 볼까요?</Bot>
       {c ? <Me text={c.label} /> : <Pick options={CONCERNS.map((x) => x.label)} onStop={null} onPick={(v) => setKey(CONCERNS.find((x) => x.label === v)!.key)} />}
       {c && again ? <Bot face={KKACHI.happy}>오늘 받은 {c.label} 쪽지를 다시 펼칠게요.</Bot> : null}
       {c && !again ? <Bot face={KKACHI.base}>{c.question}</Bot> : null}
       {c && !again && !opt ? <Pick options={c.options.map((o) => o.label)} onStop={null} onPick={setOpt} /> : null}
-      {opt ? <><Me text={opt} /><Bot face={KKACHI.happy}>좋아요. 쪽지를 골라 주세요.</Bot></> : null}
+      {opt ? <><Me text={opt} /><Bot face={KKACHI.happy}>좋아요. 그 이야기로 쪽지를 펼칠게요.</Bot></> : null}
     </section>
   );
 }

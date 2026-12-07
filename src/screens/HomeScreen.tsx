@@ -191,20 +191,16 @@ export function HomeScreen({
           ) : (
             <p className="ih__hint">{glue(zodiac && saju ? saju.headline.split(/(?<=\.)\s+/)[0] : vibe.line)}</p>
           )}
-          <button type="button" className="btn btn--primary hx__cta ih__cta" onClick={() => onStart()}>
+          {/* 첫 입구는 하나. 쪽지를 뽑으면 오늘 전체부터 보고 까치와 분야를 고른다(12-07). 어제 정한 일이 있으면 그 고민 대화로 */}
+          <button type="button" className="btn btn--primary hx__cta ih__cta" onClick={() => onStart(todayNoteName || follow ? undefined : 'none')}>
             {todayNoteName ? '다른 고민도 보기' : '오늘 쪽지 열기'}
           </button>
           {!todayNoteName ? (
             <ol className="ih__steps">
               <li><b>1</b>생일 넣기</li>
-              <li><b>2</b>고민 고르기</li>
+              <li><b>2</b>쪽지 뽑기</li>
               <li><b>3</b>까치랑 이야기</li>
             </ol>
-          ) : null}
-          {!todayNoteName ? (
-            <button type="button" className="btn btn--weak hx__cta hx__cta--sub" onClick={() => onStart('none')}>
-              고민 없이 오늘 운세만 보기
-            </button>
           ) : null}
           {todayNoteName && onReopen ? (
             <button type="button" className="btn btn--weak hx__cta hx__cta--sub" onClick={onReopen}>

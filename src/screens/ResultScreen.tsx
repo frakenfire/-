@@ -206,6 +206,8 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
   });
 
   const chatMode = !!(deep && answer && talk);
+  // 쪽지를 뽑으면 까치가 먼저 하는 말. 세 분야 점수는 바로 위 카드에 있으니 되풀이하지 않는다
+  const overallTalk = `오늘 전체 운은 ${headScore}점이에요. 분야를 고르면 그 분야 쪽지로 오늘 점수가 왜 그런지, 무엇을 하면 좋은지 자세히 이야기해 볼게요.`;
   // 오늘 앞에서 본 다른 분야 대화(지금 쪽지는 빼고). 새 쪽지가 열리면 그 쪽지 머리로 내려 준다
   const nowCk = deep ? `${deep.concernKey}/${deep.read.optionKey ?? ''}/${note.id}` : '';
   const [past] = useState(() => (chatMode ? loadThread(todayKey()).filter((t) => t.ck !== nowCk) : []));
@@ -334,7 +336,7 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
       )}
 
       {/* 고민 없이 본 날도 까치가 분야를 묻는다. 고르면 그 분야 쪽지 대화로 넘어간다(12-07) */}
-      {!deep && !isMonth && onNext ? <NextChat drawn={drawn ?? []} onNext={onNext} /> : null}
+      {!deep && !isMonth && onNext ? <NextChat summary={overallTalk} dateKey={todayKey()} drawn={drawn ?? []} onNext={onNext} /> : null}
 
       {chatMode && !chatDone ? null : (
       <>
