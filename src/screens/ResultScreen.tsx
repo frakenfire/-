@@ -1,8 +1,8 @@
 import type { GodGroup } from '../lib/tenGods.ts';
 import type { NotiAgreement } from '../lib/toss.ts';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Mascot, kkachiFor } from '../components/Mascot.tsx';
-import { KkachiChat, NextChat, loadThread } from '../components/KkachiChat.tsx';
+import { KkachiChat, NextChat, Arriving, loadThread } from '../components/KkachiChat.tsx';
 import { MoreConcerns } from '../components/MoreConcerns.tsx';
 import { AppLayout } from '../components/AppLayout.tsx';
 import { Disclaimer } from '../components/Disclaimer.tsx';
@@ -52,10 +52,19 @@ const colorWord = (c: string) => COLOR_WORD[c] ?? (c.endsWith('색') ? c : `${c}
 const NOTE_KIND_CLASS = { 응원: 'cheer', 주의: 'care', 행운: 'chance', 소식: 'news' } as const;
 import { findConcern, type ConcernKey } from '../data/concerns.ts';
 import { STEMS, BRANCHES } from '../lib/saju.ts';
-import { withJosa } from '../lib/josa.ts';
+import { withJosa, hasBatchim } from '../lib/josa.ts';
+import { ELEMENT_KO, ganzhiIndexFromDateKey } from '../lib/saju.ts';
+import { findZodiac } from '../data/zodiac.ts';
 import { OHAENG } from '../data/ohaeng.ts';
 import { todayIntroOf } from '../data/todayIntro.ts';
 import type { Element } from '../lib/saju.ts';
+
+// 오늘 들어오는 기운이 나한테 모자란 쪽인지 넘치는 쪽인지, 대화로 하는 말
+const FIT_TALK: Record<'needed' | 'excess' | 'neutral', string> = {
+  needed: '오늘 들어오는 기운은 내 사주에 모자란 쪽이라, 평소보다 일이 수월하게 풀릴 수 있어요.',
+  excess: '오늘 들어오는 기운은 내 사주에 이미 많은 쪽이라, 새로 벌이기보다 하던 일을 먼저 끝내는 게 좋아요.',
+  neutral: '오늘 들어오는 기운은 내 사주에 많지도 적지도 않아서, 할 일 하나만 챙겨도 충분해요.',
+};
 
 // 힘이 되는 요소를 누르는 요소(쇠는 나무를, 물은 불을, 나무는 흙을, 불은 쇠를, 흙은 물을 누른다)
 const PRESS_OF: Record<Element, Element> = { wood: 'metal', fire: 'water', earth: 'wood', metal: 'fire', water: 'earth' };
@@ -68,6 +77,10 @@ type Props = {
   /** 까치 대화 끝에서 다른 분야 쪽지로 이어 갈 때 */
   onNext?: (key: ConcernKey, option: string | null) => void;
   drawn?: string[];
+  /** 까치가 쪽지를 물어 오는 중(광고 앞). 대화창에 그 말풍선만 띄운다 */
+  arriving?: boolean;
+  /** 다음 분야로 넘어갈 때 광고가 나오는지 */
+  adNext?: boolean;
   result: FortuneResult;
   note: Note;
   busy: boolean;
@@ -100,10 +113,11 @@ type Props = {
   onBack: () => void;
 };
 
-export function ResultScreen({ result, note, busy, onShare, userName, deep = null, chartScores = null, unlockedConcerns = [], onUnlockConcern, onOpenConcern, onAskNoti, checked, onToggleCheck, flow = null, talk = null, onBack, streak = 0, yesterdayKey, onNext, drawn }: Props) {
+export function ResultScreen({ result, note, busy, onShare, userName, deep = null, chartScores = null, unlockedConcerns = [], onUnlockConcern, onOpenConcern, onAskNoti, checked, onToggleCheck, flow = null, talk = null, onBack, streak = 0, yesterdayKey, onNext, drawn, arriving = false, adNext = false }: Props) {
   const { luck } = result;
   // 까치 대화 모드. 대화가 끝나야(마지막 질문에 답해야) 아래 내용을 연다
-  const [chatDone, setChatDone] = useState(false);
+  // 끝난 대화를 대화마다 따로 센다. 같은 창에서 분야를 바꾸면 앞 대화가 끝났다고 아래 내용이 미리 열리지 않게(12-07)
+  const [doneCk, setDoneCk] = useState<string | null>(null);
   const isMonth = result.reading.scale === 'month';
   // 지금이 하루의 어느 토막인지. 지나간 토막은 오늘의 풀이에서 접는다.
   // 켜둔 채 시간이 흘러도 따라가도록 시계를 구독한다.
@@ -146,7 +160,9 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
   // 맨 위 큰 점수는 오늘 점수다. 다섯 자리 합계(타고난 30%, 십 년, 올해, 이번 달 20%씩, 오늘 10%)를 띄웠더니
   // 다음 날 와도 숫자가 거의 그대로였다(점검 2026-11-18). 합계는 점수 근거 안 계산표에 둔다.
   const todayScore = deep ? deep.read.score.parts.find((p) => p.k === '오늘')?.score : undefined;
-  const headScore = todayScore ?? (deep ? deep.read.score.total : luck.total);
+  // 고민 없이 본 날의 전체 운은 바로 아래 연애·직장·금전 세 점수의 평균이다. 따로 계산하던 총점은 94점인데 세 분야가 69~73점이라 어긋났다(12-07)
+  const avg3 = !deep && chartScores ? Math.round((chartScores.love + chartScores.work + chartScores.money) / 3) : null;
+  const headScore = todayScore ?? (deep ? deep.read.score.total : avg3 ?? luck.total);
   const headGrade = deep ? BAND_LABEL[deep.read.todayAsk.band] : (GRADE_KO[luck.grade] ?? luck.grade);
   // 내일 새 쪽지까지 남은 시간. 분 단위로만 바꾼다.
   const [now, setNow] = useState(() => new Date());
@@ -206,13 +222,43 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
   });
 
   const chatMode = !!(deep && answer && talk);
-  // 쪽지를 뽑으면 까치가 먼저 하는 말. 세 분야 점수는 바로 위 카드에 있으니 되풀이하지 않는다
-  const overallTalk = `오늘 전체 운은 ${headScore}점이에요. 분야를 고르면 그 분야 쪽지로 오늘 점수가 왜 그런지, 무엇을 하면 좋은지 자세히 이야기해 볼게요.`;
-  // 오늘 앞에서 본 다른 분야 대화(지금 쪽지는 빼고). 새 쪽지가 열리면 그 쪽지 머리로 내려 준다
+  // 고민 없이 연 날의 첫 대화. 까치가 쪽지를 건네고 오늘 전체를 말한 뒤 분야를 묻는다(12-07)
+  const noneChat = !deep && !isMonth && !!onNext;
+  const kind = NOTE_KIND[note.id] ?? '응원';
+  const card = (
+    <>
+      <p className="kc-note__top"><span><span className={`rn-note__kind rn-note__kind--${NOTE_KIND_CLASS[kind]}`}>{kind}</span> {note.name} 쪽지</span><span>{dateLabel(todayKey())}</span></p>
+      <p className="kc-note__ans">{msgHead}</p>
+      {msgRest ? <p className="kc-note__v"><Sentences text={msgRest} /></p> : null}
+      <div className="kc-note__sec">
+        <p className="kc-note__k">오늘 할 일</p>
+        <ul className="kc-note__list"><li>{decision.do.action}</li></ul>
+      </div>
+      <div className="kc-note__sec">
+        <p className="kc-note__k">오늘 하지 말아야 할 일</p>
+        <ul className="kc-note__list kc-note__list--no"><li>{decision.dont.action}</li></ul>
+      </div>
+      <p className="kc-note__score">오늘 전체 운 <b className="num">{headScore}점</b>{delta ? <span>어제보다 {Math.abs(delta)}점 {delta > 0 ? '상승' : '하락'}</span> : null}</p>
+    </>
+  );
+  // 오늘 전체 운이 왜 그런지. 오늘 들어오는 기운 → 내 사주로 보면 무슨 날 → 나한테 모자란 기운인지 → 점수와 분야(12-07 사장님: 전체 운은 무슨 기운인지 더 이야기)
+  const daily = result.daily;
+  const sorted = [...three].sort((a, b) => b.score - a.score);
+  const dayAnimal = (findZodiac(BRANCHES[ganzhiIndexFromDateKey(todayKey()) % 12].animal)?.label ?? '').replace(/띠$/, '');
+  const overallTalk = daily
+    ? [
+        `오늘은 ${ELEMENT_KO[daily.iljin.stemEl]} 기운이 들어오는 ${dayAnimal}의 날이에요. ${userName ? `${userName}님 ` : ''}사주로 보면 ${daily.reading.title}${hasBatchim(daily.reading.title) ? '이에요' : '예요'}.`,
+        daily.reading.body,
+        FIT_TALK[daily.fit],
+        `그래서 오늘 전체 운은 ${headScore}점이에요. 분야별로는 ${sorted[0].label} ${sorted[0].score}점이 가장 높고, ${sorted[2].label} ${sorted[2].score}점이 가장 낮아요.`,
+      ]
+    : [result.reading.overall, `오늘 전체 운은 ${headScore}점이에요.`];
+  // 오늘 앞에서 본 다른 분야 대화(지금 대화는 빼고). 분야를 바꾸면 그 대화 위에 그대로 붙는다
   const nowCk = deep ? `${deep.concernKey}/${deep.read.optionKey ?? ''}/${note.id}` : '';
-  const [past] = useState(() => (chatMode ? loadThread(todayKey()).filter((t) => t.ck !== nowCk) : []));
+  const past = useMemo(() => (chatMode ? loadThread(todayKey()).filter((t) => t.ck !== nowCk) : []), [chatMode, nowCk]);
+  const chatDone = doneCk === nowCk;
   const nowRef = useRef<HTMLDivElement>(null);
-  useEffect(() => { if (past.length) nowRef.current?.scrollIntoView({ block: 'start' }); }, [past.length]);
+  useEffect(() => { if (past.length) nowRef.current?.scrollIntoView({ block: 'start' }); }, [nowCk]); // eslint-disable-line react-hooks/exhaustive-deps
   // 오늘 평가. 까치 대화가 끝나면('이제 됐어' 든 '오늘은 그만할래' 든) 대화 바로 아래에서 묻는다(12-01 사장님)
   const feedback = (
     <FeedbackCard
@@ -232,14 +278,14 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
       onBack={onBack}
       title={isMonth ? '이번 달 쪽지' : '오늘의 쪽지'}
       // 까치와 대화하는 동안은 아래 버튼을 숨긴다. 대화를 가리고 눈을 뺏는다(11-24)
-      bottom={chatMode && !chatDone ? undefined : (
+      bottom={(chatMode && !chatDone) || arriving ? undefined : (
         <button type="button" className="btn btn--primary" disabled={busy} onClick={onShare}>
           친구한테 보내기
         </button>
       )}
     >
       {/* 고민을 골라 들어왔으면 까치가 먼저 말을 거는 대화로 연다(11-24). 아니면 예전 첫 화면 */}
-      {chatMode ? (
+      {arriving ? <Arriving name={userName} ad={adNext} /> : chatMode ? (
         <>
         {/* 오늘 앞에서 본 분야 대화. 같은 대화창에 이어 붙인다(12-07 사장님: 대화하면서 분야별로) */}
         {past.map((t) => <section key={t.ck} className="kc kc--past" aria-label="앞에서 본 쪽지 대화" dangerouslySetInnerHTML={{ __html: t.html }} />)}
@@ -264,12 +310,16 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
           yesterdayKey={yesterdayKey ?? ''}
           bird={kkachiFor(headScore, todayBand, deep.concernKey)}
           note={{ id: note.id, name: note.name, kind: NOTE_KIND[note.id] ?? '응원', kindClass: NOTE_KIND_CLASS[NOTE_KIND[note.id] ?? '응원'], msg: noteMsg, again }}
-          onDone={() => setChatDone(true)}
+          onDone={() => setDoneCk(nowCk)}
           onAskNoti={onAskNoti ? () => onAskNoti(true) : undefined}
           onNext={onNext}
           drawn={drawn}
+          cont={past.length > 0}
+          adNext={adNext}
         />
         </>
+      ) : noneChat && onNext ? (
+        <NextChat card={card} talk={overallTalk} dateKey={todayKey()} drawn={drawn ?? []} adNext={adNext} onNext={onNext} />
       ) : (
       <>
       {/* 첫 화면은 눈 갈 곳 하나. 코스타처럼 큰 한 줄, 해볼 것과 참을 것은 상자 없이 두 칸.
@@ -323,7 +373,7 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
       </>
       )}
 
-      {chatMode ? null : (
+      {chatMode || noneChat || arriving ? null : (
       <section className="sec-card kk-three" aria-label="연애, 일, 돈">
         {three.map((r) => (
           <div key={r.k} className="kk-three__row">
@@ -335,14 +385,11 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
       </section>
       )}
 
-      {/* 고민 없이 본 날도 까치가 분야를 묻는다. 고르면 그 분야 쪽지 대화로 넘어간다(12-07) */}
-      {!deep && !isMonth && onNext ? <NextChat summary={overallTalk} dateKey={todayKey()} drawn={drawn ?? []} onNext={onNext} /> : null}
-
-      {chatMode && !chatDone ? null : (
+      {(chatMode && !chatDone) || arriving ? null : (
       <>
       {chatMode ? feedback : null}
       {/* 나머지는 접어 둔다. 지우지 않고, 궁금한 사람만 연다 */}
-      {chatMode ? <p className="kk-more__head">더 자세히 보기</p> : null}
+      {chatMode || noneChat ? <p className="kk-more__head">더 자세히 보기</p> : null}
       <div className="kk-more">
         <details className="kk-fold">
           <summary>할 일 더 보기</summary>

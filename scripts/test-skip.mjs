@@ -7,16 +7,16 @@ const sleep = (ms) => page.waitForTimeout(ms);
 let fails = 0;
 const check = (ok, msg) => { console.log(ok ? '  통과' : '  실패', msg); if (!ok) fails++; };
 async function open(ci, oi) {
+  await page.locator('.concern-row, .kc--next .kc-pick').first().waitFor({ timeout: 40000 });
   if (await page.locator('.concern-row').count()) {
     await page.locator('.concern-row').nth(ci).click(); await sleep(500);
     await page.locator('.opt-row').nth(oi).click(); await sleep(1000);
     // 오늘 이미 뽑았으면 쪽지 고르기 없이 바로 펼친다(12-07)
     if (await page.locator('.note-grid > *').count()) await page.locator('.note-grid > *').first().click({ force: true });
   } else {
-    // 첫 입구(12-07): 쪽지부터 뽑고 까치 대화에서 분야와 상황을 고른다
-    await page.locator('.note-grid > *').first().click({ force: true });
-    await page.locator('.kc--next').waitFor({ timeout: 20000 });
-    await page.locator('.kc--next .kc-pick').nth(ci).click(); await sleep(600);
+    // 첫 입구(12-07): 까치가 쪽지를 물어 오고, 대화에서 분야와 상황을 고른다
+    await page.locator('.kc--next .kc-pick').first().waitFor({ timeout: 40000 });
+    await page.locator('.kc--next .kc-pick').nth(ci).click(); await sleep(1200);
     await page.locator('.kc--next .kc-pick').nth(oi).click();
   }
   await page.locator('.kc:not(.kc--past) .kc-note__q').waitFor({ timeout: 30000 });

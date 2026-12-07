@@ -198,7 +198,7 @@ export function HomeScreen({
           {!todayNoteName ? (
             <ol className="ih__steps">
               <li><b>1</b>생일 넣기</li>
-              <li><b>2</b>쪽지 뽑기</li>
+              <li><b>2</b>쪽지 받기</li>
               <li><b>3</b>까치랑 이야기</li>
             </ol>
           ) : null}

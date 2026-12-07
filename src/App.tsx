@@ -128,8 +128,9 @@ export default function App() {
   // 광고는 화면에 들어설 때 미리 불러둔다. 누른 뒤에 불러오면 그 자리에서
   // 기다리게 된다 - 문서가 '나쁜 예' 로 든 모양이 정확히 그거다.
   useEffect(() => {
-    if (screen === 'pick') preloadAd('note');
-    else if (screen === 'result') preloadAd('concern');
+    // 쪽지 광고는 대화창 안에서 뜬다(12-07). 홈과 결과에서 미리 불러 둔다
+    if (screen === 'pick' || screen === 'home' || screen === 'birth') preloadAd('note');
+    else if (screen === 'result') { preloadAd('concern'); preloadAd('note'); }
     else if (screen === 'compat') preloadAd('compat');
   }, [screen]);
 
@@ -141,6 +142,8 @@ export default function App() {
   const pendingConcern = useRef<ConcernKey | 'none' | null>(null);
 
   const [busy, setBusy] = useState(false);
+  // 까치가 쪽지를 물어 오는 중(광고 앞). 결과 대화창에 그 말풍선만 띄운다
+  const [arriving, setArriving] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
 
   const [fortuneType, setFortuneType] = useState<FortuneType | null>(null);
@@ -380,7 +383,23 @@ export default function App() {
     setStarSign(s);
   }
 
-  async function handlePick(pickedAll: Note[]) {
+  // 오늘 몇 번째 쪽지인지 세고, 광고 차례면 예고를 읽을 틈을 준 뒤 띄운다. 규칙은 adPolicy.shouldShowNoteAd 에 있고
+  // noteAd.test 가 못 박는다. 광고가 없거나 사용자가 닫아도 그냥 넘어간다 - 광고를 봐야만 열리는 앱이 되면 심사에서 걸린다.
+  async function noteAd(noticeMs: number) {
+    const drawsToday = incrementDailyDrawCount(dateKey);
+    if (!shouldShowNoteAd(drawsToday, paidAtEntry.current)) return;
+    await wait(noticeMs);
+    try {
+      const ad = await showRewardAd('note');
+      logEvent('reward_ad', { placement: 'note', status: ad.status, draws: drawsToday });
+    } catch (e) {
+      reportError('noteAd', e);
+    }
+  }
+
+  // mode: pick 은 예전 쪽지 고르기 화면, arrive 는 까치가 대화창에서 물어 오는 길(광고도 대화창에서),
+  // switch 는 대화 중에 분야만 바꾸는 길(광고는 nextFromChat 이 먼저 띄웠다)
+  async function handlePick(pickedAll: Note[], mode: 'pick' | 'arrive' | 'switch' = 'pick') {
     // 한 장만 고른다. 배열로 받는 건 화면 쪽 신호 모양을 그대로 쓰기 위해서다.
     const picked = pickedAll[0];
     if (!picked || busy || !fortuneType || !mood) return;
@@ -397,25 +416,21 @@ export default function App() {
         birth: birthInput,
       });
       setResult(generated);
-      // 쪽지 오픈 모션(0.5s)을 보여준 뒤 몽글 로딩 연출로 전환.
-      await wait(550);
-      setScreen('reveal');
-      await wait(1400);
-      // 오늘 몇 번째인지 먼저 센다. 규칙은 adPolicy.shouldShowNoteAd 에 있고
-      // noteAd.test 가 못 박는다. 첫 장부터 광고를 붙이되, 광고가 없거나
-      // 사용자가 닫아도 아래로 그냥 내려가 결과를 연다 - 광고를 봐야만
-      // 열리는 앱이 되면 심사에서 걸린다.
-      const drawsToday = incrementDailyDrawCount(dateKey);
-      if (shouldShowNoteAd(drawsToday, paidAtEntry.current)) {
-        // 로딩 멘트는 0.62초마다 넘어가 마지막('광고가 끝나면 결과가 열려요')이 1.9초쯤 나온다.
-        // 그걸 읽을 틈을 주고 광고를 띄운다 - 예고 없이 뜨면 이상하다는 실기기 지적.
-        await wait(1200);
-        try {
-          const ad = await showRewardAd('note');
-          logEvent('reward_ad', { placement: 'note', status: ad.status, draws: drawsToday });
-        } catch (e) {
-          reportError('noteAd', e);
-        }
+      if (mode === 'pick') {
+        // 쪽지 오픈 모션(0.5s)을 보여준 뒤 몽글 로딩 연출로 전환.
+        await wait(550);
+        setScreen('reveal');
+        await wait(1400);
+        // 로딩 멘트 마지막을 읽을 틈을 주고 광고를 띄운다 - 예고 없이 뜨면 이상하다는 실기기 지적.
+        await noteAd(1200);
+      } else if (mode === 'arrive') {
+        // 쪽지 고르기·로딩 화면 없이 결과 대화창이 바로 열리고, 까치가 '물어 올게요' 와 광고 예고를 말한 뒤 광고(12-07 사장님)
+        setArriving(true);
+        backStack.current = [];
+        setScreenRaw('result');
+        await wait(700);
+        await noteAd(1500);
+        setArriving(false);
       }
       const streakNow = updateStreak(dateKey, yesterdayKey); // 실제 뽑은 날에만 스트릭 갱신
       setStreak(streakNow);
@@ -427,7 +442,7 @@ export default function App() {
           date: dateKey, noteId: picked.id, fortuneType, mood, concernKey, option: concernOption,
           summary: deep && concernKey
             ? { score: deep.read.score.parts.find((p) => p.k === '오늘')?.score ?? deep.read.score.total, grade: BAND_LABEL[deep.read.todayAsk.band], persona: personaOf(concernKey, deep.read.todayGroup), concern: LUCK_NAME[concernKey], total: 5, q: todayAnswerOf(concernKey, deep.read.optionKey).q }
-            : { score: generated.luck.total, grade: GRADE_KO[generated.luck.grade] ?? generated.luck.grade, persona: null, concern: null, total: 5 },
+            : { score: chartScores ? Math.round((chartScores.love + chartScores.work + chartScores.money) / 3) : generated.luck.total, grade: GRADE_KO[generated.luck.grade] ?? generated.luck.grade, persona: null, concern: null, total: 5 },
         };
         saveTodayDraw(d);
         setTodayDraw(d);
@@ -459,6 +474,7 @@ export default function App() {
       flash('쪽지를 열지 못했어요. 다시 골라 주세요');
       setScreen('pick');
     } finally {
+      setArriving(false);
       setBusy(false);
     }
   }
@@ -476,7 +492,7 @@ export default function App() {
     const r = await shareBriefing({
       title: result.title,
       topic: deep && concernKey ? findConcern(concernKey).label : undefined,
-      score: deep ? (deep.read.score.parts.find((p) => p.k === '오늘')?.score ?? deep.read.score.total) : result.luck.total, // 결과 맨 위 큰 숫자(오늘 점수)와 같게
+      score: deep ? (deep.read.score.parts.find((p) => p.k === '오늘')?.score ?? deep.read.score.total) : chartScores ? Math.round((chartScores.love + chartScores.work + chartScores.money) / 3) : result.luck.total, // 결과 맨 위 큰 숫자(오늘 점수)와 같게
       // 고민을 골랐으면 '오늘의 답' 을 보낸다. 받은 사람이 같은 물음의 자기 답을 보러 들어오게.
       headline: deep && concernKey
         ? (({ q, ...p }) => `${q.replace(/까\?$/, '까요?')} ${p[deep.read.todayAsk.band].label}`)(todayAnswerOf(concernKey, deep.read.optionKey))
@@ -610,25 +626,26 @@ export default function App() {
   function handleConcernOption(optionKey: string) {
     setConcernOption(optionKey);
     logEvent('concern_picked', { concern: concernKey ?? '', option: optionKey });
-    openWithTodayNote();
+    openWithTodayNote('arrive');
   }
 
-  // 오늘 이미 쪽지를 뽑았으면 분야를 바꿔도 쪽지를 다시 고르지 않는다. 오늘 쪽지로 그 분야를 바로 편다
-  // (12-07 사장님: 쪽지 열기 선택을 없애든지, 대화하면서 분야별로 보든지)
-  const autoNote = useRef<Note | null>(null);
-  function openWithTodayNote() {
-    const d = loadTodayDraw(dateKey);
-    const n = d ? NOTES.find((x) => x.id === d.noteId) : undefined;
-    if (!n || !fortuneType || !mood) { setScreen('pick'); return; }
-    autoNote.current = n;
-    setScreen('reveal');
+  // 쪽지는 하루 한 장이고 고르지 않는다. 까치가 물어 온다(12-07 사장님: 쪽지를 골라 주세요 없애자, 두 번 물어 오면 안 된다).
+  // 오늘 이미 물어 온 쪽지가 있으면 그 쪽지를 그대로 쓰고, 없으면 오늘 내 앞에 놓인 첫 장을 쓴다.
+  // 고민·기분 상태가 바뀐 다음 렌더에서 부르도록 효과로 미룬다(그래야 deep 이 새 고민으로 계산돼 있다)
+  const autoDraw = useRef<'arrive' | 'switch' | null>(null);
+  const [autoTick, setAutoTick] = useState(0);
+  function openWithTodayNote(mode: 'arrive' | 'switch') {
+    autoDraw.current = mode;
+    setAutoTick((t) => t + 1);
   }
   useEffect(() => {
-    if (screen !== 'reveal' || !autoNote.current) return;
-    const n = autoNote.current;
-    autoNote.current = null;
-    void handlePick([n]);
-  }, [screen]); // eslint-disable-line react-hooks/exhaustive-deps
+    const mode = autoDraw.current;
+    if (!mode) return;
+    autoDraw.current = null;
+    const d = loadTodayDraw(dateKey);
+    const n = (d ? NOTES.find((x) => x.id === d.noteId) : undefined) ?? shownNotes[0];
+    void handlePick([n], mode);
+  }, [autoTick]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // 뽑기 시작 — 이름·성별을 받고, 고민과 보고 싶은 부분을 물은 뒤에 쪽지를 고른다.
   // 기분은 묻지 않는다. 보통 기분이 기본이다.
@@ -647,11 +664,14 @@ export default function App() {
     setChecks(loadTodayChecks(dateKey, d.concernKey));
     setResult(generateFortune({ fortuneType: ft, note: n, mood: md, dateKey, zodiac: zodiac?.id ?? null, star: starSign?.id ?? null, birth: birthInput }));
     logEvent('result_reopened', { fortuneType: ft });
-    setScreen('result');
+    // 대화 중에 아까 본 분야를 다시 고르면 같은 화면에서 바꾼다. 뒤로가기에 같은 화면이 쌓이지 않게
+    if (screenRef.current !== 'result') setScreen('result');
   }
 
   // 홈의 '오늘 쪽지 열기' 와 같은 길. 보관함이 비었을 때 '오늘 쪽지 받기' 도 이 길로 간다(12-03 점검: 홈으로만 돌아갔다)
   function startFromHome(c?: ConcernKey | 'none') {
+    // 오늘 쪽지를 이미 받았으면 그 대화창을 다시 연다. 거기서 까치가 분야를 묻는다(12-07: 다른 창으로 가지 않게)
+    if (!c && loadTodayDraw(dateKey, null)) { reopenToday(null); return; }
     pendingConcern.current = c ?? null;
     // 넣어둔 정보가 있으면 그걸로 볼지 새로 넣을지 먼저 묻는다
     if (birthReady) {
@@ -675,7 +695,7 @@ export default function App() {
     // (12-03 점검: 뒤로 가면 본 적 없는 고민 화면이 나왔다)
     const c = pendingConcern.current;
     pendingConcern.current = null;
-    if (c === 'none') { setScreen('pick'); return; }
+    if (c === 'none') { openWithTodayNote('arrive'); return; }
     setScreen('concern');
     if (c) handleConcern(c);
   }
@@ -762,13 +782,15 @@ export default function App() {
     return true;
   }
 
-  // 까치 대화 끝에서 다른 분야를 골랐을 때(12-07). 오늘 이미 본 분야면 그 쪽지를 다시 열고, 아니면 쪽지 고르기로 간다
-  function nextFromChat(key: ConcernKey, option: string | null) {
+  // 까치 대화에서 다른 분야를 골랐을 때(12-07). 화면을 옮기지 않고 같은 대화창에서 잇는다.
+  // 오늘 이미 본 분야면 그 대화를 다시 꺼내고, 아니면 광고 차례일 때 말풍선 예고 뒤 광고를 띄우고 그 분야로 푼다
+  async function nextFromChat(key: ConcernKey, option: string | null) {
     if (loadTodayDraw(dateKey, key)) { reopenToday(key); return; }
+    logEvent('concern_picked', { concern: key, option: option ?? '', from: 'chat' });
+    await noteAd(300);
     setConcernKey(key);
     setConcernOption(option);
-    logEvent('concern_picked', { concern: key, option: option ?? '', from: 'chat' });
-    openWithTodayNote();
+    openWithTodayNote('switch');
   }
 
   function openConcern(key: ConcernKey) {
@@ -894,8 +916,10 @@ export default function App() {
           flow={flow}
           talk={talk}
           onBack={() => goBack()}
-          onNext={nextFromChat}
+          onNext={(k, o) => void nextFromChat(k, o)}
           drawn={drawnConcerns(dateKey)}
+          arriving={arriving}
+          adNext={noteAdNext}
         />
       )}
 

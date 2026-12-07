@@ -12,12 +12,18 @@ const check = (ok, msg) => { console.log(ok ? '  통과' : '  실패', msg); if 
 const noteQ = () => page.evaluate(() => document.querySelector('.kc:not(.kc--past) .kc-note__q')?.textContent ?? '');
 const chatText = () => page.evaluate(() => document.querySelector('.kc:not(.kc--past)')?.innerText ?? '');
 const pickCount = () => page.locator('.kc:not(.kc--past) .kc-pick').count();
-// 끝난 대화엔 '다른 분야 쪽지도 볼까요?' 버튼만 남는다(12-07)
-const onlyNext = async () => /다른 분야 쪽지도 볼까요/.test(await chatText()) && (await page.locator('.kc:not(.kc--past) .kc-pick', { hasText: /이제 됐어|물어보기|광고|괜찮아/ }).count()) === 0;
+// 끝난 대화엔 '다른 분야도 이야기해 볼까요?' 버튼만 남는다(12-07)
+const onlyNext = async () => /다른 분야도 이야기해 볼까요/.test(await chatText()) && (await page.locator('.kc:not(.kc--past) .kc-pick', { hasText: /이제 됐어|물어보기|광고|괜찮아/ }).count()) === 0;
 async function toResultFromConcern(ci, oi) {
-  await page.locator('.concern-row').nth(ci).click(); await sleep(600);
-  if (await page.locator('.opt-row').count()) { await page.locator('.opt-row').nth(oi).click(); await sleep(1200); }
-  if (await page.locator('.note-grid > *').count()) await page.locator('.note-grid > *').first().click({ force: true });
+  // 12-07: 홈의 '다른 고민도 보기' 는 오늘 대화창을 다시 열고, 까치가 분야를 묻는다
+  await page.locator('.concern-row, .kc--next .kc-pick').first().waitFor({ timeout: 30000 });
+  if (await page.locator('.concern-row').count()) {
+    await page.locator('.concern-row').nth(ci).click(); await sleep(600);
+    if (await page.locator('.opt-row').count()) { await page.locator('.opt-row').nth(oi).click(); await sleep(1200); }
+  } else {
+    await page.locator('.kc--next .kc-pick').nth(ci).click(); await sleep(800);
+    await page.locator('.kc--next .kc-pick').nth(oi).click();
+  }
   await page.locator('.kc:not(.kc--past) .kc-note__q').waitFor({ timeout: 20000 }); await sleep(800);
 }
 async function finishChat() {
@@ -39,15 +45,16 @@ await page.getByRole('button', { name: /쪽지 열기/ }).first().click(); await
 await page.getByPlaceholder('한글 이름').fill('김토스'); await page.locator('[role=listbox][aria-label="태어난 해"] [role=option][aria-selected=true]').click(); await page.getByRole('button', { name: /태어난 시각을 몰라요/ }).click();
 await page.getByRole('button', { name: '여자' }).first().click();
 await page.locator('button.btn--primary').click(); await sleep(800);
-// 12-07 새 입구: 쪽지부터 뽑고, 오늘 전체를 본 뒤 까치 대화에서 분야와 상황을 고른다(쪽지는 다시 안 고름)
-check(await page.locator('.note-grid > *').count() > 0, '생일 다음은 바로 쪽지 뽑기');
-await page.locator('.note-grid > *').first().click({ force: true });
-await page.locator('.kc--next').waitFor({ timeout: 20000 });
+// 12-07 새 입구: 쪽지는 고르지 않는다. 까치가 대화창에서 물어 오고, 오늘 전체를 말한 뒤 분야와 상황을 묻는다
+check(await page.locator('.note-grid > *').count() === 0, '쪽지 고르기 화면이 없다');
+await page.locator('.kc--next .kc-pick').first().waitFor({ timeout: 40000 });
+check(await page.locator('.kc--next .kc-note').count() === 1, '까치가 물어 온 쪽지가 대화창에 있다');
 check(/오늘 전체 운은 \d+점/.test(await page.locator('.kc--next').innerText()), '쪽지를 뽑으면 까치가 오늘 전체부터 말한다');
-await page.locator('.kc--next .kc-pick', { hasText: '연애' }).first().click(); await sleep(600);
+await page.locator('.kc--next .kc-pick', { hasText: '연애' }).first().click(); await sleep(1200);
 await page.locator('.kc--next .kc-pick').nth(1).click();
 await page.locator('.kc:not(.kc--past) .kc-note__q').waitFor({ timeout: 30000 }); await sleep(800);
 check(await page.locator('.kc--past').count() === 1, '분야 대화 위에 오늘 전체 대화가 붙어 있다');
+check(/연애 풀이/.test(await page.locator('.kc:not(.kc--past) .kc-note__top').innerText()) && !/오늘 쪽지는/.test(await chatText()), '분야를 골라도 쪽지를 또 물어 오지 않는다');
 const q1 = await noteQ();
 check(/다가가도/.test(q1), `첫 쪽지 질문: ${q1}`);
 await finishChat();
@@ -110,13 +117,13 @@ await page.getByRole('button', { name: /이어 보기|다시 보기/ }).first().
 check((await chatText()).length >= before - 5 && (await pickCount()) > 0, '이어 보기는 본 데까지 펼치고 멈춘 질문부터');
 check(await page.evaluate(() => window.scrollY) > 200, '이어 보기는 대화 끝으로 내려 준다');
 
-console.log('7) 같은 고민의 다른 상황(연애 → 만나는 사람이 있어요) 같은 날');
+console.log('7) 또 다른 고민(사람 관계) 같은 날');
 await goHome();
 await page.getByRole('button', { name: /다른 고민도 보기/ }).first().click(); await sleep(800);
 if (await page.getByRole('button', { name: /정보로 볼게요/ }).count()) { await page.getByRole('button', { name: /정보로 볼게요/ }).first().click(); await sleep(800); }
-await toResultFromConcern(2, 2);
+await toResultFromConcern(3, 0);
 await page.locator('.kc:not(.kc--past) .kc-pick').first().waitFor({ timeout: 20000 });
-check((await page.locator('.kc:not(.kc--past) .kc-bub--me').count()) === 0, '같은 고민 다른 상황도 미리 눌린 답이 없다');
+check((await page.locator('.kc:not(.kc--past) .kc-bub--me').count()) === 0, '새 고민에 미리 눌린 답이 없다');
 for (let n = 0; n < 90; n++) {
   await sleep(700);
   if (await page.locator('.kk-more').count()) break;

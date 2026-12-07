@@ -17,10 +17,11 @@ await page.getByRole('button', { name: /쪽지 열기/ }).first().click(); await
 await page.getByPlaceholder('한글 이름').fill('김토스'); await page.locator('[role=listbox][aria-label="태어난 해"] [role=option][aria-selected=true]').click(); await page.getByRole('button', { name: /태어난 시각을 몰라요/ }).click();
 await page.getByRole('button', { name: '여자' }).first().click();
 await page.locator('button.btn--primary').click(); await sleep(700);
-await page.locator('.concern-row').nth(2).click(); await sleep(500);
-await page.locator('.opt-row').nth(1).click(); await sleep(1000);
-await page.locator('.note-grid > *').first().click({ force: true });
-await page.locator('.kc-note__q').waitFor({ timeout: 20000 });
+// 12-07: 까치가 쪽지를 물어 오고 대화에서 분야(연애)와 상황을 고른다
+await page.locator('.kc--next .kc-pick').first().waitFor({ timeout: 40000 });
+await page.locator('.kc--next .kc-pick').nth(2).click(); await sleep(1200);
+await page.locator('.kc--next .kc-pick').nth(1).click();
+await page.locator('.kc:not(.kc--past) .kc-note__q').waitFor({ timeout: 30000 });
 // 질문 단계(안내 말풍선)가 나올 때까지 앞 단계를 넘긴다
 let qa = false;
 for (let n = 0; n < 60; n++) {

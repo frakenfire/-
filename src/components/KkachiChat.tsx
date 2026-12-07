@@ -115,6 +115,10 @@ type Props = {
   onNext?: (key: ConcernKey, option: string | null) => void;
   /** 오늘 이미 쪽지를 받은 분야. 고르면 상황을 다시 묻지 않고 그 쪽지를 연다 */
   drawn?: string[];
+  /** 오늘 쪽지를 이미 위 대화에서 물어 왔다. 쪽지를 또 물어 온 것처럼 보이지 않게 이 분야 풀이로 잇는다(12-07) */
+  cont?: boolean;
+  /** 다음 분야로 넘어갈 때 광고가 나오는지. 나오면 넘어가기 전에 말풍선으로 먼저 알린다 */
+  adNext?: boolean;
 };
 
 /** 오늘 하루 대화를 한 줄로 잇는다. 다른 분야로 넘어갈 때 지금 대화를 그대로 떠 두고, 다음 쪽지 위에 붙인다 */
@@ -404,7 +408,7 @@ export function KkachiChat(p: Props) {
 
   // 1) 쪽지부터: 질문, 답, 점수, 하면 좋은 것과 주의할 것, 행운의 아이템
   note(<>
-    <p className="kc-note__top"><span><span className={`rn-note__kind rn-note__kind--${p.note.kindClass}`}>{p.note.kind}</span> {p.note.name} 쪽지</span><span>{dayLabel(p.dateKey)}</span></p>
+    <p className="kc-note__top">{p.cont ? <span>{p.concernLabel} 풀이</span> : <span><span className={`rn-note__kind rn-note__kind--${p.note.kindClass}`}>{p.note.kind}</span> {p.note.name} 쪽지</span>}<span>{dayLabel(p.dateKey)}</span></p>
     <p className="kc-note__q">{p.answer.q.replace(/까\?$/, '까요?')}</p>
     <p className="kc-note__ans">{splitSentences(pick.line)[0]}</p>
     {p.note.msg ? (
@@ -438,7 +442,7 @@ export function KkachiChat(p: Props) {
   // 어느 질문에서든 '오늘은 그만할래' 로 끝낼 수 있다.
   // 쪽지 내용을 먼저 다 보여 주고, 묻는 건 그다음에 한다(사장님 11-24: 쪽지를 뽑았는데 질문부터 나오면 말이 안 된다)
   // 뽑은 쪽지를 까치가 받아 준다. 다시 뽑아도 어떤 쪽지가 왔는지 대화가 먼저 짚는다(11-30)
-  bot(p.note.again ? <><span className="kc-s">{`어제랑 같은 ${p.note.name} 쪽지가 또 왔네요.`}</span><span className="kc-s">그래도 한마디랑 할 일은 오늘 걸로 새로 적었어요.</span></> : `오늘 쪽지는 ${p.note.name}${hasBatchim(p.note.name) ? '이에요' : '예요'}.`, KKACHI.happy);
+  if (!p.cont) bot(p.note.again ? <><span className="kc-s">{`어제랑 같은 ${p.note.name} 쪽지가 또 왔네요.`}</span><span className="kc-s">그래도 한마디랑 할 일은 오늘 걸로 새로 적었어요.</span></> : `오늘 쪽지는 ${p.note.name}${hasBatchim(p.note.name) ? '이에요' : '예요'}.`, KKACHI.happy);
 
   // AI 가 이어 말한 답(없으면 미리 써 둔 말). 받는 중이면 '쓰는 중' 에서 멈춘다
   // 미리 써 둔 말 가운데 오늘 화면에 나온 것. AI 에 넘겨서 같은 말을 되풀이하거나 거꾸로 말하지 않게 한다(12-04)
@@ -744,7 +748,7 @@ export function KkachiChat(p: Props) {
   function nextTalk() {
     if (stopped || !p.onNext) return;
     const others = CONCERNS.filter((c) => c.key !== p.concernKey);
-    bot('다른 분야 쪽지도 볼까요?', KKACHI.base);
+    bot('다른 분야도 이야기해 볼까요?', KKACHI.base);
     if (!nextKey) {
       items.push(<Pick options={others.map((c) => c.label)} onPick={(v) => {
         acted.current = true;
@@ -758,12 +762,12 @@ export function KkachiChat(p: Props) {
     const c = findConcern(nextKey);
     me(c.label);
     if (p.drawn?.includes(nextKey)) {
-      bot(`오늘 받은 ${c.label} 쪽지를 다시 물어 올게요.`, KKACHI.happy);
+      bot(`아까 나눈 ${c.label} 이야기를 다시 꺼낼게요.`, KKACHI.happy);
       stopped = true; waitingNext = true;
       return;
     }
     bot(c.question, KKACHI.base);
-    if (leaving) { me(leaving); bot('좋아요. 그 이야기로 쪽지를 물어 올게요.', KKACHI.happy); stopped = true; waitingNext = true; return; }
+    if (leaving) { me(leaving); bot(<GoOn label={c.label} ad={!!p.adNext} />, KKACHI.happy); stopped = true; waitingNext = true; return; }
     items.push(<Pick options={c.options.map((o) => o.label)} onPick={(v) => { acted.current = true; setLeaving(v); }} onStop={null} />);
     stopped = true; waitingNext = true;
   }
@@ -808,7 +812,8 @@ export function KkachiChat(p: Props) {
     setShown(total);
     const opt = p.drawn?.includes(nextKey) ? null : findConcern(nextKey).options.find((o) => o.label === leaving)?.key ?? null;
     const go = p.onNext;
-    const t = window.setTimeout(() => go(nextKey, opt), 900);
+    // 넘어가기 전에 지금 대화를 떠 둔다. 다음 분야 대화 위에 그대로 붙는다
+    const t = window.setTimeout(() => { saveThread(p.dateKey, ck, boxRef.current); go(nextKey, opt); }, 900);
     return () => window.clearTimeout(t);
   }, [leaving]); // eslint-disable-line react-hooks/exhaustive-deps
   // 이 화면을 떠날 때 지금 대화를 떠 둔다. 다음 쪽지 위에 그대로 붙는다
@@ -864,33 +869,74 @@ export function KkachiChat(p: Props) {
   );
 }
 
-// 쪽지를 뽑으면 까치가 오늘 전체를 먼저 말하고, 분야를 물어 분야 → 상황 → 그 분야 대화로 잇는다
-// (12-07 사장님: 쪽지 원툴, 다른 퍼널이 없다. 점신·포스텔러처럼 총운 먼저, 헬로우봇처럼 대화 안 버튼으로 다음)
-export function NextChat({ summary, dateKey, drawn, onNext }: { summary: string; dateKey: string; drawn: string[]; onNext: (key: ConcernKey, option: string | null) => void }) {
+// 분야를 고르면 같은 대화창에서 이어 간다. 쪽지는 하루 한 장이라 새로 물어 오지 않고, 그 쪽지를 이 분야로 풀어 준다(12-07 사장님)
+function GoOn({ label, ad }: { label: string; ad: boolean }) {
+  return (
+    <>
+      <span className="kc-s">좋아요. 오늘 쪽지를 {label} 쪽으로 풀어 볼게요.</span>
+      {ad ? <span className="kc-s"><AdBadge label="광고" /> 짧은 광고를 보고 바로 이어서 이야기해요.</span> : null}
+    </>
+  );
+}
+
+// 까치가 쪽지를 물어 오는 동안. 광고가 나오면 여기서 먼저 알린다(예고 없이 뜨면 이상하다는 실기기 지적)
+export function Arriving({ name, ad }: { name: string | null; ad: boolean }) {
+  return (
+    <section className="kc" aria-label="까치가 쪽지를 물어 오는 중">
+      <Bot face={KKACHI.happy}>
+        <span className="kc-s">{name ? `${name}님, ` : ''}오늘 쪽지 물어 올게요.</span>
+        {ad ? <span className="kc-s"><AdBadge label="광고" /> 짧은 광고가 끝나면 쪽지를 건네 드려요.</span> : null}
+      </Bot>
+      <Typing />
+    </section>
+  );
+}
+
+// 하루 첫 대화. 까치가 물어 온 쪽지를 건네고, 오늘 전체 운이 왜 그런지 말한 뒤, 분야를 물어 같은 창에서 잇는다
+// (12-07 사장님: 쪽지 고르기 없이 까치가 물어 오고, 전체 운은 무슨 기운인지 더 이야기하고, 대화창 위주로)
+export function NextChat({ card, talk, dateKey, drawn, adNext, onNext }: { card: ReactNode; talk: string[]; dateKey: string; drawn: string[]; adNext: boolean; onNext: (key: ConcernKey, option: string | null) => void }) {
   const [key, setKey] = useState<ConcernKey | null>(null);
   const [opt, setOpt] = useState<string | null>(null);
   const boxRef = useRef<HTMLElement>(null);
   const c = key ? findConcern(key) : null;
   const again = !!key && drawn.includes(key);
+  const items: ReactNode[] = [
+    <Bot face={KKACHI.happy}>오늘 쪽지 물어 왔어요!</Bot>,
+    <Note>{card}</Note>,
+    ...talk.map((t) => <Bot face={KKACHI.base}><Lines text={t} /></Bot>),
+    <Bot face={KKACHI.base}>어떤 분야부터 이야기해 볼까요?</Bot>,
+  ];
+  if (!c) items.push(<Pick options={CONCERNS.map((x) => x.label)} onStop={null} onPick={(v) => setKey(CONCERNS.find((x) => x.label === v)!.key)} />);
+  else {
+    items.push(<Me text={c.label} />);
+    if (again) items.push(<Bot face={KKACHI.happy}>아까 나눈 {c.label} 이야기를 다시 꺼낼게요.</Bot>);
+    else {
+      items.push(<Bot face={KKACHI.base}>{c.question}</Bot>);
+      if (!opt) items.push(<Pick options={c.options.map((o) => o.label)} onStop={null} onPick={setOpt} />);
+      else items.push(<Me text={opt} />, <Bot face={KKACHI.happy}><GoOn label={c.label} ad={adNext} /></Bot>);
+    }
+  }
+  // 말풍선은 한 칸씩 올린다. 고른 뒤에 생긴 칸은 바로 보여 준다
+  const [shown, setShown] = useState(1);
+  const total = items.length;
+  useEffect(() => {
+    if (shown >= total) return;
+    const t = window.setTimeout(() => setShown((n) => n + 1), key ? 500 : 1100);
+    return () => window.clearTimeout(t);
+  }, [shown, total, key]);
   useEffect(() => {
     if (!c || (!again && !opt)) return;
     const o = again ? null : c.options.find((x) => x.label === opt)?.key ?? null;
-    const t = window.setTimeout(() => onNext(c.key, o), 900);
+    const t = window.setTimeout(() => { saveThread(dateKey, 'none', boxRef.current); onNext(c.key, o); }, 1400);
     return () => window.clearTimeout(t);
   }, [key, opt]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => {
-    const el = boxRef.current;
-    return () => saveThread(dateKey, 'none', el);
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const endRef = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (key) endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }); }, [shown, key]);
   return (
-    <section ref={boxRef} className="kc kc--next" aria-label="까치와 분야 고르기">
-      <Bot face={KKACHI.base}><Lines text={summary} /></Bot>
-      <Bot face={KKACHI.base}>어떤 분야부터 이야기해 볼까요?</Bot>
-      {c ? <Me text={c.label} /> : <Pick options={CONCERNS.map((x) => x.label)} onStop={null} onPick={(v) => setKey(CONCERNS.find((x) => x.label === v)!.key)} />}
-      {c && again ? <Bot face={KKACHI.happy}>오늘 받은 {c.label} 쪽지를 다시 물어 올게요.</Bot> : null}
-      {c && !again ? <Bot face={KKACHI.base}>{c.question}</Bot> : null}
-      {c && !again && !opt ? <Pick options={c.options.map((o) => o.label)} onStop={null} onPick={setOpt} /> : null}
-      {opt ? <><Me text={opt} /><Bot face={KKACHI.happy}>좋아요. 그 이야기로 쪽지를 물어 올게요.</Bot></> : null}
+    <section ref={boxRef} className="kc kc--next" aria-label="까치가 전하는 오늘 쪽지">
+      {items.slice(0, shown).map((node, k) => <div key={k}>{node}</div>)}
+      {shown < total ? <Typing /> : null}
+      <div ref={endRef} className="kc-end" />
     </section>
   );
 }

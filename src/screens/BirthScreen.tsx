@@ -66,6 +66,7 @@ export function BirthScreen({ initial, onSave, onClear, onBack, inFlow = false, 
   const [genderWarn, setGenderWarn] = useState(false);
   // 처음 보이는 1995년 1월 1일, 오후 12시는 고른 값이 아니다. 손대지 않았으면 저장하지 않는다.
   const [dateTouched, setDateTouched] = useState(!!initial);
+  const [typed, setTyped] = useState('');
   const [timeTouched, setTimeTouched] = useState(!!initial);
   const [dateWarn, setDateWarn] = useState(false);
   const [timeWarn, setTimeWarn] = useState(false);
@@ -338,6 +339,28 @@ export function BirthScreen({ initial, onSave, onClear, onBack, inFlow = false, 
                 : '그해에는 없는 날짜예요'}
             </span>
           ) : null}
+          {/* 굴리기 불편하다는 말(12-07 사장님)에 숫자로도 넣게 한다. 여덟 자리가 맞으면 휠이 그 날짜로 간다 */}
+          <input
+            className="field__input"
+            type="text"
+            inputMode="numeric"
+            maxLength={8}
+            placeholder="숫자로 입력해도 돼요 예: 19950315"
+            aria-label="생년월일 숫자로 입력"
+            value={typed}
+            onChange={(e) => {
+              const v = e.target.value.replace(/\D/g, '').slice(0, 8);
+              setTyped(v);
+              const [y, m, d] = [Number(v.slice(0, 4)), Number(v.slice(4, 6)), Number(v.slice(6, 8))];
+              if (v.length === 8 && y >= YEARS[0].value && y <= THIS_YEAR && m >= 1 && m <= 12 && d >= 1 && d <= daysIn(y, m)) {
+                setYear(y);
+                setMonth(m);
+                setDay(d);
+                setDateTouched(true);
+                setDateWarn(false);
+              }
+            }}
+          />
           <div className="wheel-row">
             <WheelPicker items={YEARS} value={year} onChange={pickDate(setYear)} label="태어난 해" />
             <WheelPicker items={MONTHS} value={month} onChange={pickDate(setMonth)} label="태어난 달" />

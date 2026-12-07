@@ -267,7 +267,9 @@ export function computeFourScores(
   const out = {} as Record<'love' | 'money' | 'work' | 'health', number>;
   for (const k of ['love', 'money', 'work', 'health'] as const) {
     const timing = computeTiming(input, pillars, gender, k, now);
-    out[k] = computeConcernScore(pillars, timing, dateKey).total;
+    // 분야 대화가 말하는 점수(오늘 칸)와 같은 숫자를 쓴다. 합계를 쓰니 전체 대화는 연애 69점, 연애 대화는 70점이라 어긋났다(12-07)
+    const sc = computeConcernScore(pillars, timing, dateKey);
+    out[k] = sc.parts.find((p) => p.k === '오늘')?.score ?? sc.total;
   }
   return out;
 }

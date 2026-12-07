@@ -20,9 +20,10 @@ test('안 세고 부르면 안 켠다', () => {
 // 막는 코드가 들어오지 않았는지 호출부를 읽어서 본다.
 test('광고를 닫아도 쪽지는 열린다', () => {
   const src = readFileSync(new URL('../App.tsx', import.meta.url), 'utf8');
+  // 12-07 광고는 noteAd 한 곳에서 띄운다. 광고를 띄운 뒤 그 함수가 끝날 때까지 결과를 보고 되돌아가는 길이 없어야 한다
   const at = src.indexOf("showRewardAd('note')");
-  const after = src.slice(at, at + 700);
-  assert.ok(!/return;/.test(after.split('replaceScreen')[0]),
+  const after = src.slice(at, src.indexOf('\n  }\n', at));
+  assert.ok(at > 0 && !/return;/.test(after),
     '광고 결과를 보고 결과 화면으로 안 가는 길이 생겼어요');
 })
 
