@@ -2,7 +2,7 @@ import type { GodGroup } from '../lib/tenGods.ts';
 import type { NotiAgreement } from '../lib/toss.ts';
 import { useEffect, useRef, useState } from 'react';
 import { Mascot, kkachiFor } from '../components/Mascot.tsx';
-import { KkachiChat, loadThread } from '../components/KkachiChat.tsx';
+import { KkachiChat, NextChat, loadThread } from '../components/KkachiChat.tsx';
 import { MoreConcerns } from '../components/MoreConcerns.tsx';
 import { AppLayout } from '../components/AppLayout.tsx';
 import { Disclaimer } from '../components/Disclaimer.tsx';
@@ -332,6 +332,9 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
         ))}
       </section>
       )}
+
+      {/* 고민 없이 본 날도 까치가 분야를 묻는다. 고르면 그 분야 쪽지 대화로 넘어간다(12-07) */}
+      {!deep && !isMonth && onNext ? <NextChat drawn={drawn ?? []} onNext={onNext} /> : null}
 
       {chatMode && !chatDone ? null : (
       <>

@@ -861,3 +861,27 @@ export function KkachiChat(p: Props) {
     </section>
   );
 }
+
+// 고민 없이 본 오늘 운세 아래에서도 까치가 분야를 묻고, 분야 → 상황 → 쪽지 고르기로 잇는다(12-07 사장님: 쪽지 원툴, 다른 퍼널이 없다)
+export function NextChat({ drawn, onNext }: { drawn: string[]; onNext: (key: ConcernKey, option: string | null) => void }) {
+  const [key, setKey] = useState<ConcernKey | null>(null);
+  const [opt, setOpt] = useState<string | null>(null);
+  const c = key ? findConcern(key) : null;
+  const again = !!key && drawn.includes(key);
+  useEffect(() => {
+    if (!c || (!again && !opt)) return;
+    const o = again ? null : c.options.find((x) => x.label === opt)?.key ?? null;
+    const t = window.setTimeout(() => onNext(c.key, o), 900);
+    return () => window.clearTimeout(t);
+  }, [key, opt]); // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <section className="kc kc--next" aria-label="까치와 분야 고르기">
+      <Bot face={KKACHI.base}><Lines text="분야를 고르면 그 분야 쪽지로 더 이야기해 볼게요. 어떤 게 궁금해요?" /></Bot>
+      {c ? <Me text={c.label} /> : <Pick options={CONCERNS.map((x) => x.label)} onStop={null} onPick={(v) => setKey(CONCERNS.find((x) => x.label === v)!.key)} />}
+      {c && again ? <Bot face={KKACHI.happy}>오늘 받은 {c.label} 쪽지를 다시 펼칠게요.</Bot> : null}
+      {c && !again ? <Bot face={KKACHI.base}>{c.question}</Bot> : null}
+      {c && !again && !opt ? <Pick options={c.options.map((o) => o.label)} onStop={null} onPick={setOpt} /> : null}
+      {opt ? <><Me text={opt} /><Bot face={KKACHI.happy}>좋아요. 쪽지를 골라 주세요.</Bot></> : null}
+    </section>
+  );
+}

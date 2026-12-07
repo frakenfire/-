@@ -4027,3 +4027,5 @@ strong {
 
 /* 오늘 앞에서 본 분야 대화(12-07). 떠 둔 그대로 보여 주되 누를 수는 없다 */
 .kc--past { pointer-events: none; margin-bottom: 24px; }
+
+.kc--next { margin-top: 28px; }
