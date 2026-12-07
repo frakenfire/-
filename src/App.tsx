@@ -745,6 +745,15 @@ export default function App() {
     return true;
   }
 
+  // 까치 대화 끝에서 다른 분야를 골랐을 때(12-07). 오늘 이미 본 분야면 그 쪽지를 다시 열고, 아니면 쪽지 고르기로 간다
+  function nextFromChat(key: ConcernKey, option: string | null) {
+    if (loadTodayDraw(dateKey, key)) { reopenToday(key); return; }
+    setConcernKey(key);
+    setConcernOption(option);
+    logEvent('concern_picked', { concern: key, option: option ?? '', from: 'chat' });
+    setScreen('pick');
+  }
+
   function openConcern(key: ConcernKey) {
     // 오늘 이미 뽑아 본 고민이면 그 결과를 그대로 다시 연다. 체크도 그대로다.
     if (loadTodayDraw(dateKey, key)) {
@@ -868,6 +877,8 @@ export default function App() {
           flow={flow}
           talk={talk}
           onBack={() => goBack()}
+          onNext={nextFromChat}
+          drawn={drawnConcerns(dateKey)}
         />
       )}
 

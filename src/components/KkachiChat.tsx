@@ -5,7 +5,7 @@ import type { TodayAnswer } from '../data/todayAnswer.ts';
 import { dayLabel, readLog, writeLog, weekAgo } from '../lib/kkachiTalk.ts';
 import { loadTalk, saveTalk } from '../lib/storage.ts';
 import { hasBatchim, withJosa } from '../lib/josa.ts';
-import { findConcern, type ConcernKey } from '../data/concerns.ts';
+import { CONCERNS, findConcern, type ConcernKey } from '../data/concerns.ts';
 import { BIG_MOVE, QUIET_DO } from '../lib/todayDecision.ts';
 import { clashes, fitOptions } from '../data/situationClash.ts';
 import { KKACHI_ASK } from '../data/kkachiAsk.ts';
@@ -111,7 +111,17 @@ type Props = {
   onDone?: () => void;
   /** 알림을 아직 안 물었을 때만 온다. 대화 끝에 까치가 직접 묻는다(12-02 사장님: 계속 들어올 수 있는 통로) */
   onAskNoti?: () => Promise<NotiAgreement>;
+  /** 대화 끝에 다른 분야 쪽지로 이어 갈 때(12-07 사장님: 쪽지 하나로 끝내지 말고 대화하면서 분야별로 보게). 오늘 이미 본 분야면 option 은 null */
+  onNext?: (key: ConcernKey, option: string | null) => void;
+  /** 오늘 이미 쪽지를 받은 분야. 고르면 상황을 다시 묻지 않고 그 쪽지를 연다 */
+  drawn?: string[];
 };
+
+/** 오늘 하루 대화를 한 줄로 잇는다. 다른 분야로 넘어갈 때 지금 대화를 그대로 떠 두고, 다음 쪽지 위에 붙인다 */
+const threadKey = (dateKey: string) => `thread:${dateKey}`;
+export function loadThread(dateKey: string): { ck: string; html: string }[] {
+  try { return JSON.parse(localStorage.getItem(threadKey(dateKey)) ?? '[]'); } catch { return []; }
+}
 
 const PROMO_LINE = POINT_CHAT;
 const NOTI_YES = '응, 알려 줘';
@@ -213,6 +223,9 @@ export function KkachiChat(p: Props) {
   const yPlanSaved = loadTalk(`plan:${lastKey}:${lastCk}`);
   const yPlan = yPlanSaved;
   const [ended, setEnded] = useState(() => loadTalk(`end:${p.dateKey}:${ck}`) === '1');
+  // 대화 끝에서 고른 다음 분야와 상황(다른 분야 쪽지로 이어 가기)
+  const [nextKey, setNextKey] = useState<ConcernKey | null>(null);
+  const [leaving, setLeaving] = useState<string | null>(null);
   // 오늘 까치가 알림을 물었을 때 고른 답. 고민마다가 아니라 하루에 한 번 묻는다
   const [notiPick, setNotiPick] = useState(() => loadTalk(`noti:${p.dateKey}`));
   // 알림은 하루에 한 번, 물은 대화에서만 보여 준다. 다른 대화 끝에 이미 눌린 답이 따라 나오지 않게(12-03 점검)
@@ -715,12 +728,42 @@ export function KkachiChat(p: Props) {
     } />, KKACHI.happy);
   }
 
+  // 끝인사 다음, 같은 대화창에서 다른 분야 쪽지로 잇는다(12-07). 고르기 버튼이 떠 있어도 이 쪽지 대화는 끝난 것으로 본다
+  let waitingNext = false;
+  function nextTalk() {
+    if (stopped || !p.onNext) return;
+    const others = CONCERNS.filter((c) => c.key !== p.concernKey);
+    bot('다른 분야 쪽지도 볼까요?', KKACHI.base);
+    if (!nextKey) {
+      items.push(<Pick options={others.map((c) => c.label)} onPick={(v) => {
+        acted.current = true;
+        const c = others.find((x) => x.label === v)!;
+        setNextKey(c.key);
+        if (p.drawn?.includes(c.key)) setLeaving(v);
+      }} onStop={null} />);
+      stopped = true; waitingNext = true;
+      return;
+    }
+    const c = findConcern(nextKey);
+    me(c.label);
+    if (p.drawn?.includes(nextKey)) {
+      bot(`오늘 받은 ${c.label} 쪽지를 다시 펼칠게요.`, KKACHI.happy);
+      stopped = true; waitingNext = true;
+      return;
+    }
+    bot(c.question, KKACHI.base);
+    if (leaving) { me(leaving); bot('좋아요. 쪽지를 골라 주세요.', KKACHI.happy); stopped = true; waitingNext = true; return; }
+    items.push(<Pick options={c.options.map((o) => o.label)} onPick={(v) => { acted.current = true; setLeaving(v); }} onStop={null} />);
+    stopped = true; waitingNext = true;
+  }
+
   // '이제 됐어' 를 누르면 더 묻지 않고 바로 끝인사(11-26 사장님: 이제 됐어 눌렀는데 왜 또 질문이 나와)
   if (plan && steps.includes('done')) {
     bot(<Lines text={closing} />);
     // 내일 다시 올 이유(12-03 하루 첫 쪽지 토스 포인트). '쌓여요' 는 보장처럼 읽혀서 조건과 횟수를 같이 말한다
     if (promoOn()) bot(PROMO_LINE, KKACHI.happy);
     notiTalk();
+    nextTalk();
   }
 
   if (cut) {
@@ -729,6 +772,7 @@ export function KkachiChat(p: Props) {
     bot(<Lines text={`알겠어요. 오늘은 여기까지예요. 쪽지에 적은 할 일 하나만 해 보세요. ${luckyBye} 내일 새 쪽지 들고 올게요.`.replace(/\s+/g, ' ')} />, KKACHI.happy);
     if (promoOn()) bot(PROMO_LINE, KKACHI.happy);
     notiTalk();
+    nextTalk();
     stopped = true;
   }
 
@@ -746,7 +790,30 @@ export function KkachiChat(p: Props) {
     const t = window.setTimeout(() => setShown((n) => n + 1), Math.min(2600, Math.max(900, 500 + last * 22)));
     return () => window.clearTimeout(t);
   }, [shown, total]);
-  const finished = (!stopped || cut) && shown >= total;
+  const finished = (!stopped || cut || waitingNext) && shown >= total;
+  // 다음 분야를 골랐으면 그 말풍선까지 바로 보여 주고 잠깐 뒤에 넘어간다
+  useEffect(() => {
+    if (!leaving || !nextKey || !p.onNext) return;
+    setShown(total);
+    const opt = p.drawn?.includes(nextKey) ? null : findConcern(nextKey).options.find((o) => o.label === leaving)?.key ?? null;
+    const go = p.onNext;
+    const t = window.setTimeout(() => go(nextKey, opt), 900);
+    return () => window.clearTimeout(t);
+  }, [leaving]); // eslint-disable-line react-hooks/exhaustive-deps
+  // 이 화면을 떠날 때 지금 대화를 떠 둔다. 다음 쪽지 위에 그대로 붙는다(누를 버튼과 '쓰는 중' 은 뺀다)
+  useEffect(() => {
+    const el = boxRef.current;
+    return () => {
+      if (!el) return;
+      try {
+        const c = el.cloneNode(true) as HTMLElement;
+        c.querySelectorAll('.kc-picks, .kc-mem, .kc-end, .kc-left').forEach((x) => x.remove());
+        c.querySelectorAll('.kc-typing').forEach((x) => x.closest('.kc-row')?.parentElement?.remove());
+        const list = loadThread(p.dateKey).filter((x) => x.ck !== ck);
+        localStorage.setItem(threadKey(p.dateKey), JSON.stringify([...list, { ck, html: c.innerHTML }].slice(-6)));
+      } catch { /* 저장이 막혀도 대화는 그대로 */ }
+    };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const { onDone } = p;
   useEffect(() => { if (finished) onDone?.(); }, [finished, onDone]);
   // 새 말풍선이 생기면 그 자리로 내려 준다

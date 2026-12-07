@@ -10,7 +10,7 @@ async function open(ci, oi) {
   await page.locator('.concern-row').nth(ci).click(); await sleep(500);
   await page.locator('.opt-row').nth(oi).click(); await sleep(1000);
   await page.locator('.note-grid > *').first().click({ force: true });
-  await page.locator('.kc-note__q').waitFor({ timeout: 20000 });
+  await page.locator('.kc:not(.kc--past) .kc-note__q').waitFor({ timeout: 20000 });
 }
 await page.goto('http://localhost:5173/');
 await page.evaluate(() => localStorage.clear()); await page.reload(); await sleep(1000);
@@ -23,13 +23,13 @@ let sawTomorrow = false;
 for (let n = 0; n < 60; n++) {
   await sleep(800);
   if (await page.locator('.kk-more').count()) break;
-  const labels = await page.locator('.kc-pick').allInnerTexts();
-  if (labels.includes('내일은 어때?')) { sawTomorrow = true; await page.locator('.kc-pick', { hasText: '내일은 어때?' }).click(); continue; }
-  const p = page.locator('.kc-pick').filter({ hasNotText: /이제 됐어|직접 물어볼래|2번 더 물어보기/ });
-  if (await p.count()) await p.first().click(); else if (await page.locator('.kc-pick', { hasText: '이제 됐어' }).count()) await page.locator('.kc-pick', { hasText: '이제 됐어' }).first().click();
+  const labels = await page.locator('.kc:not(.kc--past) .kc-pick').allInnerTexts();
+  if (labels.includes('내일은 어때?')) { sawTomorrow = true; await page.locator('.kc:not(.kc--past) .kc-pick', { hasText: '내일은 어때?' }).click(); continue; }
+  const p = page.locator('.kc:not(.kc--past) .kc-pick').filter({ hasNotText: /이제 됐어|직접 물어볼래|2번 더 물어보기/ });
+  if (await p.count()) await p.first().click(); else if (await page.locator('.kc:not(.kc--past) .kc-pick', { hasText: '이제 됐어' }).count()) await page.locator('.kc:not(.kc--past) .kc-pick', { hasText: '이제 됐어' }).first().click();
 }
 check(sawTomorrow, "'내일은 어때?' 질문이 나온다");
-check(/내일[^\n]{0,30}\d+점/.test(await page.evaluate(() => document.querySelector('.kc')?.innerText ?? '')), '내일 점수를 말해 준다');
+check(/내일[^\n]{0,30}\d+점/.test(await page.evaluate(() => document.querySelector('.kc:not(.kc--past)')?.innerText ?? '')), '내일 점수를 말해 준다');
 // 이틀 앞으로(하루 건너뛰기)
 await page.evaluate(() => {
   const back = (k) => { const d = new Date(`${k}T12:00:00`); d.setDate(d.getDate() - 2); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
@@ -44,8 +44,8 @@ await page.goto('http://localhost:5173/'); await sleep(1500);
 await page.getByRole('button', { name: /쪽지 열기|다른 고민도 보기/ }).first().click(); await sleep(800);
 if (await page.getByRole('button', { name: /정보로 볼게요/ }).count()) { await page.getByRole('button', { name: /정보로 볼게요/ }).first().click(); await sleep(800); }
 await open(2, 1);
-await page.locator('.kc-pick').first().waitFor({ timeout: 20000 });
-const t = await page.evaluate(() => document.querySelector('.kc')?.innerText ?? '');
+await page.locator('.kc:not(.kc--past) .kc-pick').first().waitFor({ timeout: 20000 });
+const t = await page.evaluate(() => document.querySelector('.kc:not(.kc--past)')?.innerText ?? '');
 const line = t.split('\n').find((l) => /해 보니 어땠어요/.test(l)) ?? '(없음)';
 check(/^(어제|지난번|\d+월 \d+일에) .+ 한 거, 해 보니 어땠어요\?$/.test(line), `건너뛰고 와도 지난번 정한 일을 묻는다: ${line}`);
 // 같은 고민인데 상황을 바꿔 골라도 지난번 정한 일을 잇는다(11-30, 주말 작업에서 찾음)
@@ -53,8 +53,8 @@ await page.goto('http://localhost:5173/'); await sleep(1500);
 await page.getByRole('button', { name: /다른 고민도 보기/ }).first().click(); await sleep(800);
 if (await page.getByRole('button', { name: /정보로 볼게요/ }).count()) { await page.getByRole('button', { name: /정보로 볼게요/ }).first().click(); await sleep(800); }
 await open(2, 2);
-await page.locator('.kc-pick').first().waitFor({ timeout: 20000 });
-const t2 = await page.evaluate(() => document.querySelector('.kc')?.innerText ?? '');
+await page.locator('.kc:not(.kc--past) .kc-pick').first().waitFor({ timeout: 20000 });
+const t2 = await page.evaluate(() => document.querySelector('.kc:not(.kc--past)')?.innerText ?? '');
 const line2 = t2.split('\n').find((l) => /해 보니 어땠어요/.test(l)) ?? '(없음)';
 // 12-03 사장님 결정: 지난 이야기는 같은 고민+같은 상황일 때만 잇는다
 check(line2 === '(없음)', `상황이 다르면 지난번 정한 일을 잇지 않는다: ${line2}`);

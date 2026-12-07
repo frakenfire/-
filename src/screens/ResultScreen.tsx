@@ -1,8 +1,8 @@
 import type { GodGroup } from '../lib/tenGods.ts';
 import type { NotiAgreement } from '../lib/toss.ts';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Mascot, kkachiFor } from '../components/Mascot.tsx';
-import { KkachiChat } from '../components/KkachiChat.tsx';
+import { KkachiChat, loadThread } from '../components/KkachiChat.tsx';
 import { MoreConcerns } from '../components/MoreConcerns.tsx';
 import { AppLayout } from '../components/AppLayout.tsx';
 import { Disclaimer } from '../components/Disclaimer.tsx';
@@ -65,6 +65,9 @@ import type { DeepRead } from '../lib/deepRead.ts';
 import type { TimingRead } from '../lib/timing.ts';
 
 type Props = {
+  /** 까치 대화 끝에서 다른 분야 쪽지로 이어 갈 때 */
+  onNext?: (key: ConcernKey, option: string | null) => void;
+  drawn?: string[];
   result: FortuneResult;
   note: Note;
   busy: boolean;
@@ -97,7 +100,7 @@ type Props = {
   onBack: () => void;
 };
 
-export function ResultScreen({ result, note, busy, onShare, userName, deep = null, chartScores = null, unlockedConcerns = [], onUnlockConcern, onOpenConcern, onAskNoti, checked, onToggleCheck, flow = null, talk = null, onBack, streak = 0, yesterdayKey }: Props) {
+export function ResultScreen({ result, note, busy, onShare, userName, deep = null, chartScores = null, unlockedConcerns = [], onUnlockConcern, onOpenConcern, onAskNoti, checked, onToggleCheck, flow = null, talk = null, onBack, streak = 0, yesterdayKey, onNext, drawn }: Props) {
   const { luck } = result;
   // 까치 대화 모드. 대화가 끝나야(마지막 질문에 답해야) 아래 내용을 연다
   const [chatDone, setChatDone] = useState(false);
@@ -203,6 +206,11 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
   });
 
   const chatMode = !!(deep && answer && talk);
+  // 오늘 앞에서 본 다른 분야 대화(지금 쪽지는 빼고). 새 쪽지가 열리면 그 쪽지 머리로 내려 준다
+  const nowCk = deep ? `${deep.concernKey}/${deep.read.optionKey ?? ''}/${note.id}` : '';
+  const [past] = useState(() => (chatMode ? loadThread(todayKey()).filter((t) => t.ck !== nowCk) : []));
+  const nowRef = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (past.length) nowRef.current?.scrollIntoView({ block: 'start' }); }, [past.length]);
   // 오늘 평가. 까치 대화가 끝나면('이제 됐어' 든 '오늘은 그만할래' 든) 대화 바로 아래에서 묻는다(12-01 사장님)
   const feedback = (
     <FeedbackCard
@@ -230,6 +238,10 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
     >
       {/* 고민을 골라 들어왔으면 까치가 먼저 말을 거는 대화로 연다(11-24). 아니면 예전 첫 화면 */}
       {chatMode ? (
+        <>
+        {/* 오늘 앞에서 본 분야 대화. 같은 대화창에 이어 붙인다(12-07 사장님: 대화하면서 분야별로) */}
+        {past.map((t) => <section key={t.ck} className="kc kc--past" aria-label="앞에서 본 쪽지 대화" dangerouslySetInnerHTML={{ __html: t.html }} />)}
+        <div ref={nowRef} />
         <KkachiChat
           key={`${deep.concernKey}/${deep.read.optionKey ?? ''}/${note.id}/${todayKey()}`}
           name={userName}
@@ -252,7 +264,10 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
           note={{ id: note.id, name: note.name, kind: NOTE_KIND[note.id] ?? '응원', kindClass: NOTE_KIND_CLASS[NOTE_KIND[note.id] ?? '응원'], msg: noteMsg, again }}
           onDone={() => setChatDone(true)}
           onAskNoti={onAskNoti ? () => onAskNoti(true) : undefined}
+          onNext={onNext}
+          drawn={drawn}
         />
+        </>
       ) : (
       <>
       {/* 첫 화면은 눈 갈 곳 하나. 코스타처럼 큰 한 줄, 해볼 것과 참을 것은 상자 없이 두 칸.
