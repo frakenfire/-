@@ -758,12 +758,12 @@ export function KkachiChat(p: Props) {
     const c = findConcern(nextKey);
     me(c.label);
     if (p.drawn?.includes(nextKey)) {
-      bot(`오늘 받은 ${c.label} 쪽지를 다시 펼칠게요.`, KKACHI.happy);
+      bot(`오늘 받은 ${c.label} 쪽지를 다시 물어 올게요.`, KKACHI.happy);
       stopped = true; waitingNext = true;
       return;
     }
     bot(c.question, KKACHI.base);
-    if (leaving) { me(leaving); bot('좋아요. 그 이야기로 쪽지를 펼칠게요.', KKACHI.happy); stopped = true; waitingNext = true; return; }
+    if (leaving) { me(leaving); bot('좋아요. 그 이야기로 쪽지를 물어 올게요.', KKACHI.happy); stopped = true; waitingNext = true; return; }
     items.push(<Pick options={c.options.map((o) => o.label)} onPick={(v) => { acted.current = true; setLeaving(v); }} onStop={null} />);
     stopped = true; waitingNext = true;
   }
@@ -887,10 +887,10 @@ export function NextChat({ summary, dateKey, drawn, onNext }: { summary: string;
       <Bot face={KKACHI.base}><Lines text={summary} /></Bot>
       <Bot face={KKACHI.base}>어떤 분야부터 이야기해 볼까요?</Bot>
       {c ? <Me text={c.label} /> : <Pick options={CONCERNS.map((x) => x.label)} onStop={null} onPick={(v) => setKey(CONCERNS.find((x) => x.label === v)!.key)} />}
-      {c && again ? <Bot face={KKACHI.happy}>오늘 받은 {c.label} 쪽지를 다시 펼칠게요.</Bot> : null}
+      {c && again ? <Bot face={KKACHI.happy}>오늘 받은 {c.label} 쪽지를 다시 물어 올게요.</Bot> : null}
       {c && !again ? <Bot face={KKACHI.base}>{c.question}</Bot> : null}
       {c && !again && !opt ? <Pick options={c.options.map((o) => o.label)} onStop={null} onPick={setOpt} /> : null}
-      {opt ? <><Me text={opt} /><Bot face={KKACHI.happy}>좋아요. 그 이야기로 쪽지를 펼칠게요.</Bot></> : null}
+      {opt ? <><Me text={opt} /><Bot face={KKACHI.happy}>좋아요. 그 이야기로 쪽지를 물어 올게요.</Bot></> : null}
     </section>
   );
 }

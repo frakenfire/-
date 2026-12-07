@@ -11,7 +11,7 @@ import type { FortuneType } from '../types/fortune.ts';
 // 단계별 멘트가 기대감(두근두근)을 만들고, 결과 타율을 높여 보이게 한다.
 
 const COMMON_STEPS = [
-  '쪽지를 섞고 있어요',
+  '까치가 쪽지를 물어 오는 중',
   '사주를 계산하는 중',
 ];
 

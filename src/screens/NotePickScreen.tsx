@@ -113,7 +113,7 @@ export function NotePickScreen({
 
       {/* 제목이 이미 '하나만 골라볼까요' 라고 묻는다. 바닥에 같은 말을 한 번 더
           붙여두면 빈 화면을 메우려는 문장으로 읽힌다. 펼치는 중일 때만 한 줄. */}
-      {busy ? <p className="note-hint">쪽지를 펼치는 중이에요</p> : null}
+      {busy ? <p className="note-hint">까치가 쪽지를 물어 오는 중이에요</p> : null}
     </AppLayout>
   );
 }
