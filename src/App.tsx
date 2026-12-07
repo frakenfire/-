@@ -447,10 +447,10 @@ export default function App() {
         saveTodayDraw(d);
         setTodayDraw(d);
         setStamps(addStamp(dateKey));
-        // 연속 출석 3일째, 7일째면 토스 포인트를 준다(12-03, pointPolicy). 실패해도 쪽지는 그대로 열린다.
+        // 그날 첫 쪽지를 받으면 토스 포인트를 준다(12-07 매일 1원, 3일째 2원, 7일째 4원. pointPolicy). 실패해도 쪽지는 그대로 열린다.
         // 그날 첫 쪽지에서 실패하면 같은 날 다음 쪽지에서 다시 보낸다(성공한 날만 기록해 하루 두 번은 안 나간다)
         if (pointFor(streakNow)) void givePointToday(dateKey, pointFor(streakNow)).then((r) => {
-          if (r.ok) flash(`연속 ${streakNow}일째라 토스 포인트 ${pointFor(streakNow)}원을 받았어요. 지금까지 받은 토스 포인트는 ${r.total}원이에요`);
+          if (r.ok) flash(`오늘 출석해서 토스 포인트 ${pointFor(streakNow)}원을 받았어요. 지금까지 받은 토스 포인트는 ${r.total}원이에요`);
           else if (r.tried) flash('토스 포인트 지급이 늦어지고 있어요. 오늘 쪽지를 한 번 더 받으면 다시 보내 드려요');
         });
         const fresh = { date: dateKey, done: [], total: 5, concern: concernKey };

@@ -49,9 +49,9 @@ await page.getByRole('button', { name: /이어 보기|다시 보기/ }).first().
 await snap('B-resume');
 
 await home();
-await page.evaluate(() => scrollTo(0, 0)); await page.locator('.hcx').scrollIntoViewIfNeeded(); await sleep(300);
+await page.evaluate(() => scrollTo(0, 0)); await page.locator('.hcl__row').first().scrollIntoViewIfNeeded(); await sleep(300);
 await snap('C-home-grid');
-await page.locator('.hcx__btn', { hasText: '돈' }).first().click(); await sleep(1500);
+await page.locator('.hcl__row', { hasText: '돈' }).first().click(); await sleep(1500);
 await snap('C-other');
 await page.locator('.kc--next .kc-pick').first().click();
 await page.locator('.kc:not(.kc--past) .kc-pick').first().waitFor({ timeout: 30000 }); await sleep(800);

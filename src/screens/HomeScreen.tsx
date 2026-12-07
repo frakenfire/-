@@ -179,22 +179,7 @@ export function HomeScreen({
               {talkDone ? '오늘 쪽지 다시 보기' : '오늘 쪽지 이어 보기'}
             </button>
           ) : null}
-          {/* 다른 고민은 버튼 하나 뒤에 숨기지 않고 분야를 바로 보여 준다(12-07 사장님: 다른 고민을 잘 볼 수 있게).
-              누르면 오늘 대화창 맨 밑에서 까치가 그 분야 이야기를 잇는다 */}
-          {onConcern ? (
-            <div className="hcx">
-              <p className="hcx__k">다른 고민도 까치랑 이야기해 보세요</p>
-              <div className="hcx__grid">
-                {CONCERNS.map((c) => (
-                  <button key={c.key} type="button" className={drawn.includes(c.key) ? 'hcx__btn hcx__btn--done' : 'hcx__btn'} onClick={() => onConcern(c.key)}>
-                    {c.label}
-                    {drawn.includes(c.key) ? <span className="hcx__tag">이야기함</span> : null}
-                  </button>
-                ))}
-              </div>
-              {adNext ? <p className="hcx__ad"><AdBadge label="광고" /> 새 분야는 짧은 광고를 보고 열려요.</p> : null}
-            </div>
-          ) : (
+          {onConcern ? null : (
             <button type="button" className="btn btn--weak hx__cta hx__cta--sub" onClick={() => onStart()}>
               다른 고민도 보기
             </button>
@@ -237,6 +222,24 @@ export function HomeScreen({
       )}
 
 
+
+      {/* 다른 고민은 버튼 하나 뒤에 숨기지 않고 분야를 바로 보여 준다(12-07 사장님: 다른 고민을 잘 볼 수 있게).
+          토스 목록 모양(제목·설명·오른쪽 ›)으로 아래 보관함 카드와 같은 꼴. 누르면 오늘 대화창 맨 밑에서 까치가 그 분야 이야기를 잇는다 */}
+      {today && onConcern ? (
+        <section className="sec-card hm-more" aria-label="다른 고민">
+          <p className="cat4__head hcl__head">다른 고민도 까치랑 이야기해요</p>
+          {adNext ? <p className="hcl__ad"><AdBadge label="광고" /> 새 분야는 짧은 광고를 보고 열려요.</p> : null}
+          {CONCERNS.map((c) => (
+            <button key={c.key} type="button" className="hm-more__row hcl__row" onClick={() => onConcern(c.key)}>
+              <span className="hm-more__body">
+                <span className="hm-more__t">{c.label}</span>
+                <span className="hm-more__s">{drawn.includes(c.key) ? '오늘 이야기했어요. 누르면 이어서 봐요.' : c.hook}</span>
+              </span>
+              <span className="hm-more__c" aria-hidden>›</span>
+            </button>
+          ))}
+        </section>
+      ) : null}
 
       <StampCard stamps={stamps} streak={streak} yesterdayDone={yesterdayDone} id="home-stamp" />
 

@@ -16,7 +16,7 @@ const pickCount = () => page.locator('.kc:not(.kc--past) .kc-pick').count();
 const onlyNext = async () => /다른 분야도 이야기해 볼까요/.test(await chatText()) && (await page.locator('.kc:not(.kc--past) .kc-pick', { hasText: /이제 됐어|물어보기|광고|괜찮아/ }).count()) === 0;
 // 12-07: 홈에서 분야를 바로 고른다. 오늘 대화창 맨 밑에서 까치가 그 분야 상황을 묻는다
 async function fromHome(label, oi) {
-  await page.locator('.hcx__btn', { hasText: label }).first().click(); await sleep(1200);
+  await page.locator('.hcl__row', { hasText: label }).first().click(); await sleep(1200);
   await page.locator('.kc--next .kc-pick').nth(oi).click();
   await page.locator('.kc:not(.kc--past) .kc-note__q').waitFor({ timeout: 20000 }); await sleep(800);
 }
@@ -76,9 +76,9 @@ check((await onlyNext()) && /여기까지/.test(await chatText()), '다시 보�
 
 console.log('3) 홈에서 분야(돈) 바로 고르기 → 모으고 싶어요');
 await goHome();
-check(await page.locator('.hcx__btn').count() === 6, '홈에 분야 6개가 바로 보인다');
-check(/이야기함/.test(await page.locator('.hcx__btn', { hasText: '연애' }).innerText()), '이야기한 분야는 표시된다');
-await page.locator('.hcx__btn', { hasText: '돈' }).first().click(); await sleep(1200);
+check(await page.locator('.hcl__row').count() === 6, '홈에 분야 6개가 바로 보인다');
+check(/이야기했어요/.test(await page.locator('.hcl__row', { hasText: '연애' }).innerText()), '이야기한 분야는 표시된다');
+await page.locator('.hcl__row', { hasText: '돈' }).first().click(); await sleep(1200);
 // 12-07 사장님: 쪽지를 또 물어 오지 않는다. 오늘 대화는 위에 그대로, 맨 밑에서 그 분야 상황만 묻는다
 const nx = await page.locator('.kc--next').innerText();
 check(!/오늘 쪽지 물어 왔어요/.test(nx) && /다른 분야도 이야기해 볼까요/.test(nx) && /돈/.test(nx), '홈에서 고른 분야는 쪽지를 또 물어 오지 않고 상황만 묻는다');

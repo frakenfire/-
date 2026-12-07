@@ -69,7 +69,7 @@ export function StampCard({ stamps, streak, yesterdayDone = 0, id, note = true }
         <details className="rn-ptinfo">
           <summary>토스 포인트 안내</summary>
           {/* 한 문장 한 줄(12-04 사장님: 줄바꿈과 정렬) */}
-          {[...POINT_LINES, '7일이 지나면 다시 3일째부터 받아요.', '하루라도 빠지면 처음부터 다시 세요.', '부정한 방법으로 참여하면 지급되지 않아요.', '예산이 다 쓰이면 일찍 끝날 수 있어요.', '사전 고지 없이 중단될 수 있어요.'].map((t) => <p key={t}>{t}</p>)}
+          {[...POINT_LINES, '하루라도 빠지면 연속 일수는 처음부터 다시 세요.', '부정한 방법으로 참여하면 지급되지 않아요.', '예산이 다 쓰이면 일찍 끝날 수 있어요.', '사전 고지 없이 중단될 수 있어요.'].map((t) => <p key={t}>{t}</p>)}
         </details>
       ) : null}
       {yesterdayDone > 0 ? <p className="rn-stamps__hint">어제는 할 일 {yesterdayDone}개를 했어요.</p> : null}
