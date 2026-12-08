@@ -3946,6 +3946,7 @@ strong {
   font-weight: 600;
   color: var(--gray-700);
 }
+.kc-note__score--top { margin: 4px 0 12px; padding-top: 0; border-top: 0; }
 .kc-note__score b {
   font-size: 20px;
   line-height: 29px;

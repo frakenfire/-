@@ -19,6 +19,7 @@ import { partPassed } from '../lib/dayPart.ts';
 import { useDayPart } from '../lib/useDayPart.ts';
 import { noteTodayOf, NOTE_KIND } from '../data/noteToday/index.ts';
 import { todayAnswerOf } from '../data/todayAnswer.ts';
+import { TEN_GOD_DAY } from '../data/tenGodDay.ts';
 import { FeedbackCard } from '../components/FeedbackCard.tsx';
 import { Icon } from '../components/Icon.tsx';
 import { saveAnswer, loadAnswer, loadHistory } from '../lib/storage.ts';
@@ -226,21 +227,26 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
   const chatMode = !!(deep && answer && talk);
   // 고민 없이 연 날의 첫 대화. 까치가 쪽지를 건네고 오늘 전체를 말한 뒤 분야를 묻는다(12-07)
   const noneChat = !deep && !isMonth && !!onNext;
+  // 첫 쪽지의 할 일과 미룰 일 다섯 개씩. 오늘 일진이 내 일간에 무슨 기운인지(일간·일지 십신)에서 뽑고 그날 문장으로 채운다(12-08)
+  const godDay = result.daily ? [TEN_GOD_DAY[result.daily.dayGod], TEN_GOD_DAY[result.daily.branchGod]] : [];
+  const noteDos = [...new Set([...(result.daily ? [result.daily.reading.doThis] : []), ...godDay.flatMap((g) => g.doThis), decision.do.action, ...(decision.more?.dos ?? []).map((d) => d.action)])].filter(Boolean).slice(0, 5);
+  const noteDonts = [...new Set([...(result.daily ? [result.daily.reading.avoid] : []), ...godDay.flatMap((g) => g.avoid), decision.dont.action, ...(decision.more?.donts ?? []).map((d) => d.action)])].filter(Boolean).slice(0, 5);
   const kind = NOTE_KIND[note.id] ?? '응원';
   const card = (
     <>
       <p className="kc-note__top"><span><span className={`rn-note__kind rn-note__kind--${NOTE_KIND_CLASS[kind]}`}>{kind}</span> {note.name} 쪽지</span><span>{dateLabel(todayKey())}</span></p>
+      {/* 쪽지는 점수 → 결론 → 할 일 다섯 → 미룰 일 다섯 순서로 다 보여 준다(10-12 규칙, 12-08 사장님: 쪽지 내용을 왜 생략하냐) */}
+      <p className="kc-note__score kc-note__score--top">오늘 전체 운 <b className="num">{headScore}점</b>{delta ? <span>어제보다 {Math.abs(delta)}점 {delta > 0 ? '상승' : '하락'}</span> : null}</p>
       <p className="kc-note__ans">{msgHead}</p>
       {msgRest ? <p className="kc-note__v"><Sentences text={msgRest} /></p> : null}
       <div className="kc-note__sec">
         <p className="kc-note__k">오늘 할 일</p>
-        <ul className="kc-note__list"><li>{decision.do.action}</li></ul>
+        <ul className="kc-note__list">{noteDos.map((t) => <li key={t}>{t}</li>)}</ul>
       </div>
       <div className="kc-note__sec">
         <p className="kc-note__k">오늘 하지 말아야 할 일</p>
-        <ul className="kc-note__list kc-note__list--no"><li>{decision.dont.action}</li></ul>
+        <ul className="kc-note__list kc-note__list--no">{noteDonts.map((t) => <li key={t}>{t}</li>)}</ul>
       </div>
-      <p className="kc-note__score">오늘 전체 운 <b className="num">{headScore}점</b>{delta ? <span>어제보다 {Math.abs(delta)}점 {delta > 0 ? '상승' : '하락'}</span> : null}</p>
     </>
   );
   // 오늘 전체 운이 왜 그런지. 오늘 들어오는 기운 → 내 사주로 보면 무슨 날 → 나한테 모자란 기운인지 → 점수와 분야(12-07 사장님: 전체 운은 무슨 기운인지 더 이야기)
@@ -393,6 +399,8 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
       {/* 나머지는 접어 둔다. 지우지 않고, 궁금한 사람만 연다 */}
       {chatMode || noneChat ? <p className="kk-more__head">더 자세히 보기</p> : null}
       <div className="kk-more">
+        {/* 첫 쪽지는 카드에 할 일과 미룰 일을 다 보여 주니 접힌 칸을 또 두지 않는다 */}
+        {noneChat ? null : (
         <details className="kk-fold">
           <summary>할 일 더 보기</summary>
           <TodayDecisionCard
@@ -408,6 +416,7 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
             onToggle={onToggleCheck}
           />
         </details>
+        )}
 
 
         {deep ? (
