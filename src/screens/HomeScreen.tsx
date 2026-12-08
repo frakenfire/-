@@ -4,23 +4,12 @@ import { FeedbackCard } from '../components/FeedbackCard.tsx';
 import { KKACHI } from '../components/Mascot.tsx';
 import { todayVibe } from '../lib/dayVibe.ts';
 import { todayKey } from '../lib/dateSeed.ts';
-import { sajuToday, dailyZodiacRanking } from '../lib/saju.ts';
-import type { BranchRelation } from '../lib/saju.ts';
-import { buildRankingShareText } from '../lib/share.ts';
-import { findZodiac, type Zodiac } from '../data/zodiac.ts';
+import { sajuToday } from '../lib/saju.ts';
+import type { Zodiac } from '../data/zodiac.ts';
 import { findConcern, CONCERNS, type ConcernKey } from '../data/concerns.ts';
 import { recentPlan } from '../lib/kkachiTalk.ts';
 import { personaKeyword } from '../data/todayPersona.ts';
 import { useEffect, useState } from 'react';
-
-// 글자를 세 갈래로 묶는다. 같은 글자는 언제나 같은 색이 되도록, 점수가 아니라
-// 관계 자체로 가른다. 합(찰떡·짝꿍)은 파랑, 부딪히는 쪽은 진한 회색, 나머지는 회색.
-function relTone(rel: BranchRelation): 'bond' | 'rough' | 'plain' {
-  if (rel === 'trine' || rel === 'union') return 'bond';
-  if (rel === 'clash' || rel === 'punish' || rel === 'selfPunish'
-    || rel === 'harm' || rel === 'break') return 'rough';
-  return 'plain';
-}
 
 // 앞말에 붙어야 하는 말(대로, 것, 수, 때 ...) 앞의 띄어쓰기를 줄이 안 바뀌는 칸으로 바꾼다.
 // 글자 폭으로 줄을 나누니 '오늘은 늘 하던 / 대로 할수록' 처럼 갈라졌다.
@@ -50,8 +39,6 @@ type Props = {
   onEditBirth?: () => void;
   /** 회전 값 — 겉 문구가 열 때마다 돌아간다 */
   spin?: number;
-  /** 띠 서열을 단톡방에 던진다. 주간 카드와 같은 자리, 같은 모양 */
-  onShareRanking?: (text: string) => void;
   /** 쪽지 보관함과 궁합 입구(12-03) */
   onArchive?: () => void;
   archiveCount?: number;
@@ -92,7 +79,6 @@ export function HomeScreen({
   onStart,
   savedBirth = null,
   onEditBirth,
-  onShareRanking,
   onArchive,
   archiveCount = 0,
   onCompat,
@@ -109,9 +95,6 @@ export function HomeScreen({
   // 해금 순간 바로 그려져 '열었는데 빈 화면' 이 없다.
   const vibe = todayVibe(todayKey());
   const saju = zodiac ? sajuToday(todayKey(), zodiac.id) : null;
-  const ranking = dailyZodiacRanking(todayKey());
-  const myRank = zodiac ? ranking.find((r) => r.animal === zodiac.id)?.rank ?? null : null;
-  const [rankOpen, setRankOpen] = useState(false);
   // 홈 카드의 키워드 칩. 예전 저장분('~하는 사람')은 키워드가 없어 한 줄도 감춘다
   const [selKey, setSelKey] = useState<ConcernKey | null | undefined>(undefined);
   const today = (selKey === undefined ? null : todays.find((t) => (t.key ?? null) === selKey)) ?? lastCard;
@@ -122,22 +105,6 @@ export function HomeScreen({
   // 끝까지 갔는지: 궁금한 것까지 '이제 됐어' 를 눌렀거나 그만하기를 눌렀는지(할 일만 정한 건 아직 덜 끝난 것)
   const follow = today ? null : recentPlan(dk);
   // 12-07부터 오늘 전체만 본 날은 까치가 분야를 묻고 기다리는 중이라 덜 끝난 것이다(이어 보기)
-  // 순위는 그 띠와 오늘 날짜(일진)의 사이로 매긴다. '찰떡 사이' 만 적으면 누구와
-  // 찰떡인지가 없다. 오늘 날의 띠는 순위에서 자기 자신(비화·자형)인 띠다.
-  const dayAnimal = findZodiac(ranking.find((r) => r.relation === 'self' || r.relation === 'selfPunish')?.animal ?? '');
-  const dayName = dayAnimal ? `${dayAnimal.label.replace(/띠$/, '')}날` : '오늘';
-  const pairGloss = (gloss: string) => `${dayName}과 ${gloss}`;
-  const shareRanking = () =>
-    onShareRanking?.(
-      buildRankingShareText({
-        dateLabel: todayLabel(),
-        top3: ranking.slice(0, 3).map((r) => ({ label: findZodiac(r.animal)?.label ?? '', toneWord: pairGloss(r.relationGloss) })),
-        last: { label: findZodiac(ranking[11].animal)?.label ?? '', toneWord: pairGloss(ranking[11].relationGloss) },
-        me: zodiac && myRank
-          ? { label: zodiac.label, rank: myRank, gloss: pairGloss(ranking.find((r) => r.animal === zodiac.id)?.relationGloss ?? '') }
-          : null,
-      }),
-    );
 
 
   return (
@@ -262,58 +229,6 @@ export function HomeScreen({
       ) : null}
 
 
-      {/* 오늘의 띠 서열. 아무것도 안 넣은 사람도 볼 수 있는 콘텐츠라 '내 띠' 를
-          아는 척하지 않는다. 펼치면 같은 카드 안에서 1~3위 단상이 열두 줄 목록으로
-          바뀐다. 예전에는 아래에 '띠별 순위' 카드를 하나 더 열어 제목과 1~3위가 두 번 나왔다. */}
-      <section className="sec-card rk" id="home-rank">
-        <div className="rk__head">
-          <p className="cat4__head">띠별 순위</p>
-          <span className="rk__date">{todayLabel()} {dayName}</span>
-        </div>
-        {!rankOpen ? (
-        <ol className="rk__top">
-          {ranking.slice(0, 3).map((r) => {
-            const z = findZodiac(r.animal);
-            return (
-              <li key={r.animal} className={`rk__pod rk__pod--${r.rank}`}>
-                <span className="rk__no num">{r.rank}위</span>
-                <strong className="rk__name">{z?.label}</strong>
-                <span className="rk__gloss">{pairGloss(r.relationGloss)}</span>
-              </li>
-            );
-          })}
-        </ol>
-        ) : null}
-        {myRank && zodiac && myRank > 3 && !rankOpen ? (
-          <p className="rk__me">내 띠 {zodiac.label}는 오늘 <b className="num">{myRank}</b>위</p>
-        ) : null}
-        {rankOpen ? (
-          <ol className="rank-list hm-rank-rest">
-            {/* 색은 점수가 아니라 글자(relation)를 따라간다. 같은 말이 두 색으로 보이지 않게.
-                '찰떡 사이' 만 적으면 누구와인지가 없어서 줄마다 오늘 날의 띠를 붙인다 */}
-            {ranking.map((r) => {
-              const z = findZodiac(r.animal);
-              return (
-                <li key={r.animal} className="rank-row">
-                  <span className={`rank-row__no num${r.rank === 1 ? ' rank-row__no--first' : ''}`}>{r.rank}</span>
-                  <span className="rank-row__name">{z?.label}</span>
-                  <span className={`rank-row__tone rank-row__tone--${relTone(r.relation)}`}>
-                    {pairGloss(r.relationGloss)}
-                  </span>
-                </li>
-              );
-            })}
-          </ol>
-        ) : null}
-        <button type="button" className="btn btn--weak rk__all" aria-expanded={rankOpen} onClick={() => setRankOpen((v) => !v)}>
-          {rankOpen ? '접기' : '열두 띠 전체 보기'}
-        </button>
-        {onShareRanking && ranking.length >= 12 ? (
-          <button type="button" className="btn btn--weak rk__all" onClick={shareRanking}>
-            순위 공유하기
-          </button>
-        ) : null}
-      </section>
 
       {/* 홈 맨 아래 의견 보내기. 누르면 그 자리에서 칸이 열린다 */}
       <FeedbackCard kind="general" />

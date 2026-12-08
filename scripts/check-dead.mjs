@@ -19,6 +19,7 @@ const root = fileURLToPath(new URL('../src/', import.meta.url)).replace(/\\/g, '
 
 // 앱이 안 쓰지만 남겨두는 것. 무엇을 위해 남기는지 적는다.
 const ALLOW = new Map([
+  ['lib/saju.ts:dailyZodiacRanking', '스레드 홍보 글감 scripts/threads-posts.mts 가 쓴다(홈 띠별 순위 카드는 12-08 뺌)'],
   // 버튼이 없어진 기능 — 지울지 되살릴지는 형님 판단.
   //
   // 결과 카드 저장(이미지)과 한 줄 복사는 상세 화면(DetailResultScreen)에만

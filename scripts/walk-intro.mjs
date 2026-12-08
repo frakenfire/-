@@ -40,7 +40,7 @@ await page.locator('.kc--next .kc-pick', { hasText: marry }).first().click();
 await page.locator('.kc:not(.kc--past) .kc-note').last().waitFor({ timeout: 40000 }); await sleep(6000);
 console.log('결혼 쪽지:', await page.evaluate(() => [...document.querySelectorAll('.kc:not(.kc--past) .kc-note')].map((e) => e.innerText).join(' / ')));
 await page.locator('.kc:not(.kc--past)').last().screenshot({ path: `${dir}/marry-full.png` });
-// 홈: 오늘 대화 이어가기 → 출석체크(보호막) → 보관함·궁합 → 띠별 순위
+// 홈: 오늘 대화 이어가기 → 출석체크(보호막) → 보관함·궁합
 await page.goto('http://localhost:5173/'); await sleep(2000);
 await page.screenshot({ path: `${dir}/home-full.png`, fullPage: true });
 console.log('홈:', await page.locator('body').innerText());

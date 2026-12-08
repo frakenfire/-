@@ -14,7 +14,7 @@ import { withJosa } from './lib/josa.ts';
 import { loadAnswer } from './lib/storage.ts';
 import { CONCERNS } from './data/concerns.ts';
 import { noteTodayOf } from './data/noteToday/index.ts';
-import { shareBriefing, shareForUnlock, shareMessage } from './lib/share.ts';
+import { shareBriefing, shareForUnlock } from './lib/share.ts';
 import { todayAnswerOf } from './data/todayAnswer.ts';
 import { ConcernScreen } from './screens/ConcernScreen.tsx';
 import { ConcernAskScreen } from './screens/ConcernAskScreen.tsx';
@@ -519,14 +519,6 @@ export default function App() {
     else flash('공유하지 못했어요. 다시 눌러 주세요');
   }
 
-  async function handleShareWeek(text: string) {
-    const r = await shareMessage(text);
-    logEvent('share_week', { outcome: r });
-    if (r === 'shared') flash('띠별 순위를 보냈어요');
-    else if (r === 'copied') flash('공유 문구를 복사했어요');
-    else if (r === 'failed') flash('공유하지 못했어요. 다시 눌러 주세요');
-  }
-
   //  내 사주 
   // 띠(1/12)로는 '나를 위한 결과'가 안 나온다. 생년월일시를 받아 사주 여덟 글자를 세운다.
   // 저장은 이 기기 localStorage 뿐이고 서버로 나가지 않는다.
@@ -863,7 +855,6 @@ export default function App() {
     <>
       {screen === 'home' && (
         <HomeScreen
-          onShareRanking={handleShareWeek}
           onArchive={() => setScreen('archive')}
           archiveCount={loadHistory().length}
           onCompat={() => setScreen('compat')}

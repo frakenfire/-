@@ -1313,9 +1313,6 @@ strong {
 .rank-card {
 
   padding: 0;}
-.rank-row__no--first {
-  color: var(--brand-strong);
-}
 .rank-list {
   list-style: none;
   margin: 0;
@@ -1331,25 +1328,6 @@ strong {
 
   padding: 12px 0;
   border-bottom: 1px solid var(--gray-100);}
-.rank-row__no {
-  flex: none;
-  font-size: 13px;
-  line-height: 19.5px;
-  font-weight: 700;
-  color: var(--gray-600); /* 흰 배경 위 AA */
-
-  width: 24px;
-  text-align: left;}
-.rank-row__name {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex: 1;
-  font-size: 15px;
-  line-height: 22.5px;
-  font-weight: 600;
-  color: var(--gray-800);
-}
 .rank-row__tone {
   flex: none;
   font-size: 15px;
@@ -1359,16 +1337,6 @@ strong {
 /* 색은 점수가 아니라 글자를 따라간다. 점수를 따라가면 4위와 9위가 똑같이
    '무난한 사이' 인데 하나는 파랑, 하나는 회색으로 나왔다. 같은 말은 언제나
    같은 색이어야 한다. 합은 파랑, 부딪히는 쪽은 진하게, 나머지는 회색. */
-.rank-row__tone--bond {
-  color: var(--brand-strong);
-  font-weight: 700;
-}
-.rank-row__tone--plain {
-  color: var(--gray-600);
-}
-.rank-row__tone--rough {
-  color: var(--gray-800);
-}
 /* ── 메인 focal ── '오늘의 나' 훅 카드
    즉시성(오늘 기운 노출) + 개인화 공감 한 줄 + 잠긴 결과(?)로 뽑을 이유 제공 */
 /* 삽화는 오른쪽 위 — 토스의 색 카드는 글이 왼쪽, 그림이 오른쪽에 온다.
@@ -3275,20 +3243,6 @@ strong {
 .hx__ring i { font-style: normal; font-size: 15px; line-height: 22.5px; font-weight: 600; color: var(--gray-700); }
 
 .rk { border: 1px solid var(--gray-200); box-shadow: none; }
-.rk__head { display: flex; align-items: baseline; justify-content: space-between; }
-.rk__date { font-size: 13px; line-height: 19.5px; font-weight: 500; color: var(--gray-500); }
-.rk__top { list-style: none; margin: 4px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); align-items: end; gap: 8px; }
-.rk__pod { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 14px 4px 12px; border-radius: 16px; background: var(--gray-50); }
-.rk__pod--1 { order: 2; padding-top: 22px; background: linear-gradient(180deg, #e8f3ff, #ffffff); border: 1px solid #c9e2ff; }
-.rk__pod--2 { order: 1; }
-.rk__pod--3 { order: 3; }
-.rk__no { font-size: 13px; line-height: 19.5px; font-weight: 700; color: var(--gray-600); }
-.rk__pod--1 .rk__no { color: var(--brand-strong); }
-.rk__name { font-size: 15px; line-height: 22.5px; font-weight: 700; color: var(--gray-900); }
-.rk__gloss { font-size: 13px; line-height: 19.5px; font-weight: 500; color: var(--gray-600); text-align: center; word-break: keep-all; }
-.rk__me { margin: 14px 0 0; text-align: center; font-size: 15px; line-height: 22.5px; font-weight: 500; color: var(--gray-700); }
-.rk__me b { font-weight: 700; color: var(--brand-strong); }
-.rk__all { width: 100%; margin-top: 14px; }
 
 /* 리뉴얼 6: 입체 그림 */
 .art { display: block; flex: none; object-fit: contain; user-select: none; }
@@ -3379,8 +3333,6 @@ strong {
 .app__body [id^="rn-sec-"] { scroll-margin-top: 60px; }
 
 /* 11-18 홈 바로가기 둘, 순위 한 카드, 첫 출석, 궁합 첫 화면 안내, 지우기 버튼 */
-
-.hm-rank-rest { margin-top: 14px; }
 .stc-first { margin: 0; font-size: 20px; line-height: 29px; font-weight: 700; color: var(--gray-900); }
 .cmp-lead { margin: 4px 0 12px; text-align: center; font-size: 15px; line-height: 22.5px; font-weight: 600; color: var(--gray-700); word-break: keep-all; }
 .compat-lock__title .num { font-size: 20px; color: var(--brand-strong); }

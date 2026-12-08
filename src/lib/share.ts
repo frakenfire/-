@@ -102,7 +102,7 @@ function isAbort(e: unknown): boolean {
  * 취소(cancelled)는 절대 성공(shared/copied)으로 처리하지 않는다.
  * @param path 앱인토스 딥링크 경로 (예: '/compat'). 토스 웹뷰에서 링크가 붙는다.
  */
-export async function shareMessage(text: string, path = '/'): Promise<ShareOutcome> {
+async function shareMessage(text: string, path = '/'): Promise<ShareOutcome> {
   // 1) 앱인토스 공식 공유 (토스 웹뷰)
   if (tossSupported(tossShare) && (tossShare as { isSupported?: () => boolean }).isSupported?.() !== false) {
     try {
@@ -145,35 +145,4 @@ export async function shareForUnlock(text: string, path = '/?go=compat'): Promis
 /** 결과 공유(자랑). 상태를 그대로 돌려줘 화면이 취소/성공을 구분해 안내한다. */
 export async function shareBriefing(b: ShareBriefing, path = '/'): Promise<ShareOutcome> {
   return shareMessage(buildShareText(b), path);
-}
-
-
-//  띠 서열 공유 문구 
-// 단톡방에 던져지는 앱의 얼굴. 순위마다 기운 한 단어를 붙여 '내용'이 있게 하고,
-// 받은 사람이 자기 순위를 확인하러 들어오게 훅으로 닫는다. (링크는 shareMessage 가 붙임)
-// emoji 는 이모지를 걷어낸 뒤로 글에 쓰지 않는다. 예전 호출부가 넘겨도 되게 칸만 남긴다.
-export type RankingShareRow = { label: string; emoji?: string; toneWord: string };
-
-export function buildRankingShareText(args: {
-  dateLabel: string;
-  top3: RankingShareRow[];
-  last: RankingShareRow;
-  me?: { label: string; emoji?: string; rank: number; gloss: string } | null;
-}): string {
-  // 메달 이모지 대신 숫자. 순위는 숫자가 더 정확하다.
-  // 단톡방에 그대로 붙는 글이라 해요체로 쓰고, 가운뎃점 대신 쉼표로 나눈다.
-  const lines = [
-    `${args.dateLabel} 띠별 순위`,
-    ``,
-    ...args.top3.map((r, i) => `${i + 1}위 ${r.label}, ${r.toneWord}`),
-    `12위 ${args.last.label}, ${args.last.toneWord}`,
-    ``,
-  ];
-  if (args.me) {
-    lines.push(`나(${args.me.label})는 오늘 ${args.me.rank}위, ${args.me.gloss}`);
-    lines.push(`여러분 띠는 몇 위게요? 열면 바로 볼 수 있어요`);
-  } else {
-    lines.push(`여러분 띠가 몇 위인지 열면 바로 볼 수 있어요`);
-  }
-  return lines.join('\n');
 }
