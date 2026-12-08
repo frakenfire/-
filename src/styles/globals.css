@@ -3265,15 +3265,11 @@ strong {
 @keyframes hx-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
 .hx__cta { width: 100%; margin-top: 16px; }
 
-.hx__score { display: flex; align-items: center; gap: 16px; margin-top: 14px; width: 100%; }
 .hx__ring { position: relative; flex: none; display: flex; align-items: baseline; justify-content: center; width: 104px; height: 104px; padding-top: 28px; border-radius: 50%; background: conic-gradient(#3182f6 var(--p), #e5e8eb 0); }
 .hx__ring::before { content: ''; position: absolute; inset: 9px; border-radius: 50%; background: var(--white); }
 .hx__ring b, .hx__ring i { position: relative; }
 .hx__ring b { font-size: 32px; line-height: 42px; font-weight: 700; color: var(--gray-900); }
 .hx__ring i { font-style: normal; font-size: 15px; line-height: 22.5px; font-weight: 600; color: var(--gray-700); }
-.hx__who { display: flex; flex-direction: column; min-width: 0; }
-.hx__pre { font-size: 13px; line-height: 19.5px; font-weight: 500; color: var(--gray-600); }
-.hx__persona { font-size: 20px; line-height: 29px; font-weight: 700; color: var(--gray-900); word-break: keep-all; text-wrap: balance; }
 
 .rk { border: 1px solid var(--gray-200); box-shadow: none; }
 .rk__head { display: flex; align-items: baseline; justify-content: space-between; }
@@ -3322,13 +3318,7 @@ strong {
 @keyframes ih-twinkle { 0%, 100% { transform: scale(0.6); opacity: 0.35; } 50% { transform: scale(1.15); opacity: 1; } }
 @keyframes ih-up { 0% { transform: translateY(10px); } 100% { transform: none; } }
 /* 다시 온 사람: 까치 무대를 조금 낮게, 점수와 오늘 쪽지 질문은 가운데 한 줄로 */
-.ih__stage--done { height: 150px; }
-.ih__stage--done .ih__fly { top: 18px; width: 120px; margin-left: -60px; }
-.ih__stage--done .ih__bird { width: 120px; height: 120px; }
-.ih__stage--done .ih__bubble { margin-left: 22px; }
-.ih__score { flex-direction: column; justify-content: center; gap: 14px; margin-top: 12px; text-align: center; animation: ih-up 0.5s ease 0.45s both; }
 /* 점수 원과 질문을 옆으로 붙이면 질문이 '아껴야 / 할까요' 처럼 중간에서 끊겼다(12-07 사장님: 메인이 답답하다). 세로로 쌓아 질문이 한 폭을 다 쓴다 */
-.ih__score .hx__who { align-items: center; gap: 2px; width: 100%; }
 .score-hero.rn-hero { position: relative; }
 .reveal-orb { animation: hx-float 2.4s ease-in-out infinite; filter: drop-shadow(0 14px 18px rgba(0, 29, 58, 0.14)); }
 .compat-q { display: flex; align-items: center; justify-content: center; width: 72px; height: 72px; border-radius: 50%; border: 2px dashed var(--gray-300); font-size: 22px; line-height: 31px; font-weight: 700; color: var(--gray-400); }
