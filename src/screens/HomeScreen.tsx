@@ -218,7 +218,7 @@ export function HomeScreen({
           </div>
           <div className="wh-copy">
             <small>{zodiac && saju ? `오늘의 ${zodiac.label} 운세` : '까치가 물고 온 오늘의 한마디'}</small>
-            <span className="wh-text">{glue(zodiac && saju ? saju.title : vibe.head)}</span>
+            <span className="wh-text wh-text--one">{glue(zodiac && saju ? saju.title : vibe.head)}</span>
             {/* 까치와 정한 일이 남아 있으면 까치가 먼저 묻는다. 쪽지를 열면 그 고민 대화에서 이어진다(12-02) */}
             {follow ? (
               <p className="wh-hint"><span className="sent">{follow.when} {findConcern(follow.concern).label} 고민에서 {follow.did} 했죠.</span><span className="sent">해 보니 어땠는지 오늘 쪽지에서 들려주세요.</span></p>

@@ -4,6 +4,24 @@ import { promoOn, pointTotal } from '../lib/toss.ts';
 import { nextPoint, POINT_LINES } from '../lib/pointPolicy.ts';
 import { Sentences } from './Sentences.tsx';
 import { shieldCount } from '../lib/storage.ts';
+import { useEffect, useState } from 'react';
+
+// 토스 출석체크처럼 숫자가 0부터 올라간다(12-08 사장님: 토스 인터랙션처럼)
+function useCountUp(n: number): number {
+  const [v, setV] = useState(0);
+  useEffect(() => {
+    const t0 = performance.now();
+    let id = 0;
+    const tick = (t: number) => {
+      const k = Math.min(1, (t - t0) / 700);
+      setV(Math.round(n * (1 - (1 - k) ** 3)));
+      if (k < 1) id = requestAnimationFrame(tick);
+    };
+    id = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(id);
+  }, [n]);
+  return v;
+}
 
 // 오늘까지 7일. 도장 줄에 쓴다.
 function lastWeek(today: string): { key: string; label: string }[] {
@@ -20,6 +38,7 @@ function lastWeek(today: string): { key: string; label: string }[] {
 // note: 토스 포인트 지급 제한과 중단 안내. 홈은 바로 위 포인트 카드에 같은 안내가 있어 끈다
 export function StampCard({ stamps, streak, yesterdayDone = 0, id, note = true }: { stamps: string[]; streak: number; yesterdayDone?: number; id?: string; note?: boolean }) {
   const week = lastWeek(todayKey());
+  const shown = useCountUp(streak);
   const weekOn = week.filter((d) => stamps.includes(d.key)).length;
   const drawnToday = stamps.includes(todayKey());
   // 선물 날: 연속 3일째, 7일째(7일마다). 토스 포인트를 주고, 7일째엔 한 주 정리를 준다.
@@ -37,7 +56,7 @@ export function StampCard({ stamps, streak, yesterdayDone = 0, id, note = true }
         {/* 처음 온 사람에게 큰 '0 일째' 는 아무 뜻이 없다. 첫날은 첫 출석 안내로 바꾼다 */}
         {streak > 0 ? (
           <p className="rn-streak">
-            <b className="num rn-streak__n">{streak}</b>
+            <b className="num rn-streak__n" aria-label={`${streak}`}>{shown}</b>
             <span className="rn-streak__u">일째</span>
           </p>
         ) : (
@@ -45,18 +64,16 @@ export function StampCard({ stamps, streak, yesterdayDone = 0, id, note = true }
         )}
         <span className="rn-stamps__run">이번 주 <b className="num">{weekOn}</b>/7</span>
       </div>
-      <p className="rn-streak__sub">
-        {drawnToday
-          ? `오늘 출석했어요. 내일 오면 ${streak + 1}일째예요.`
-          : streak > 0
-            ? `오늘 운세를 보면 ${streak + 1}일째예요.`
-            : '운세를 보면 출석 도장이 찍혀요.'}
-      </p>
+      <Sentences className="rn-streak__sub" text={drawnToday
+        ? `오늘 출석했어요. 내일 오면 ${streak + 1}일째예요.`
+        : streak > 0
+          ? `오늘 운세를 보면 ${streak + 1}일째예요.`
+          : '운세를 보면 출석 도장이 찍혀요.'} />
       <ol className="rn-stamps__row">
-        {week.map((d) => {
+        {week.map((d, i) => {
           const on = stamps.includes(d.key);
           return (
-            <li key={d.key} className={on ? (d.key === todayKey() ? 'rn-stamp rn-stamp--on rn-stamp--new' : 'rn-stamp rn-stamp--on') : d.key === todayKey() ? 'rn-stamp rn-stamp--today' : 'rn-stamp'}>
+            <li key={d.key} style={{ animationDelay: `${i * 60}ms` }} className={on ? (d.key === todayKey() ? 'rn-stamp rn-stamp--on rn-stamp--new' : 'rn-stamp rn-stamp--on') : d.key === todayKey() ? 'rn-stamp rn-stamp--today' : 'rn-stamp'}>
               <span className="rn-stamp__dot">{on ? <Icon name="check" size={16} /> : null}</span>
               <span className="rn-stamp__d">{d.label}</span>
             </li>
@@ -65,7 +82,7 @@ export function StampCard({ stamps, streak, yesterdayDone = 0, id, note = true }
       </ol>
       {giftLine ? <Sentences className="rn-gift" text={giftLine} /> : null}
       {/* 보호막(12-08). 7일째마다 하나, 하루 빠진 날 연속을 지켜 준다. 광고와 묶지 않는다 */}
-      <p className="rn-shield"><Icon name="shield" size={16} /><span>{shieldCount() ? '보호막 1개가 있어요. 하루 빠져도 연속 출석이 이어져요.' : '7일 연속 출석하면 보호막을 받아요. 하루 빠져도 연속이 이어져요.'}</span></p>
+      <div className="rn-shield"><Icon name="shield" size={16} /><Sentences text={shieldCount() ? '보호막 1개가 있어요. 하루 빠져도 연속 출석이 이어져요.' : '7일 연속 출석하면 보호막을 받아요. 하루 빠져도 연속이 이어져요.'} /></div>
       {/* 포인트 조건과 고지는 접어 둔다(12-04 사장님: 회색 글 덩어리가 싸 보인다). 받은 게 있을 때만 합계를 보인다 */}
       {promoOn() && pointTotal() > 0 ? <p className="rn-gift__total">지금까지 받은 토스 포인트 <b className="num">{pointTotal()}</b>원</p> : null}
       {promoOn() && note ? (

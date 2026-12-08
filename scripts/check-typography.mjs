@@ -18,6 +18,13 @@ const css = readFileSync(`${root}src/styles/globals.css`, 'utf8');
 
 const problems = [];
 
+// 글자 크기 기준 6단계(12-08 사장님: 폰트 크기 기준을 정해라)
+// 24 제목, 20 소제목, 17 강조 본문과 버튼, 15 본문, 13 작은 글, 32 큰 숫자. 220 은 홈 배경 점수(장식)
+const SCALE = new Set([13, 15, 17, 20, 24, 32, 220]);
+for (const m of css.matchAll(/font-size: (\d+)px/g)) {
+  if (!SCALE.has(Number(m[1]))) problems.push(`기준 밖 크기 ${m[1]}px — 13/15/17/20/24/32 중에서 고르세요`);
+}
+
 // 1) 소수점 크기 금지
 for (const m of css.matchAll(/font-size: ([0-9]+\.[0-9]+)px/g)) {
   problems.push(`소수점 크기 ${m[1]}px — TDS 는 정수만 쓴다`);

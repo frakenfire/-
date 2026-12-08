@@ -358,7 +358,7 @@ export function BirthScreen({ initial, onSave, onClear, onBack, inFlow = false, 
               {future
                 ? '오늘 이후의 날짜는 넣을 수 없어요.'
                 : badDate
-                  ? '없는 날짜예요. 다시 확인해 주세요.'
+                  ? <><span className="sent">없는 날짜예요.</span><span className="sent">다시 확인해 주세요.</span></>
                   : '생년월일 8자리를 입력해 주세요.'}
             </span>
           ) : (
@@ -367,7 +367,7 @@ export function BirthScreen({ initial, onSave, onClear, onBack, inFlow = false, 
                 ? solar
                   ? `양력으로는 ${solar.year}년 ${solar.month}월 ${solar.day}일이에요.`
                   : '그해에는 없는 날짜예요.'
-                : '숫자만 입력하면 돼요. 예: 19950315'}
+                : <><span className="sent">숫자만 입력하면 돼요.</span><span className="sent">예: 19950315</span></>}
             </span>
           )}
           {/* 윤달은 그 해 그 달에만 있다. 없는 해에도 칸을 띄워두면 뭘 고르라는 건지 모른다. */}
