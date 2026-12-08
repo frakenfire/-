@@ -10,6 +10,7 @@ import { showRewardAd, preloadAd, isRewarded, isUnsupportedFreePass, isNoFillFre
 import { shouldShowNoteAd } from './lib/adPolicy.ts';
 import { WhoSheet } from './components/WhoSheet.tsx';
 import { todayVibe } from './lib/dayVibe.ts';
+import { withJosa } from './lib/josa.ts';
 import { loadAnswer } from './lib/storage.ts';
 import { CONCERNS } from './data/concerns.ts';
 import { noteTodayOf } from './data/noteToday/index.ts';
@@ -795,7 +796,7 @@ export default function App() {
   async function pickFieldFromHome(k: ConcernKey) {
     logEvent('concern_picked', { concern: k, option: '', from: 'home' });
     if (shouldShowNoteAd(getDailyDrawCount(dateKey) + 1, false)) {
-      flash(`짧은 광고가 끝나면 까치가 ${findConcern(k).label} 이야기를 해 줘요`);
+      flash(`광고가 끝나면 까치가 ${withJosa(findConcern(k).shortName, '과와')} 관련된 쪽지를 물어 와요`);
       await wait(1200);
       try { await showRewardAd('note'); } catch (e) { reportError('homeFieldAd', e); }
       paidAtEntry.current = true;
