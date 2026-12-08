@@ -37,7 +37,7 @@ await page.locator('.kc--next .kc-pick').first().waitFor({ timeout: 40000 });
 await snap('A-overall-first');
 await home();
 await snap('A-home');
-await page.getByRole('button', { name: /오늘 대화 이어가기/ }).first().click(); await sleep(1500);
+await page.getByRole('button', { name: /대화 이어가기/ }).first().click(); await sleep(1500);
 await snap('A-resume');
 
 await goTalk();
@@ -47,13 +47,13 @@ await page.locator('.kc:not(.kc--past) .kc-pick').first().waitFor({ timeout: 300
 await snap('B-love-first-q');
 await home();
 await snap('B-home');
-await page.getByRole('button', { name: /오늘 대화 이어가기/ }).first().click(); await sleep(1500);
+await page.getByRole('button', { name: /대화 이어가기/ }).first().click(); await sleep(1500);
 await snap('B-resume');
 
 await home();
 await page.evaluate(() => scrollTo(0, 0)); await sleep(300);
 await snap('C-home');
-await page.getByRole('button', { name: /오늘 대화 이어가기/ }).first().click(); await sleep(1500);
+await page.getByRole('button', { name: /대화 이어가기/ }).first().click(); await sleep(1500);
 await page.locator('.kc--next .kc-pick', { hasText: '돈' }).first().click(); await sleep(1500);
 await snap('C-other');
 await page.locator('.kc--next .kc-pick').first().click();

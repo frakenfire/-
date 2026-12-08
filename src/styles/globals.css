@@ -4023,3 +4023,26 @@ strong {
 .kc--next { margin-top: 28px; }
 .rn-shield { display: flex; align-items: center; gap: 6px; margin: 10px 0 0; font-size: 13px; line-height: 19.5px; font-weight: 600; color: var(--gray-600); word-break: keep-all; }
 .rn-shield svg { flex: none; color: var(--brand-strong); }
+
+/* 홈 카드 분야 칸(12-08). 본 쪽지는 점수, 안 본 분야는 + */
+.hf-fields { display: flex; flex-wrap: wrap; gap: 8px; width: 100%; margin-top: 20px; }
+.hf-field { flex: 1 1 calc(25% - 8px); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 56px; padding: 8px 4px; border: 1px solid var(--gray-200); border-radius: 12px; background: var(--white); color: var(--gray-700); font: inherit; font-size: 13px; line-height: 19.5px; font-weight: 600; cursor: pointer; }
+.hf-field b { font-size: 15px; line-height: 22.5px; font-weight: 700; color: var(--gray-900); }
+.hf-field--new { color: var(--gray-500); background: var(--gray-50); border-color: transparent; }
+.hf-field--new svg { color: var(--gray-400); }
+.hf-field--on { border-color: var(--brand); background: var(--brand-soft); color: var(--brand); }
+.hf-field--on b { color: var(--brand); }
+
+/* 홈 카드 가로 배치(12-08): 까치 왼쪽, 점수 오른쪽, 아래 쪽지 한 줄 */
+.hd-top { display: flex; align-items: center; gap: 8px; width: 100%; padding-top: 12px; }
+.hd-bird { position: relative; flex: none; width: 132px; height: 150px; }
+.hd-bubble { top: 0; left: 4px; margin-left: 0; }
+.hd-fly { top: 34px; left: 14px; width: 104px; margin-left: 0; }
+.hd-img { width: 104px; height: 104px; }
+.hd-shadow { left: 66px; bottom: 2px; width: 64px; margin-left: -32px; }
+.hd-score { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.hd-ring { width: 112px; height: 112px; padding-top: 32px; }
+.hd-msg { display: flex; flex-direction: column; align-items: center; gap: 2px; width: 100%; margin-top: 12px; animation: hd-in 0.4s ease both; }
+@keyframes hd-in { 0% { opacity: 0; transform: translateY(8px); } 100% { opacity: 1; transform: none; } }
+.hf-field { transition: transform 0.15s ease, background-color 0.2s ease, border-color 0.2s ease; }
+.hf-field:active { transform: scale(0.95); }

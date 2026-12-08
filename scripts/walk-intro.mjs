@@ -44,4 +44,9 @@ await page.locator('.kc:not(.kc--past)').last().screenshot({ path: `${dir}/marry
 await page.goto('http://localhost:5173/'); await sleep(2000);
 await page.screenshot({ path: `${dir}/home-full.png`, fullPage: true });
 console.log('홈:', await page.locator('body').innerText());
+// 홈 카드: 마지막에 본 분야가 먼저, 칸을 누르면 전체로 바뀐다(12-08)
+await page.locator('.ih').first().screenshot({ path: `${dir}/home-card.png` });
+await page.locator('.hf-field', { hasText: '전체' }).click(); await sleep(400);
+await page.locator('.ih').first().screenshot({ path: `${dir}/home-card-all.png` });
+console.log('전체 칸:', await page.locator('.ih').first().innerText());
 await b.close();

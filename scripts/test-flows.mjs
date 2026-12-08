@@ -18,7 +18,7 @@ const onlyNext = async () => /다른 분야도 이야기해 볼까요/.test(awai
 // 12-07: 홈에서 분야를 바로 고른다. 오늘 대화창 맨 밑에서 까치가 그 분야 상황을 묻는다
 async function fromHome(label, optLabel) {
   // 12-08: 홈엔 분야 목록이 없다. '오늘 대화 이어가기' 로 대화 끝에 가서 까치가 묻는 분야를 고른다
-  await page.getByRole('button', { name: /오늘 대화 이어가기/ }).first().click(); await sleep(1500);
+  await page.getByRole('button', { name: /대화 이어가기/ }).first().click(); await sleep(1500);
   const pick = page.locator('.kc-pick', { hasText: label });
   if (!(await pick.count())) { await page.locator('.kc:not(.kc--past) .kc-stop').first().click(); await sleep(2500); }
   await page.locator('.kc-pick', { hasText: label }).last().click(); await sleep(1200);
@@ -78,17 +78,17 @@ check(await page.locator('.kk-more').count() > 0, '대화를 끝내면 아래 �
 
 console.log('2) 홈 → 오늘 쪽지 다시 보기');
 await goHome();
-check(await page.getByRole('button', { name: /오늘 대화 이어가기/ }).count() > 0, '홈 버튼은 "오늘 대화 이어가기"');
+check(await page.getByRole('button', { name: /대화 이어가기/ }).count() > 0, '홈 버튼은 "오늘 대화 이어가기"');
 check(!/다른 고민도/.test(await page.locator('main, body').first().innerText()), '홈에 다른 고민 목록이 없다');
-await page.getByRole('button', { name: /오늘 대화 이어가기/ }).first().click(); await sleep(1500);
+await page.getByRole('button', { name: /대화 이어가기/ }).first().click(); await sleep(1500);
 check((await noteQ()) === q1, '다시 보기는 같은 쪽지');
 check((await onlyNext()) && /여기까지/.test(await chatText()), '다시 보기는 끝난 대화 그대로');
 check(await page.evaluate(() => window.scrollY) > 200, '이어가기는 쪽지가 아니라 대화 끝으로 내려 준다');
 
 console.log('3) 홈에서 분야(돈) 바로 고르기 → 모으고 싶어요');
 await goHome();
-await page.getByRole('button', { name: /오늘 대화 이어가기/ }).first().click(); await sleep(1500);
-await page.locator('.kc-pick', { hasText: '돈' }).last().click(); await page.locator('.kc-pick', { hasText: '모으고 싶어요' }).first().waitFor({ timeout: 15000 }).catch(() => {});
+// 12-08: 홈 카드의 안 본 분야 칸을 누르면 오늘 대화가 열리고 그 분야 상황부터 묻는다
+await page.locator('.hf-field', { hasText: '돈' }).click(); await page.locator('.kc-pick', { hasText: '모으고 싶어요' }).first().waitFor({ timeout: 15000 }).catch(() => {});
 // 12-07 사장님: 쪽지를 또 물어 오지 않는다. 오늘 대화는 위에 그대로, 맨 밑에서 그 분야 상황만 묻는다
 check(await page.locator('.kc-pick', { hasText: '모으고 싶어요' }).count() > 0, '이어간 대화 끝에서 고른 분야는 쪽지를 또 물어 오지 않고 상황만 묻는다');
 check(await page.locator('.kc--past').count() >= 1, '위에 오늘 나눈 대화가 그대로 있다');
@@ -132,7 +132,7 @@ await fromHome('마음', '불안해요');
 await page.locator('.kc:not(.kc--past) .kc-pick').first().waitFor({ timeout: 20000 }); await page.locator('.kc:not(.kc--past) .kc-pick').first().click(); await sleep(3000);
 const before = (await chatText()).length;
 await goHome();
-await page.getByRole('button', { name: /오늘 대화 이어가기/ }).first().click(); await sleep(1200);
+await page.getByRole('button', { name: /대화 이어가기/ }).first().click(); await sleep(1200);
 check((await chatText()).length >= before - 5 && (await pickCount()) > 0, '이어 보기는 본 데까지 펼치고 멈춘 질문부터');
 check(await page.evaluate(() => window.scrollY) > 200, '이어 보기는 대화 끝으로 내려 준다');
 

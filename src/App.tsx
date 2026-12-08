@@ -10,6 +10,8 @@ import { showRewardAd, preloadAd, isRewarded, isUnsupportedFreePass, isNoFillFre
 import { shouldShowNoteAd } from './lib/adPolicy.ts';
 import { WhoSheet } from './components/WhoSheet.tsx';
 import { todayVibe } from './lib/dayVibe.ts';
+import { CONCERNS } from './data/concerns.ts';
+import { noteTodayOf } from './data/noteToday/index.ts';
 import { shareBriefing, shareForUnlock, shareMessage } from './lib/share.ts';
 import { todayAnswerOf } from './data/todayAnswer.ts';
 import { ConcernScreen } from './screens/ConcernScreen.tsx';
@@ -829,6 +831,14 @@ export default function App() {
     return isRewarded(result) || isUnsupportedFreePass(result) || isNoFillFreePass(result);
   }
 
+  // 홈 카드: 오늘 본 쪽지 전부(전체 먼저). 처음엔 마지막에 본 것을 보여 준다(12-08 사장님: 분야를 봤으면 분야로, 다른 분야도 고를 수 있게)
+  const todayCards = todayDraw ? ([null, ...CONCERNS.map((c) => c.key)] as (ConcernKey | null)[]).flatMap((k) => {
+    const d = loadTodayDraw(dateKey, k);
+    if (!d?.summary) return [];
+    const head = k ? d.summary.q : (noteTodayOf(d.noteId, null) ?? todayVibe(dateKey).decision.overall.headline).split(/(?<=[.!?])\s+/)[0];
+    const name = NOTES.find((x) => x.id === d.noteId)?.name;
+    return [{ ...d.summary, key: k, q: head, pre: k ? '오늘 쪽지' : `${name ?? '오늘'} 쪽지`, done: loadTodayChecks(dateKey, d.concernKey).done.length, ck: `${d.concernKey ?? ''}/${d.option ?? ''}/${d.noteId}` }];
+  }) : [];
   return (
     <>
       {screen === 'home' && (
@@ -838,8 +848,11 @@ export default function App() {
           archiveCount={loadHistory().length}
           onCompat={() => setScreen('compat')}
           todayNoteName={todayDraw ? NOTES.find((x) => x.id === todayDraw.noteId)?.name ?? null : null}
-          onReopen={() => { setPreKey(null); reopenToday(); }}
-          today={todayDraw?.summary ? { ...todayDraw.summary, done: loadTodayChecks(dateKey, todayDraw.concernKey).done.length, ck: `${todayDraw.concernKey ?? ''}/${todayDraw.option ?? ''}/${todayDraw.noteId}` } : null}
+          onReopen={(k) => { setPreKey(null); reopenToday(k); }}
+          // 안 본 분야는 오늘 전체 대화를 열고 까치가 그 분야 상황부터 묻는다
+          onPickField={(k) => { setPreKey(k); reopenToday(null); }}
+          todays={todayCards}
+          today={todayCards.find((c) => c.key === (todayDraw?.concernKey ?? null)) ?? todayCards[0] ?? null}
           stamps={stamps}
           yesterdayDone={checksOn(yesterdayKey)}
           streak={streak}

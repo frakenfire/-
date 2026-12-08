@@ -8,10 +8,11 @@ import { sajuToday, dailyZodiacRanking } from '../lib/saju.ts';
 import type { BranchRelation } from '../lib/saju.ts';
 import { buildRankingShareText } from '../lib/share.ts';
 import { findZodiac, type Zodiac } from '../data/zodiac.ts';
-import { findConcern, type ConcernKey } from '../data/concerns.ts';
+import { findConcern, CONCERNS, type ConcernKey } from '../data/concerns.ts';
+import { Icon } from '../components/Icon.tsx';
 import { recentPlan } from '../lib/kkachiTalk.ts';
 import { personaKeyword } from '../data/todayPersona.ts';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { loadTalk } from '../lib/storage.ts';
 
 // 글자를 세 갈래로 묶는다. 같은 글자는 언제나 같은 색이 되도록, 점수가 아니라
@@ -59,14 +60,20 @@ type Props = {
   onCompat?: () => void;
   /** 오늘 이미 뽑은 쪽지 이름. 있으면 광고 없이 다시 여는 버튼을 단다 */
   todayNoteName?: string | null;
-  onReopen?: () => void;
+  onReopen?: (key: ConcernKey | null) => void;
+  /** 아직 안 본 분야를 홈에서 고르면 오늘 대화에서 그 분야 상황부터 묻는다 */
+  onPickField?: (key: ConcernKey) => void;
   /** 오늘 받은 한 장 요약. 있으면 홈 맨 위가 '이어서 보기' 카드가 된다 */
-  today?: { score: number; grade: string; persona: string | null; concern: string | null; total: number; done: number; q?: string; ck?: string } | null;
+  today?: TodayCard | null;
+  /** 오늘 본 쪽지 전부(전체와 분야) */
+  todays?: TodayCard[];
   /** 쪽지를 뽑은 날들 */
   stamps?: string[];
   /** 어제 해본 것 개수 */
   yesterdayDone?: number;
 };
+
+type TodayCard = { key?: ConcernKey | null; score: number; grade: string; persona: string | null; concern: string | null; total: number; done: number; q?: string; pre?: string; ck?: string };
 
 // 홈 — '클릭해서 시작'하는 호기심 히어로(물음표)를 중심으로 정리.
 export function HomeScreen({
@@ -82,7 +89,9 @@ export function HomeScreen({
   onCompat,
   todayNoteName = null,
   onReopen,
-  today = null,
+  onPickField,
+  today: lastCard = null,
+  todays = [],
   stamps = [],
   yesterdayDone = 0,
 }: Props) {
@@ -95,7 +104,19 @@ export function HomeScreen({
   const myRank = zodiac ? ranking.find((r) => r.animal === zodiac.id)?.rank ?? null : null;
   const [rankOpen, setRankOpen] = useState(false);
   // 홈 카드의 키워드 칩. 예전 저장분('~하는 사람')은 키워드가 없어 한 줄도 감춘다
+  const [selKey, setSelKey] = useState<ConcernKey | null | undefined>(undefined);
+  const today = (selKey === undefined ? null : todays.find((t) => (t.key ?? null) === selKey)) ?? lastCard;
+  const curKey = today?.key ?? null;
   const todayKw = personaKeyword(today?.persona);
+  // 점수가 0부터 차오른다. 분야 칸을 바꿀 때마다 다시
+  const [shown, setShown] = useState(0);
+  useEffect(() => {
+    const to = today?.score ?? 0;
+    let raf = 0; const t0 = performance.now();
+    const step = (t: number) => { const k = Math.min(1, (t - t0) / 700); setShown(Math.round(to * (1 - (1 - k) ** 3))); if (k < 1) raf = requestAnimationFrame(step); };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [today?.score, curKey]);
   // 오늘 까치 대화를 끝냈는지(마무리 선택을 했거나 그만하기를 눌렀는지)
   const dk = todayKey(new Date());
   // 끝까지 갔는지: 궁금한 것까지 '이제 됐어' 를 눌렀거나 그만하기를 눌렀는지(할 일만 정한 건 아직 덜 끝난 것)
@@ -148,26 +169,44 @@ export function HomeScreen({
       {today ? (
         // 오늘 쪽지를 이미 본 사람의 첫 화면도 같은 하늘빛 카드와 둥실 까치로(11-26: 다시 온 사람은 옛 디자인이 그대로였다)
         <section className="ih ih--done">
-          <div className="ih__stage ih__stage--done" aria-hidden>
-            <i className="ih__star ih__star--1" /><i className="ih__star ih__star--3" /><i className="ih__star ih__star--2" />
-            <span className="ih__bubble">{talkDone ? '내일 또 올게요!' : '이야기 남았어요!'}</span>
-            <span className="ih__fly"><img className="ih__bird" src={today.score >= 73 ? KKACHI.happy : KKACHI.base} alt="" width={120} height={120} /></span>
-            <i className="ih__shadow" />
+          {/* 12-08 사장님: 까치는 왼쪽, 점수는 오른쪽, 아래에 쪽지 한 줄. 칸을 바꾸면 링이 다시 차오른다 */}
+          <div className="hd-top">
+            <div className="hd-bird" aria-hidden>
+              <span className="ih__bubble hd-bubble">{talkDone ? '내일 또 올게요!' : '이야기 남았어요!'}</span>
+              <span key={`b${curKey ?? ''}`} className="ih__fly hd-fly"><img className="ih__bird hd-img" src={today.score >= 73 ? KKACHI.happy : KKACHI.base} alt="" width={104} height={104} /></span>
+              <i className="ih__shadow hd-shadow" />
+            </div>
+            <div className="hd-score">
+              <span className="ih__kw">{today.concern ? `오늘의 ${today.concern}` : '오늘 전체 운'}</span>
+              <span className="hx__ring hd-ring" style={{ ['--p' as string]: `${shown}%` }}>
+                <b className="num">{shown}</b>
+                <i>점</i>
+              </span>
+            </div>
           </div>
-          <span className="ih__kw">{today.concern ? `오늘의 ${today.concern}` : '오늘의 운세'}</span>
-          <div className="hx__score ih__score">
-            <span className="hx__ring" style={{ ['--p' as string]: `${today.score}%` }} aria-hidden>
-              <b className="num">{today.score}</b>
-              <i>점</i>
-            </span>
-            <span className="hx__who">
-              {today.q ? <span className="hx__pre">오늘 쪽지</span> : todayKw ? <span className="hx__pre">키워드 <b>{todayKw}</b></span> : null}
-              <strong className="hx__persona">{today.q ? today.q.replace(/까\?$/, '까요?') : todayKw && today.persona ? today.persona : '오늘 운세를 봤어요'}</strong>
-            </span>
+          <div key={`m${curKey ?? ''}`} className="hd-msg">
+            {today.q ? <span className="hx__pre">{today.pre ?? '오늘 쪽지'}</span> : todayKw ? <span className="hx__pre">키워드 <b>{todayKw}</b></span> : null}
+            <strong className="hx__persona">{today.q ? today.q.replace(/까\?$/, '까요?') : todayKw && today.persona ? today.persona : '오늘 운세를 봤어요'}</strong>
           </div>
+          {/* 오늘 본 쪽지끼리 오가고, 안 본 분야는 바로 고른다. 본 건 점수, 안 본 건 + */}
+          {todays.length ? (
+            <div className="hf-fields" role="group" aria-label="분야별 쪽지">
+              {[{ key: null as ConcernKey | null, name: '전체' }, ...CONCERNS.map((c) => ({ key: c.key as ConcernKey | null, name: c.shortName }))].map((f) => {
+                const seen = todays.find((t) => (t.key ?? null) === f.key);
+                const on = f.key === curKey;
+                return (
+                  <button key={f.key ?? 'all'} type="button" className={`hf-field${on ? ' hf-field--on' : ''}${seen ? '' : ' hf-field--new'}`} aria-pressed={on}
+                    onClick={() => (seen ? setSelKey(f.key) : f.key ? onPickField?.(f.key) : undefined)}>
+                    <span>{f.name}</span>
+                    {seen ? <b className="num">{seen.score}</b> : <Icon name="plus" size={14} />}
+                  </button>
+                );
+              })}
+            </div>
+          ) : null}
           {onReopen ? (
-            <button type="button" className="btn btn--primary hx__cta" onClick={onReopen}>
-              오늘 대화 이어가기
+            <button type="button" className="btn btn--primary hx__cta" onClick={() => onReopen(curKey)}>
+              {curKey ? `${findConcern(curKey).shortName} 대화 이어가기` : '오늘 대화 이어가기'}
             </button>
           ) : null}
         </section>
