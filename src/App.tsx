@@ -701,9 +701,10 @@ export default function App() {
     // (12-03 점검: 뒤로 가면 본 적 없는 고민 화면이 나왔다)
     const c = pendingConcern.current;
     pendingConcern.current = null;
-    if (c === 'none') { openWithTodayNote('arrive'); return; }
+    // 12-08 사장님: 쪽지를 열면 '어떤 고민이 있나요?' 없이 오늘 전체부터. 분야는 대화에서 고른다
+    if (!c || c === 'none') { openWithTodayNote('arrive'); return; }
     setScreen('concern');
-    if (c) handleConcern(c);
+    handleConcern(c);
   }
 
   function handleSaveBirth(b: StoredBirth) {

@@ -7,7 +7,6 @@ import { todayKey } from '../lib/dateSeed.ts';
 import { sajuToday } from '../lib/saju.ts';
 import type { Zodiac } from '../data/zodiac.ts';
 import { findConcern, CONCERNS, type ConcernKey } from '../data/concerns.ts';
-import { recentPlan } from '../lib/kkachiTalk.ts';
 import { personaKeyword } from '../data/todayPersona.ts';
 import { useEffect, useState } from 'react';
 
@@ -146,11 +145,6 @@ export function HomeScreen({
   const [ask, setAsk] = useState<ConcernKey>(() => (CONCERNS.find((c) => !todays.some((t) => t.key === c.key)) ?? CONCERNS[0]).key);
   const asked = todays.find((t) => t.key === ask);
   const todayKw = personaKeyword(today?.persona);
-  // 오늘 까치 대화를 끝냈는지(마무리 선택을 했거나 그만하기를 눌렀는지)
-  const dk = todayKey(new Date());
-  // 끝까지 갔는지: 궁금한 것까지 '이제 됐어' 를 눌렀거나 그만하기를 눌렀는지(할 일만 정한 건 아직 덜 끝난 것)
-  const follow = today ? null : recentPlan(dk);
-  // 12-07부터 오늘 전체만 본 날은 까치가 분야를 묻고 기다리는 중이라 덜 끝난 것이다(이어 보기)
 
 
   return (
@@ -208,15 +202,11 @@ export function HomeScreen({
           <div className="wh-copy">
             <small>{todayLabel()} {zodiac && saju ? `${zodiac.label} 운세` : '까치의 한마디'}</small>
             <span className="wh-text wh-text--one">{glue(zodiac && saju ? saju.title : vibe.head)}</span>
-            {/* 까치와 정한 일이 남아 있으면 까치가 먼저 묻는다. 쪽지를 열면 그 고민 대화에서 이어진다(12-02) */}
-            {follow ? (
-              <p className="wh-hint"><span className="sent">{follow.when} {findConcern(follow.concern).label} 고민에서 {follow.did} 했죠.</span><span className="sent">해 보니 어땠는지 오늘 쪽지에서 들려주세요.</span></p>
-            ) : (
-              <p className="wh-hint">{glue(zodiac && saju ? saju.headline.split(/(?<=\.)\s+/)[0] : vibe.line)}</p>
-            )}
+            {/* 어제 정한 일은 대화에서 그 분야를 고르면 까치가 묻는다. 홈에서 약속하지 않는다(12-08: 전체 쪽지가 먼저) */}
+            <p className="wh-hint">{glue(zodiac && saju ? saju.headline.split(/(?<=\.)\s+/)[0] : vibe.line)}</p>
           </div>
           {/* 첫 입구는 하나. 쪽지를 뽑으면 오늘 전체부터 보고 까치와 분야를 고른다(12-07). 어제 정한 일이 있으면 그 고민 대화로 */}
-          <button type="button" className="btn wh-cta" onClick={() => onStart(todayNoteName || follow ? undefined : 'none')}>
+          <button type="button" className="btn wh-cta" onClick={() => onStart(todayNoteName ? undefined : 'none')}>
             {todayNoteName ? '오늘 대화 이어가기' : '오늘 쪽지 열기'}
           </button>
         </section>
