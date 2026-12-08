@@ -44,10 +44,10 @@ await page.locator('.kc:not(.kc--past)').last().screenshot({ path: `${dir}/marry
 await page.goto('http://localhost:5173/'); await sleep(2000);
 await page.screenshot({ path: `${dir}/home-full.png`, fullPage: true });
 console.log('홈:', await page.locator('body').innerText());
-// 홈 카드: 마지막에 본 분야가 먼저, 칸을 누르면 전체로 바뀐다(12-08)
-await sleep(4000);
-await page.locator('.wh').first().screenshot({ path: `${dir}/home-card.png` });
-await page.locator('.wh-all').click(); await sleep(4000);
-await page.locator('.wh').first().screenshot({ path: `${dir}/home-card-all.png` });
-console.log('전체 칸:', await page.locator('.wh').first().innerText());
+// 홈: 하루 요약(점신 참고)과 까치에게 물어보기 칩(12-08)
+await sleep(2500);
+await page.locator('.hd').first().screenshot({ path: `${dir}/home-card.png` });
+await page.locator('.hq-chip', { hasText: '몸' }).click(); await page.locator('.hd-q').click(); await sleep(600);
+await page.screenshot({ path: `${dir}/home-tap.png`, fullPage: true });
+console.log('홈 카드:', await page.locator('.hd').first().innerText(), '|', await page.locator('.hq').first().innerText());
 await b.close();

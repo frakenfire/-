@@ -10,7 +10,6 @@ import { showRewardAd, preloadAd, isRewarded, isUnsupportedFreePass, isNoFillFre
 import { shouldShowNoteAd } from './lib/adPolicy.ts';
 import { WhoSheet } from './components/WhoSheet.tsx';
 import { todayVibe } from './lib/dayVibe.ts';
-import { withJosa } from './lib/josa.ts';
 import { loadAnswer } from './lib/storage.ts';
 import { CONCERNS } from './data/concerns.ts';
 import { noteTodayOf } from './data/noteToday/index.ts';
@@ -546,6 +545,16 @@ export default function App() {
     return computeFourScores(birthInput, pillars, birth?.gender ?? null, dateKey);
   }, [birthInput, pillars, birth?.gender, dateKey]);
 
+  // 홈 하루 요약 그래프의 그제·어제 점수. 오늘 쪽지 점수와 같은 식(사랑·일·돈 평균)이다(12-08 점신 참고)
+  const dayScores = useMemo(() => {
+    if (!birthInput || !pillars) return [];
+    return [2, 1].map((n) => {
+      const d = new Date(); d.setDate(d.getDate() - n);
+      const c = computeFourScores(birthInput, pillars, birth?.gender ?? null, todayKey(d));
+      return Math.round((c.love + c.work + c.money) / 3);
+    });
+  }, [birthInput, pillars, birth?.gender, dateKey]);
+
   // 이름·생년월일·성별이 다 있으면 다시 안 묻는다. 셋은 생년월일 화면이
   // 비워두면 못 넘어가게 막는 칸이라, 한 번 통과했으면 셋 다 있다.
   // (성별이 없던 시절에 저장된 값은 여기서 걸러져 한 번 더 묻는다 -
@@ -783,16 +792,10 @@ export default function App() {
   // 오늘 이미 본 분야면 그 대화를 다시 꺼내고, 아니면 광고 차례일 때 말풍선 예고 뒤 광고를 띄우고 그 분야로 푼다
   const [preKey, setPreKey] = useState<ConcernKey | null>(null);
 
-  // 홈 분야 '보기'(12-08 사장님: 누르면 광고. '받기' 는 광고 보면 돈 주는 것처럼 읽혀서 '보기'). 예고 한 줄 뒤 광고, 그다음 대화에서 그 분야 상황을 묻는다.
-  // 입구에서 광고를 봤으니 쪽지 받을 때는 안 띄운다(paidAtEntry). 광고를 못 봐도 쪽지는 열린다
-  async function pickFieldFromHome(k: ConcernKey) {
+  // 홈 '까치에게 물어보기' 칩(12-08 사장님: 사주핑처럼 주제 칩이 대화 입구). 홈에선 광고 없이 오늘 대화를 열고
+  // 까치가 그 분야 상황부터 묻는다. 광고는 대화 안에서 쪽지를 물어 오기 직전에만(예고 뒤)
+  function pickFieldFromHome(k: ConcernKey) {
     logEvent('concern_picked', { concern: k, option: '', from: 'home' });
-    if (shouldShowNoteAd(getDailyDrawCount(dateKey) + 1, false)) {
-      flash(`광고가 끝나면 까치가 ${withJosa(findConcern(k).shortName, '과와')} 관련된 쪽지를 물어 와요`);
-      await wait(1200);
-      try { await showRewardAd('note'); } catch (e) { reportError('homeFieldAd', e); }
-      paidAtEntry.current = true;
-    }
     setPreKey(k);
     reopenToday(null);
   }
@@ -861,7 +864,8 @@ export default function App() {
           todayNoteName={todayDraw ? NOTES.find((x) => x.id === todayDraw.noteId)?.name ?? null : null}
           onReopen={(k) => { setPreKey(null); reopenToday(k); }}
           // 안 본 분야는 오늘 전체 대화를 열고 까치가 그 분야 상황부터 묻는다
-          onPickField={(k) => void pickFieldFromHome(k)}
+          onPickField={pickFieldFromHome}
+          days={dayScores}
           todays={todayCards}
           today={todayCards.find((c) => c.key === (todayDraw?.concernKey ?? null)) ?? todayCards[0] ?? null}
           stamps={stamps}
@@ -879,7 +883,7 @@ export default function App() {
           // 고칠 길은 홈에 따로 낸다(아래 onEditBirth). 화면을 건너뛰면서
           // 고칠 데까지 없애면 생년월일을 영영 못 고친다.
           onStart={startFromHome}
-          savedBirth={birthReady ? birthSummary : null}
+          savedBirth={birthReady ? (birthSummary ?? '').replace(`${birth?.name}, `, '') : null}
           userName={birthReady ? birth?.name ?? null : null}
           onEditBirth={() => {
             setNewPerson(false);

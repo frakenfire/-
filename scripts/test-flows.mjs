@@ -87,11 +87,12 @@ check(await page.evaluate(() => window.scrollY) > 200, '이어가기는 쪽지�
 
 console.log('3) 홈에서 분야(돈) 바로 고르기 → 모으고 싶어요');
 await goHome();
-// 12-08: 홈 카드의 안 본 분야 칸을 누르면 오늘 대화가 열리고 그 분야 상황부터 묻는다
-await page.locator('.wh-nt', { hasText: '돈' }).click(); await page.locator('.kc-pick', { hasText: '모으고 싶어요' }).first().waitFor({ timeout: 15000 }).catch(() => {});
+// 12-08: 홈 '까치에게 물어보기' 칩을 고르고 버튼을 누르면 오늘 대화가 열리고 그 분야 상황부터 묻는다
+await page.locator('.hq-chip', { hasText: '돈' }).click(); await page.locator('.hq-cta').click(); await page.locator('.kc-pick', { hasText: '모으고 싶어요' }).first().waitFor({ timeout: 15000 }).catch(() => {});
 // 12-07 사장님: 쪽지를 또 물어 오지 않는다. 오늘 대화는 위에 그대로, 맨 밑에서 그 분야 상황만 묻는다
 check(await page.locator('.kc-pick', { hasText: '모으고 싶어요' }).count() > 0, '이어간 대화 끝에서 고른 분야는 쪽지를 또 물어 오지 않고 상황만 묻는다');
 check(await page.locator('.kc--past').count() >= 1, '위에 오늘 나눈 대화가 그대로 있다');
+await sleep(1200); // 대화가 다 그려진 뒤 부드럽게 내려간다
 check(await page.evaluate(() => window.scrollY) > 200, '맨 밑(고를 버튼)으로 내려 준다');
 await page.locator('.kc-pick', { hasText: '모으고 싶어요' }).last().click();
 await page.waitForFunction((q) => (document.querySelector('.kc:not(.kc--past) .kc-note__q')?.textContent ?? q) !== q, q1, { timeout: 30000 }).catch(() => {}); await sleep(800);

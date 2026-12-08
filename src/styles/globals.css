@@ -450,51 +450,13 @@ strong {
 .home-hero {
   padding: var(--space-3) 0 var(--space-5);
 }
-.home-hero__sub {
-  margin: 6px 0 0;
-  font-size: 13px;
-  line-height: 19.5px;
-  font-weight: 500;
-  color: var(--gray-600);
-}
-/* 넣어둔 이름·생년월일·성별 한 줄과 고치는 길.
-   뽑을 때마다 생년월일 화면을 거치던 걸 없앴으니, 여기가 유일한 입구다. */
-.home-hero__who {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  /* 고치기 단추가 44px 을 채우느라 위아래로 커진 만큼 되돌린다 */
-  margin: -8px 0 -12px;
-  font-size: 13px;
-  line-height: 19.5px;
-  font-weight: 500;
-  /* gray-500 은 크림 바닥에서 3.04 밖에 안 나온다. AA 는 4.5 다 */
-  color: var(--gray-600);
-}
-.home-hero__who-v {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.home-hero__who-edit {
-  flex: none;
-  margin: 0;
-  /* 글자는 작게 두고 누르는 자리만 44px 로 넓힌다 */
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  padding: 0 8px;
-  border: 0;
-  background: none;
-  font-size: 13px;
-  line-height: 19.5px;
-  font-weight: 600;
-  color: var(--gray-700);
-  cursor: pointer;
-}
-/* 12-08 A-2: 밑줄 파란 글씨 대신 회색 알약 */
-.home-hero__who-edit span { padding: 3px 10px; border-radius: 999px; background: var(--gray-100); }
+/* 12-08 사장님: 인사·날짜·생일 세 줄이 밤티 → 토스 계정 줄처럼 이름+생일 한 덩이, 오른쪽 변경 */
+.home-me { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; }
+.home-me__b { display: flex; flex-direction: column; min-width: 0; }
+.home-me__b b { font-size: 20px; line-height: 29px; font-weight: 700; color: var(--gray-900); }
+.home-me__b span { font-size: 13px; line-height: 19.5px; font-weight: 500; color: var(--gray-600); }
+.home-me__e { flex: none; display: inline-flex; align-items: center; gap: 2px; min-height: 44px; font-size: 13px; line-height: 19.5px; font-weight: 600; color: var(--gray-600); }
+.home-me__e i { font-style: normal; font-size: 15px; color: var(--gray-400); }
 .home-hero .h1 {
   margin-bottom: 0;
   font-size: 24px;
@@ -3936,7 +3898,8 @@ strong {
 .rn-ptinfo[open] summary::after { transform: translateY(1px) rotate(-135deg); }
 .rn-ptinfo p { margin: 0 0 4px; font-size: 13px; line-height: 19.5px; color: var(--gray-500); word-break: keep-all; }
 /* 홈 포인트 카드와 더 보기 카드도 출석 카드와 같은 테두리, 같은 간격(12-03 점검: 위 간격만 넓었다) */
-.hm-more.sec-card { margin-top: 0; margin-bottom: 20px; border: 1px solid var(--gray-200); box-shadow: none; }
+.hm-more.sec-card { margin-top: 0; margin-bottom: 20px; border: 0; border-radius: 24px; background: var(--gray-50); box-shadow: none; }
+.hm-more__g { display: block; padding: 12px 20px 0; font-size: 13px; line-height: 19.5px; font-weight: 600; color: var(--gray-500); }
 /* 오늘 앞에서 본 분야 대화(12-07). 떠 둔 그대로 보여 주되 누를 수는 없다 */
 /* 오늘 앞에서 나눈 대화. 다음 대화와 한 줄로 이어 보이게 사이를 말풍선 간격만큼만 둔다(12-07: 76px 이 비어 대화가 끊겨 보였다) */
 .kc--past { pointer-events: none; padding-bottom: 0; }
@@ -3960,22 +3923,55 @@ strong {
 .wh-text--one { min-height: 0; }
 .wh-caret { display: inline-block; width: 2px; height: 26px; margin-left: 2px; vertical-align: -4px; background: var(--gray-900); animation: wh-blink 0.8s steps(1) infinite; }
 @keyframes wh-blink { 50% { opacity: 0; } }
-.wh-sc { display: inline-block; margin-top: 10px; font-size: 13px; line-height: 19.5px; font-weight: 600; color: var(--brand-strong); }
 .wh-hint { margin: 10px 0 0; font-size: 15px; line-height: 22.5px; font-weight: 500; color: var(--gray-600); word-break: keep-all; }
 .wh-hint .sent { display: block; }
-.wh-sheet { padding: 20px 0 24px; border-radius: 28px; background: var(--gray-50); }
-.wh-sh { display: flex; align-items: center; justify-content: space-between; min-height: 32px; padding: 0 var(--space-6); }
-.wh-sh b { font-size: 17px; line-height: 25.5px; font-weight: 700; color: var(--gray-900); }
-.wh-sh span { font-size: 13px; line-height: 19.5px; font-weight: 600; color: var(--gray-500); }
-.wh-notes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding: 14px var(--space-6) 20px; }
-.wh-nt { position: relative; display: flex; flex-direction: column; justify-content: space-between; min-width: 0; height: 104px; padding: 14px; border: 1px solid var(--gray-200); border-radius: 18px; background: var(--white); font: inherit; text-align: left; color: var(--gray-900); cursor: pointer; transition: transform 0.15s ease; }
-.wh-nt:active { transform: scale(0.96); }
-.wh-nt b { font-size: 17px; line-height: 25.5px; font-weight: 700; }
-.wh-s { font-size: 24px; line-height: 33px; font-weight: 700; color: var(--brand-strong); }
-.wh-s small { font-size: 15px; font-weight: 700; margin-left: 1px; }
-.wh-nt--on { border: 2px solid var(--brand); }
-.wh-nt--lk { border-color: var(--gray-100); background: var(--gray-100); }
-.wh-nt--lk::after { content: ''; position: absolute; right: -1px; top: -1px; width: 22px; height: 22px; border-radius: 0 18px 0 8px; background: var(--gray-200); }
-.wh-all { min-height: 44px; padding: 0; border: 0; background: none; font: inherit; font-size: 13px; line-height: 19.5px; font-weight: 700; color: var(--brand-strong); cursor: pointer; }
-.wh-o { font-size: 13px; line-height: 19.5px; font-weight: 600; color: var(--gray-600); }
 .wh-cta { width: calc(100% - 2 * var(--space-4)); margin: 0 var(--space-4); border: 0; border-radius: 16px; background: var(--brand); color: var(--white); font-size: 17px; line-height: 25.5px; cursor: pointer; }
+
+/* 12-08 하루 요약(점신 참고): 그제·어제·오늘 점수 선이 그려지고, 오늘 점이 튀고, 큰 점수가 올라간다. 내일은 물음표 */
+.hd { margin: 0 0 12px; padding: 20px 20px 24px; border-radius: 24px; background: var(--gray-50); }
+.hd-k { display: block; font-size: 13px; line-height: 19.5px; font-weight: 600; color: var(--gray-500); }
+.hd-g { display: block; width: 100%; height: auto; margin-top: 8px; overflow: visible; }
+.hd-line { fill: none; stroke: var(--brand); stroke-width: 3; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; animation: hd-draw 0.9s ease-out 0.1s forwards; }
+.hd-next { fill: none; stroke: var(--gray-300); stroke-width: 2; stroke-dasharray: 4 5; }
+.hd-tm { fill: var(--white); stroke: var(--gray-300); stroke-width: 2; stroke-dasharray: 3 3; }
+.hd-p { opacity: 0; animation: hd-in 0.3s ease-out forwards; }
+.hd-p circle { fill: var(--white); stroke: var(--brand); stroke-width: 2.5; }
+.hd-p text, .hd-now text { font-size: 13px; font-weight: 700; text-anchor: middle; }
+.hd-p text { fill: var(--gray-500); }
+.hd-now { opacity: 0; animation: hd-pop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) 0.9s forwards; }
+@keyframes hd-pop { 0% { opacity: 0; transform: scale(0.4); } 100% { opacity: 1; transform: scale(1); } }
+.hd-now circle { fill: var(--brand); stroke: var(--white); stroke-width: 3; }
+.hd-now rect { fill: var(--brand); }
+.hd-now text { fill: var(--white); }
+@keyframes hd-draw { to { stroke-dashoffset: 0; } }
+@keyframes hd-in { to { opacity: 1; } }
+.hd-x { display: grid; grid-template-columns: repeat(4, 1fr); margin-top: 4px; text-align: center; }
+.hd-x span, .hd-q { justify-self: center; min-height: 28px; padding: 3px 10px; border-radius: 999px; font-size: 13px; line-height: 19.5px; font-weight: 600; color: var(--gray-500); }
+.hd-x .hd-x--on { color: var(--brand-strong); background: var(--brand-soft); }
+.hd-x span:first-child:nth-last-child(2) { grid-column: 3; }
+.hd-x span:first-child:nth-last-child(3) { grid-column: 2; }
+.hd-q { display: inline-flex; align-items: center; gap: 4px; border: 0; background: none; font-family: inherit; cursor: pointer; }
+.hd-q b { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--gray-200); color: var(--gray-600); font-size: 13px; line-height: 1; }
+.hd-tip { margin: 8px 0 0; padding: 10px 12px; border-radius: 12px; background: var(--white); font-size: 13px; line-height: 19.5px; font-weight: 600; color: var(--gray-700); text-align: center; animation: hd-in 0.2s ease-out; }
+.hd-main { display: flex; align-items: flex-end; justify-content: space-between; margin: 12px 0 8px; }
+.hd-n { font-size: 56px; line-height: 64px; font-weight: 700; letter-spacing: -2px; color: var(--gray-900); }
+.hd-bird { width: 88px; height: 88px; object-fit: contain; animation: ih-fly 0.7s cubic-bezier(0.22, 1.2, 0.36, 1) both, ih-bob 2.8s ease-in-out 0.7s infinite; }
+.hd .wh-text { margin-top: 4px; }
+.hd-more { display: inline-flex; align-items: center; gap: 2px; min-height: 44px; margin-top: 8px; padding: 0; border: 0; background: none; font-family: inherit; font-size: 15px; line-height: 22.5px; font-weight: 600; color: var(--brand-strong); cursor: pointer; }
+.hd-more i { font-style: normal; }
+
+/* 까치에게 물어보기(사주핑 주제 칩 참고). 칩은 대화 입구, 고르면 까치가 그 분야 첫 질문을 건넨다 */
+.hq { margin: 0 0 12px; padding: 20px 0 20px; border-radius: 24px; background: var(--gray-50); }
+.hq-t { margin: 0; padding: 0 20px; font-size: 17px; line-height: 25.5px; font-weight: 700; color: var(--gray-900); }
+.hq-chips { display: flex; gap: 8px; overflow-x: auto; padding: 12px 20px 4px; scrollbar-width: none; }
+.hq-chips::-webkit-scrollbar { display: none; }
+.hq-chip { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 16px; border: 1px solid var(--gray-200); border-radius: 999px; background: var(--white); font: inherit; font-size: 15px; line-height: 22.5px; font-weight: 600; color: var(--gray-700); cursor: pointer; transition: transform 0.12s ease, background 0.15s ease; }
+.hq-chip:active { transform: scale(0.95); }
+.hq-chip span { font-size: 13px; color: var(--brand-strong); }
+.hq-chip--on { border-color: var(--gray-900); background: var(--gray-900); color: var(--white); }
+.hq-chip--on span { color: var(--white); }
+.hq-talk { display: flex; align-items: flex-start; gap: 8px; padding: 12px 20px 16px; }
+.hq-bird { flex: none; width: 40px; height: 40px; object-fit: contain; }
+.hq-bub { margin: 0; padding: 12px 16px; border-radius: 4px 18px 18px 18px; background: var(--white); font-size: 15px; line-height: 22.5px; font-weight: 500; color: var(--gray-900); word-break: keep-all; animation: ih-pop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.hq-cta { width: calc(100% - 40px); margin: 0 20px; border: 0; border-radius: 16px; background: var(--brand); color: var(--white); font-size: 17px; line-height: 25.5px; cursor: pointer; }
+.hq-cta:active { background: var(--brand-strong); }

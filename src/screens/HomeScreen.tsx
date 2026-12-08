@@ -1,5 +1,5 @@
 import { AppLayout } from '../components/AppLayout.tsx';
-import { StampCard } from '../components/StampCard.tsx';
+import { StampCard, useCountUp } from '../components/StampCard.tsx';
 import { FeedbackCard } from '../components/FeedbackCard.tsx';
 import { KKACHI } from '../components/Mascot.tsx';
 import { todayVibe } from '../lib/dayVibe.ts';
@@ -22,7 +22,7 @@ function glue(t: string): string {
 function todayLabel(): string {
   const d = new Date();
   const week = ['일', '월', '화', '수', '목', '금', '토'][d.getDay()];
-  return `${d.getMonth() + 1}월 ${d.getDate()}일 (${week})`;
+  return `${d.getMonth() + 1}월 ${d.getDate()}일 ${week}요일`;
 }
 
 
@@ -52,6 +52,8 @@ type Props = {
   today?: TodayCard | null;
   /** 오늘 본 쪽지 전부(전체와 분야) */
   todays?: TodayCard[];
+  /** 그제·어제 점수(하루 요약 그래프) */
+  days?: number[];
   /** 쪽지를 뽑은 날들 */
   stamps?: string[];
   /** 어제 해본 것 개수 */
@@ -71,6 +73,48 @@ function Typed({ text }: { text: string }) {
   return <span className="wh-text" aria-label={text}><span aria-hidden>{text.slice(0, n)}</span>{n < text.length ? <i className="wh-caret" aria-hidden /> : null}</span>;
 }
 
+// 하루 요약(12-08 점신 참고). 그제·어제·오늘 점수를 선으로 잇고, 내일은 물음표(미래 점수는 말하지 않는다. 내일 쪽지가 열리는 때만)
+function DaySummary({ days, score, line, label, onOpen }: { days: number[]; score: number; line: string; label: string; onOpen?: () => void }) {
+  const shown = useCountUp(score);
+  const [tmr, setTmr] = useState(false);
+  const pts = [...days, score];
+  const X = [36, 116, 196, 276];
+  // 점수 폭에 맞춰 세로를 늘린다(62~76 처럼 좁으면 선이 납작했다)
+  const lo = Math.min(...days, score) - 6, hi = Math.max(...days, score) + 6;
+  const y = (v: number) => 96 - ((v - lo) / (hi - lo)) * 56;
+  const P = pts.map((v, i) => [X[i + 3 - pts.length], y(v)] as const);
+  const d = P.map(([px, py], i) => (i ? `C${P[i - 1][0] + 40},${P[i - 1][1]} ${px - 40},${py} ${px},${py}` : `M${px},${py}`)).join(' ');
+  const last = P[P.length - 1];
+  return (
+    <section className="hd">
+      <small className="hd-k">하루 요약</small>
+      <svg className="hd-g" viewBox="0 0 312 112" aria-hidden>
+        <path className="hd-line" d={d} pathLength={1} />
+        <path className="hd-next" d={`M${last[0]},${last[1]} L276,${y((lo + hi) / 2)}`} />
+        <circle className="hd-tm" cx={276} cy={y((lo + hi) / 2)} r={5} />
+        {P.slice(0, -1).map(([px, py], i) => <g key={i} className="hd-p" style={{ animationDelay: `${0.2 + i * 0.15}s` }}><circle cx={px} cy={py} r={5} /><text x={px} y={py - 12}>{pts[i]}</text></g>)}
+        <g className="hd-now" style={{ transformOrigin: `${last[0]}px ${last[1]}px` }}>
+          <circle cx={last[0]} cy={last[1]} r={7} />
+          <rect x={last[0] - 22} y={last[1] - 38} width={44} height={24} rx={12} />
+          <text x={last[0]} y={last[1] - 21}>{score}</text>
+        </g>
+      </svg>
+      <div className="hd-x">
+        {['그제', '어제', '오늘'].slice(3 - pts.length).map((t) => <span key={t} className={t === '오늘' ? 'hd-x--on' : ''}>{t}</span>)}
+        <button type="button" className="hd-q" aria-expanded={tmr} onClick={() => setTmr((v) => !v)}><b>?</b>내일</button>
+      </div>
+      {tmr ? <p className="hd-tip">내일 오전 10시에 까치가 새 쪽지를 물어 와요.</p> : null}
+      <div className="hd-main">
+        <b className="hd-n num" aria-label={`${score}점`}>{shown}</b>
+        <img className="hd-bird" src={score >= 73 ? KKACHI.happy : KKACHI.base} alt="" width={88} height={88} />
+      </div>
+      <small className="hd-k">{todayLabel()} {label}</small>
+      <Typed text={line} />
+      {onOpen ? <button type="button" className="hd-more" onClick={onOpen}>오늘 대화 이어가기<i aria-hidden>›</i></button> : null}
+    </section>
+  );
+}
+
 // 홈 — '클릭해서 시작'하는 호기심 히어로(물음표)를 중심으로 정리.
 export function HomeScreen({
   userName = null,
@@ -87,6 +131,7 @@ export function HomeScreen({
   onPickField,
   today: lastCard = null,
   todays = [],
+  days = [],
   stamps = [],
   yesterdayDone = 0,
 }: Props) {
@@ -95,10 +140,11 @@ export function HomeScreen({
   // 해금 순간 바로 그려져 '열었는데 빈 화면' 이 없다.
   const vibe = todayVibe(todayKey());
   const saju = zodiac ? sajuToday(todayKey(), zodiac.id) : null;
-  // 홈 카드의 키워드 칩. 예전 저장분('~하는 사람')은 키워드가 없어 한 줄도 감춘다
-  const [selKey, setSelKey] = useState<ConcernKey | null | undefined>(undefined);
-  const today = (selKey === undefined ? null : todays.find((t) => (t.key ?? null) === selKey)) ?? lastCard;
-  const curKey = today?.key ?? null;
+  // 12-08 사장님: 홈 맨 위는 늘 오늘 전체 쪽지. 분야 한 줄은 대화 밖에서 읽으면 뜻이 안 선다
+  const today = todays.find((t) => (t.key ?? null) === null) ?? lastCard;
+  // 까치에게 물어보기 칩. 처음엔 아직 이야기 안 한 첫 분야
+  const [ask, setAsk] = useState<ConcernKey>(() => (CONCERNS.find((c) => !todays.some((t) => t.key === c.key)) ?? CONCERNS[0]).key);
+  const asked = todays.find((t) => t.key === ask);
   const todayKw = personaKeyword(today?.persona);
   // 오늘 까치 대화를 끝냈는지(마무리 선택을 했거나 그만하기를 눌렀는지)
   const dk = todayKey(new Date());
@@ -111,71 +157,47 @@ export function HomeScreen({
     <AppLayout>
       {/* 첫 블록 — 상단 네비에 앱 이름이 이미 있어서, 큰 제목 자리는 앱 이름을
           반복하지 않고 '나에게 건네는 인사'가 차지한다. (예전엔 같은 글자가 두 번) */}
-      <div className="home-hero">
-        {/* 인사말을 걷고 점신처럼 이름표 하나로 시작한다. 인사말이 AI 가 쓴 말처럼 읽혔다(사장님 2026-10-22). */}
-        <h1 className="h1">{userName ? `${userName}님, 반가워요` : '오늘의 운세'}</h1>
-        <p className="home-hero__sub">{todayLabel()}</p>
-        {/* 넣어둔 값을 보여주고 고칠 길을 낸다.
-            뽑을 때마다 생년월일 화면을 거치던 걸 없앴으므로, 여기가 아니면
-            고칠 데가 없다. 보여주는 일도 한다 - 뭐로 계산하고 있는지 모르면
-            '내 걸로 보고 있는 게 맞나' 가 남는다. */}
-        {savedBirth && onEditBirth ? (
-          <p className="home-hero__who">
-            <span className="home-hero__who-v">{savedBirth}</span>
-            <button type="button" className="home-hero__who-edit" onClick={onEditBirth}>
-              <span>변경</span>
-            </button>
-          </p>
-        ) : null}
-      </div>
+      {/* 12-08 사장님: 인사·날짜·생일 세 줄이 밤티. 점신 이름 줄처럼 이름+생일 한 덩이, 누르면 고치기 */}
+      {userName && savedBirth && onEditBirth ? (
+        <button type="button" className="home-hero home-me" onClick={onEditBirth}>
+          <span className="home-me__b">
+            <b>{userName}님</b>
+            <span>{savedBirth}</span>
+          </span>
+          <span className="home-me__e">변경<i aria-hidden>›</i></span>
+        </button>
+      ) : (
+        <div className="home-hero"><h1 className="h1">오늘의 운세</h1></div>
+      )}
 
       {/* 메인 카드. 점신처럼 위는 그림과 큰 글 한 덩이, 아래는 바로 누를 것.
           문장은 억지 줄바꿈(softBreak 14자)을 걷고 글자 폭에 맞춰 고르게 나눈다.
           '오늘은 손에 / 익은 방식대로' 처럼 낱말 중간이 갈라졌다(사장님 2026-10-22). */}
       {today ? (
-        // 12-08 사장님 A-2: 흰 바탕에 큰 연회색 점수, 그 앞에 까치. 아래 회색 판에 분야별 쪽지가 비스듬히 놓인다
-        <section className="wh">
-          <div className="wh-stage" aria-hidden>
-            <b key={`n${curKey ?? ''}`} className="wh-big num">{today.score}</b>
-            <img key={`b${curKey ?? ''}`} className="wh-bird" src={today.score >= 73 ? KKACHI.happy : KKACHI.base} alt="" width={240} height={240} />
-          </div>
-          <div className="wh-copy">
-            <small>{curKey ? `오늘의 ${findConcern(curKey).shortName} 쪽지` : '오늘 전체 쪽지'}</small>
-            <Typed key={`m${curKey ?? ''}`} text={today.q ?? (todayKw && today.persona ? today.persona : '오늘 운세를 봤어요')} />
-            <span className="wh-sc">오늘 {today.score}점</span>
-          </div>
-          <div className="wh-sheet">
-            {(() => {
-              const all = todays.find((t) => (t.key ?? null) === null);
-              return (
-                <div className="wh-sh">
-                  <b>분야별 쪽지</b>
-                  {all && curKey !== null ? (
-                    <button type="button" className="wh-all" onClick={() => setSelKey(null)}>전체 {all.score}점 보기</button>
-                  ) : <span>{todays.filter((t) => t.key).length}/6 열었어요</span>}
-                </div>
-              );
-            })()}
-            <div className="wh-notes" role="group" aria-label="분야별 쪽지">
+        // 12-08 사장님: 점신 하루 요약(날짜별 점수 선+큰 점수+한 줄)과 사주핑 주제 칩을 참고. 전체 쪽지가 먼저, 분야는 대화에서
+        <>
+          <DaySummary days={days} score={today.score} line={today.q ?? (todayKw && today.persona ? today.persona : '오늘 운세를 봤어요')} label={today.key ? `${findConcern(today.key).shortName} 쪽지` : '전체 쪽지'} onOpen={onReopen ? () => onReopen(lastCard?.key ?? null) : undefined} />
+          <section className="hq">
+            <h2 className="hq-t">까치에게 물어보기</h2>
+            <div className="hq-chips" role="group" aria-label="분야">
               {CONCERNS.map((c) => {
                 const seen = todays.find((t) => t.key === c.key);
-                const on = c.key === curKey;
                 return (
-                  <button key={c.key} type="button" className={`wh-nt${on ? ' wh-nt--on' : ''}${seen ? '' : ' wh-nt--lk'}`} aria-pressed={on}
-                    onClick={() => (seen ? setSelKey(c.key) : onPickField?.(c.key))}>
-                    <b>{c.shortName}</b>
-                    {seen ? <span className="wh-s num">{seen.score}<small>점</small></span> : <span className="wh-o">광고 보고<br />열어 보기</span>}
+                  <button key={c.key} type="button" className={`hq-chip${c.key === ask ? ' hq-chip--on' : ''}`} aria-pressed={c.key === ask} onClick={() => setAsk(c.key)}>
+                    {c.shortName}{seen ? <span className="num">{seen.score}</span> : null}
                   </button>
                 );
               })}
             </div>
-            {onReopen ? (
-              <button type="button" className="btn wh-cta" onClick={() => onReopen(curKey)}>
-                {curKey ? `${findConcern(curKey).shortName} 대화 이어가기` : '오늘 대화 이어가기'}
-              </button>
-            ) : null}
-          </div>
-        </section>
+            <div className="hq-talk">
+              <img className="hq-bird" src={KKACHI.base} alt="" width={40} height={40} />
+              <p key={ask} className="hq-bub">{asked ? `아까 나눈 ${findConcern(ask).label} 이야기를 이어 갈까요?` : findConcern(ask).question}</p>
+            </div>
+            <button type="button" className="btn hq-cta" onClick={() => (asked ? onReopen?.(ask) : onPickField?.(ask))}>
+              까치랑 {findConcern(ask).shortName} 이야기하기
+            </button>
+          </section>
+        </>
       ) : (
         // 첫 화면도 A-2 화이트톤(12-08). 점수 자리에 큰 물음표, 그 앞에 까치. 쪽지를 열면 이 자리가 점수가 된다
         <section className="wh">
@@ -184,7 +206,7 @@ export function HomeScreen({
             <img className="wh-bird" src={KKACHI.happy} alt="" width={240} height={240} />
           </div>
           <div className="wh-copy">
-            <small>{zodiac && saju ? `오늘의 ${zodiac.label} 운세` : '까치가 물고 온 오늘의 한마디'}</small>
+            <small>{todayLabel()} {zodiac && saju ? `${zodiac.label} 운세` : '까치의 한마디'}</small>
             <span className="wh-text wh-text--one">{glue(zodiac && saju ? saju.title : vibe.head)}</span>
             {/* 까치와 정한 일이 남아 있으면 까치가 먼저 묻는다. 쪽지를 열면 그 고민 대화에서 이어진다(12-02) */}
             {follow ? (
@@ -207,6 +229,7 @@ export function HomeScreen({
       {/* 모아 둔 쪽지와 친구 궁합. 매일 쌓이는 걸 보러, 친구를 부르러 들어오는 길(12-03) */}
       {onArchive || onCompat ? (
         <section className="sec-card hm-more">
+          {onArchive ? <span className="hm-more__g">나에 대해</span> : null}
           {onArchive ? (
             <button type="button" className="hm-more__row" onClick={onArchive}>
               <span className="hm-more__body">
@@ -216,6 +239,7 @@ export function HomeScreen({
               <span className="hm-more__c" aria-hidden>›</span>
             </button>
           ) : null}
+          {onCompat ? <span className="hm-more__g">관계에 대해</span> : null}
           {onCompat ? (
             <button type="button" className="hm-more__row" onClick={onCompat}>
               <span className="hm-more__body">

@@ -7,7 +7,7 @@ import { shieldCount } from '../lib/storage.ts';
 import { useEffect, useState } from 'react';
 
 // 토스 출석체크처럼 숫자가 0부터 올라간다(12-08 사장님: 토스 인터랙션처럼)
-function useCountUp(n: number): number {
+export function useCountUp(n: number): number {
   const [v, setV] = useState(0);
   useEffect(() => {
     const t0 = performance.now();
