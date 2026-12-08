@@ -10,6 +10,7 @@ import { showRewardAd, preloadAd, isRewarded, isUnsupportedFreePass, isNoFillFre
 import { shouldShowNoteAd } from './lib/adPolicy.ts';
 import { WhoSheet } from './components/WhoSheet.tsx';
 import { todayVibe } from './lib/dayVibe.ts';
+import { loadAnswer } from './lib/storage.ts';
 import { CONCERNS } from './data/concerns.ts';
 import { noteTodayOf } from './data/noteToday/index.ts';
 import { shareBriefing, shareForUnlock, shareMessage } from './lib/share.ts';
@@ -789,6 +790,20 @@ export default function App() {
   // 오늘 이미 본 분야면 그 대화를 다시 꺼내고, 아니면 광고 차례일 때 말풍선 예고 뒤 광고를 띄우고 그 분야로 푼다
   const [preKey, setPreKey] = useState<ConcernKey | null>(null);
 
+  // 홈 분야 '받기'(12-08 사장님: 받기 누르면 광고). 예고 한 줄 뒤 광고, 그다음 대화에서 그 분야 상황을 묻는다.
+  // 입구에서 광고를 봤으니 쪽지 받을 때는 안 띄운다(paidAtEntry). 광고를 못 봐도 쪽지는 열린다
+  async function pickFieldFromHome(k: ConcernKey) {
+    logEvent('concern_picked', { concern: k, option: '', from: 'home' });
+    if (shouldShowNoteAd(getDailyDrawCount(dateKey) + 1, false)) {
+      flash(`짧은 광고 뒤에 ${findConcern(k).label} 쪽지를 받아요`);
+      await wait(1200);
+      try { await showRewardAd('note'); } catch (e) { reportError('homeFieldAd', e); }
+      paidAtEntry.current = true;
+    }
+    setPreKey(k);
+    reopenToday(null);
+  }
+
   async function nextFromChat(key: ConcernKey, option: string | null) {
     setPreKey(null);
     if (loadTodayDraw(dateKey, key)) { reopenToday(key); return; }
@@ -835,9 +850,13 @@ export default function App() {
   const todayCards = todayDraw ? ([null, ...CONCERNS.map((c) => c.key)] as (ConcernKey | null)[]).flatMap((k) => {
     const d = loadTodayDraw(dateKey, k);
     if (!d?.summary) return [];
-    const head = k ? d.summary.q : (noteTodayOf(d.noteId, null) ?? todayVibe(dateKey).decision.overall.headline).split(/(?<=[.!?])\s+/)[0];
+    const first = (t: string) => t.split(/(?<=[.!?])\s+/)[0];
+    const ans = k ? todayAnswerOf(k, d.option) : null;
+    const said = k ? loadAnswer(dateKey, `${k}/${d.option ?? ''}`) : null;
+    const band = ans ? (['good', 'ok', 'hard'] as const).find((b) => ans[b].label === said) : undefined;
+    const head = k ? (ans && band ? first(ans[band].line) : d.summary.q) : first(noteTodayOf(d.noteId, null) ?? todayVibe(dateKey).decision.overall.headline);
     const name = NOTES.find((x) => x.id === d.noteId)?.name;
-    return [{ ...d.summary, key: k, q: head, pre: k ? '오늘 쪽지' : `${name ?? '오늘'} 쪽지`, done: loadTodayChecks(dateKey, d.concernKey).done.length, ck: `${d.concernKey ?? ''}/${d.option ?? ''}/${d.noteId}` }];
+    return [{ ...d.summary, key: k, q: head, pre: k ? d.summary.q : `${name ?? '오늘'} 쪽지`, done: loadTodayChecks(dateKey, d.concernKey).done.length, ck: `${d.concernKey ?? ''}/${d.option ?? ''}/${d.noteId}` }];
   }) : [];
   return (
     <>
@@ -850,7 +869,7 @@ export default function App() {
           todayNoteName={todayDraw ? NOTES.find((x) => x.id === todayDraw.noteId)?.name ?? null : null}
           onReopen={(k) => { setPreKey(null); reopenToday(k); }}
           // 안 본 분야는 오늘 전체 대화를 열고 까치가 그 분야 상황부터 묻는다
-          onPickField={(k) => { setPreKey(k); reopenToday(null); }}
+          onPickField={(k) => void pickFieldFromHome(k)}
           todays={todayCards}
           today={todayCards.find((c) => c.key === (todayDraw?.concernKey ?? null)) ?? todayCards[0] ?? null}
           stamps={stamps}

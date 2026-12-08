@@ -9,11 +9,10 @@ import type { BranchRelation } from '../lib/saju.ts';
 import { buildRankingShareText } from '../lib/share.ts';
 import { findZodiac, type Zodiac } from '../data/zodiac.ts';
 import { findConcern, CONCERNS, type ConcernKey } from '../data/concerns.ts';
-import { Icon } from '../components/Icon.tsx';
+import { AdBadge } from '../components/AdNotice.tsx';
 import { recentPlan } from '../lib/kkachiTalk.ts';
 import { personaKeyword } from '../data/todayPersona.ts';
 import { useEffect, useState } from 'react';
-import { loadTalk } from '../lib/storage.ts';
 
 // 글자를 세 갈래로 묶는다. 같은 글자는 언제나 같은 색이 되도록, 점수가 아니라
 // 관계 자체로 가른다. 합(찰떡·짝꿍)은 파랑, 부딪히는 쪽은 진한 회색, 나머지는 회색.
@@ -75,6 +74,17 @@ type Props = {
 
 type TodayCard = { key?: ConcernKey | null; score: number; grade: string; persona: string | null; concern: string | null; total: number; done: number; q?: string; pre?: string; ck?: string };
 
+// 까치 말풍선 글자가 타닥타닥 찍힌다(12-08 B안)
+function Typed({ text }: { text: string }) {
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    setN(0);
+    const id = setInterval(() => setN((v) => (v >= text.length ? (clearInterval(id), v) : v + 1)), 40);
+    return () => clearInterval(id);
+  }, [text]);
+  return <span className="hb-text" aria-label={text}><span aria-hidden>{text.slice(0, n)}</span>{n < text.length ? <i className="hb-caret" aria-hidden /> : null}</span>;
+}
+
 // 홈 — '클릭해서 시작'하는 호기심 히어로(물음표)를 중심으로 정리.
 export function HomeScreen({
   userName = null,
@@ -122,7 +132,6 @@ export function HomeScreen({
   // 끝까지 갔는지: 궁금한 것까지 '이제 됐어' 를 눌렀거나 그만하기를 눌렀는지(할 일만 정한 건 아직 덜 끝난 것)
   const follow = today ? null : recentPlan(dk);
   // 12-07부터 오늘 전체만 본 날은 까치가 분야를 묻고 기다리는 중이라 덜 끝난 것이다(이어 보기)
-  const talkDone = !!(today?.concern) && !!((loadTalk(`steps:${dk}:${today?.ck ?? ''}`) ?? '').includes('"done"') || loadTalk(`end:${dk}:${today?.ck ?? ''}`));
   // 순위는 그 띠와 오늘 날짜(일진)의 사이로 매긴다. '찰떡 사이' 만 적으면 누구와
   // 찰떡인지가 없다. 오늘 날의 띠는 순위에서 자기 자신(비화·자형)인 띠다.
   const dayAnimal = findZodiac(ranking.find((r) => r.relation === 'self' || r.relation === 'selfPunish')?.animal ?? '');
@@ -168,42 +177,51 @@ export function HomeScreen({
           '오늘은 손에 / 익은 방식대로' 처럼 낱말 중간이 갈라졌다(사장님 2026-10-22). */}
       {today ? (
         // 오늘 쪽지를 이미 본 사람의 첫 화면도 같은 하늘빛 카드와 둥실 까치로(11-26: 다시 온 사람은 옛 디자인이 그대로였다)
-        <section className="ih ih--done">
-          {/* 12-08 사장님: 까치는 왼쪽, 점수는 오른쪽, 아래에 쪽지 한 줄. 칸을 바꾸면 링이 다시 차오른다 */}
-          <div className="hd-top">
-            <div className="hd-bird" aria-hidden>
-              <span className="ih__bubble hd-bubble">{talkDone ? '내일 또 올게요!' : '이야기 남았어요!'}</span>
-              <span key={`b${curKey ?? ''}`} className="ih__fly hd-fly"><img className="ih__bird hd-img" src={today.score >= 73 ? KKACHI.happy : KKACHI.base} alt="" width={104} height={104} /></span>
-              <i className="ih__shadow hd-shadow" />
+        <section className="ih ih--done hb">
+          {/* 12-08 사장님 B안: 까치가 말풍선으로 오늘 쪽지를 읽어 주고, 아래 분야 막대가 차오른다. 빈 막대는 '+ 받기' */}
+          <div className="hb-talk">
+            <img key={`b${curKey ?? ''}`} className="hb-bird" src={today.score >= 73 ? KKACHI.happy : KKACHI.base} alt="" width={92} height={92} />
+            <div key={`m${curKey ?? ''}`} className="hb-bub">
+              <small>{today.concern ? `오늘의 ${today.concern}` : '오늘 전체 운'} <b className="num">{shown}</b>점</small>
+              <span className="hb-ask">{today.pre ?? '오늘 쪽지'}</span>
+              <Typed text={today.q ?? (todayKw && today.persona ? today.persona : '오늘 운세를 봤어요')} />
             </div>
-            <div className="hd-score">
-              <span className="ih__kw">{today.concern ? `오늘의 ${today.concern}` : '오늘 전체 운'}</span>
-              <span className="hx__ring hd-ring" style={{ ['--p' as string]: `${shown}%` }}>
-                <b className="num">{shown}</b>
-                <i>점</i>
+          </div>
+          {/* 전체는 맨 위 한 줄로 따로, 분야는 그 아래. 게이지는 칸이 하나씩 찬다(12-08 사장님) */}
+          {(() => {
+            const all = todays.find((t) => (t.key ?? null) === null);
+            const blocks = (score: number | null) => (
+              <span className="hb-gauge" aria-hidden>
+                {Array.from({ length: 10 }, (_, i) => <i key={i} className={score !== null && i < Math.round(score / 10) ? 'hb-on' : ''} style={{ animationDelay: `${0.15 + i * 0.07}s` }} />)}
               </span>
-            </div>
-          </div>
-          <div key={`m${curKey ?? ''}`} className="hd-msg">
-            {today.q ? <span className="hx__pre">{today.pre ?? '오늘 쪽지'}</span> : todayKw ? <span className="hx__pre">키워드 <b>{todayKw}</b></span> : null}
-            <strong className="hx__persona">{today.q ? today.q.replace(/까\?$/, '까요?') : todayKw && today.persona ? today.persona : '오늘 운세를 봤어요'}</strong>
-          </div>
-          {/* 오늘 본 쪽지끼리 오가고, 안 본 분야는 바로 고른다. 본 건 점수, 안 본 건 + */}
-          {todays.length ? (
-            <div className="hf-fields" role="group" aria-label="분야별 쪽지">
-              {[{ key: null as ConcernKey | null, name: '전체' }, ...CONCERNS.map((c) => ({ key: c.key as ConcernKey | null, name: c.shortName }))].map((f) => {
-                const seen = todays.find((t) => (t.key ?? null) === f.key);
-                const on = f.key === curKey;
-                return (
-                  <button key={f.key ?? 'all'} type="button" className={`hf-field${on ? ' hf-field--on' : ''}${seen ? '' : ' hf-field--new'}`} aria-pressed={on}
-                    onClick={() => (seen ? setSelKey(f.key) : f.key ? onPickField?.(f.key) : undefined)}>
-                    <span>{f.name}</span>
-                    {seen ? <b className="num">{seen.score}</b> : <Icon name="plus" size={14} />}
+            );
+            return (
+              <>
+                {all ? (
+                  <button type="button" className={`hb-all${curKey === null ? ' hb-all--on' : ''}`} aria-pressed={curKey === null} onClick={() => setSelKey(null)}>
+                    <span className="hb-all__t">오늘 전체 운</span>
+                    {blocks(all.score)}
+                    <b className="num">{all.score}<i>점</i></b>
                   </button>
-                );
-              })}
-            </div>
-          ) : null}
+                ) : null}
+                <div className="hb-sum"><b>분야별 오늘 점수</b><span>6분야 중 {todays.filter((t) => t.key).length}개 받았어요</span></div>
+                <div className="hb-rows" role="group" aria-label="분야별 쪽지">
+                  {CONCERNS.map((c) => {
+                    const seen = todays.find((t) => t.key === c.key);
+                    const on = c.key === curKey;
+                    return (
+                      <button key={`${c.key}${on ? '-on' : ''}`} type="button" className={`hb-row${on ? ' hb-row--on' : ''}${seen ? '' : ' hb-row--new'}`} aria-pressed={on}
+                        onClick={() => (seen ? setSelKey(c.key) : onPickField?.(c.key))}>
+                        <em>{c.shortName}</em>
+                        {blocks(seen ? seen.score : null)}
+                        {seen ? <b className="num">{seen.score}</b> : <span className="hb-get"><AdBadge label="받기" /></span>}
+                      </button>
+                    );
+                  })}
+                </div>
+              </>
+            );
+          })()}
           {onReopen ? (
             <button type="button" className="btn btn--primary hx__cta" onClick={() => onReopen(curKey)}>
               {curKey ? `${findConcern(curKey).shortName} 대화 이어가기` : '오늘 대화 이어가기'}
