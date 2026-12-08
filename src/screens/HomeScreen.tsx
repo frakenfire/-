@@ -118,15 +118,6 @@ export function HomeScreen({
   const today = (selKey === undefined ? null : todays.find((t) => (t.key ?? null) === selKey)) ?? lastCard;
   const curKey = today?.key ?? null;
   const todayKw = personaKeyword(today?.persona);
-  // 점수가 0부터 차오른다. 분야 칸을 바꿀 때마다 다시
-  const [shown, setShown] = useState(0);
-  useEffect(() => {
-    const to = today?.score ?? 0;
-    let raf = 0; const t0 = performance.now();
-    const step = (t: number) => { const k = Math.min(1, (t - t0) / 700); setShown(Math.round(to * (1 - (1 - k) ** 3))); if (k < 1) raf = requestAnimationFrame(step); };
-    raf = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(raf);
-  }, [today?.score, curKey]);
   // 오늘 까치 대화를 끝냈는지(마무리 선택을 했거나 그만하기를 눌렀는지)
   const dk = todayKey(new Date());
   // 끝까지 갔는지: 궁금한 것까지 '이제 됐어' 를 눌렀거나 그만하기를 눌렀는지(할 일만 정한 건 아직 덜 끝난 것)
@@ -182,8 +173,6 @@ export function HomeScreen({
           <div className="hb-talk">
             <img key={`b${curKey ?? ''}`} className="hb-bird" src={today.score >= 73 ? KKACHI.happy : KKACHI.base} alt="" width={92} height={92} />
             <div key={`m${curKey ?? ''}`} className="hb-bub">
-              <small>{today.concern ? `오늘의 ${today.concern}` : '오늘 전체 운'} <b className="num">{shown}</b>점</small>
-              <span className="hb-ask">{today.pre ?? '오늘 쪽지'}</span>
               <Typed text={today.q ?? (todayKw && today.persona ? today.persona : '오늘 운세를 봤어요')} />
             </div>
           </div>

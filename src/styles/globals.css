@@ -4021,10 +4021,7 @@ strong {
 .hb-talk { display: flex; align-items: flex-end; gap: 8px; }
 .hb-bird { flex: none; width: 92px; height: 92px; animation: ih-fly 0.7s cubic-bezier(0.22, 1.2, 0.36, 1) both, ih-bob 2.8s ease-in-out 0.7s infinite; }
 .hb-bub { flex: 1; min-width: 0; margin-bottom: 20px; padding: 14px 16px; border-radius: 20px 20px 20px 6px; background: var(--brand); color: var(--white); animation: ih-pop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) both; transform-origin: 0 100%; }
-.hb-bub small { display: block; font-size: 13px; line-height: 19.5px; font-weight: 600; color: #c9e2ff; }
-.hb-bub small b { font-size: 13px; color: var(--white); }
-.hb-ask { display: block; margin-top: 2px; font-size: 13px; line-height: 19.5px; font-weight: 500; color: #e8f3ff; word-break: keep-all; }
-.hb-text { display: block; margin-top: 4px; min-height: 48px; font-size: 17px; line-height: 25.5px; font-weight: 700; word-break: keep-all; }
+.hb-text { display: block; min-height: 51px; font-size: 17px; line-height: 25.5px; font-weight: 700; word-break: keep-all; }
 .hb-caret { display: inline-block; width: 2px; height: 18px; margin-left: 2px; vertical-align: -3px; background: var(--white); animation: hb-blink 0.8s steps(1) infinite; }
 @keyframes hb-blink { 50% { opacity: 0; } }
 .hb-sum { display: flex; align-items: baseline; justify-content: space-between; margin: 18px 0 6px; }
