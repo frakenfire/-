@@ -178,7 +178,7 @@ export function HomeScreen({
       {today ? (
         // 오늘 쪽지를 이미 본 사람의 첫 화면도 같은 하늘빛 카드와 둥실 까치로(11-26: 다시 온 사람은 옛 디자인이 그대로였다)
         <section className="ih ih--done hb">
-          {/* 12-08 사장님 B안: 까치가 말풍선으로 오늘 쪽지를 읽어 주고, 아래 분야 막대가 차오른다. 빈 막대는 '+ 받기' */}
+          {/* 12-08 사장님 B안: 까치가 말풍선으로 오늘 쪽지를 읽어 주고, 아래 분야 막대가 차오른다. 빈 칸은 '광고 보기' */}
           <div className="hb-talk">
             <img key={`b${curKey ?? ''}`} className="hb-bird" src={today.score >= 73 ? KKACHI.happy : KKACHI.base} alt="" width={92} height={92} />
             <div key={`m${curKey ?? ''}`} className="hb-bub">
@@ -204,7 +204,7 @@ export function HomeScreen({
                     <b className="num">{all.score}<i>점</i></b>
                   </button>
                 ) : null}
-                <div className="hb-sum"><b>분야별 오늘 점수</b><span>6분야 중 {todays.filter((t) => t.key).length}개 받았어요</span></div>
+                <div className="hb-sum"><b>분야별 오늘 점수</b><span>6분야 중 {todays.filter((t) => t.key).length}개 봤어요</span></div>
                 <div className="hb-rows" role="group" aria-label="분야별 쪽지">
                   {CONCERNS.map((c) => {
                     const seen = todays.find((t) => t.key === c.key);
@@ -214,7 +214,7 @@ export function HomeScreen({
                         onClick={() => (seen ? setSelKey(c.key) : onPickField?.(c.key))}>
                         <em>{c.shortName}</em>
                         {blocks(seen ? seen.score : null)}
-                        {seen ? <b className="num">{seen.score}</b> : <span className="hb-get"><AdBadge label="받기" /></span>}
+                        {seen ? <b className="num">{seen.score}</b> : <span className="hb-get"><AdBadge label="보기" /></span>}
                       </button>
                     );
                   })}

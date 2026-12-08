@@ -790,12 +790,12 @@ export default function App() {
   // 오늘 이미 본 분야면 그 대화를 다시 꺼내고, 아니면 광고 차례일 때 말풍선 예고 뒤 광고를 띄우고 그 분야로 푼다
   const [preKey, setPreKey] = useState<ConcernKey | null>(null);
 
-  // 홈 분야 '받기'(12-08 사장님: 받기 누르면 광고). 예고 한 줄 뒤 광고, 그다음 대화에서 그 분야 상황을 묻는다.
+  // 홈 분야 '보기'(12-08 사장님: 누르면 광고. '받기' 는 광고 보면 돈 주는 것처럼 읽혀서 '보기'). 예고 한 줄 뒤 광고, 그다음 대화에서 그 분야 상황을 묻는다.
   // 입구에서 광고를 봤으니 쪽지 받을 때는 안 띄운다(paidAtEntry). 광고를 못 봐도 쪽지는 열린다
   async function pickFieldFromHome(k: ConcernKey) {
     logEvent('concern_picked', { concern: k, option: '', from: 'home' });
     if (shouldShowNoteAd(getDailyDrawCount(dateKey) + 1, false)) {
-      flash(`짧은 광고 뒤에 ${findConcern(k).label} 쪽지를 받아요`);
+      flash(`짧은 광고가 끝나면 까치가 ${findConcern(k).label} 이야기를 해 줘요`);
       await wait(1200);
       try { await showRewardAd('note'); } catch (e) { reportError('homeFieldAd', e); }
       paidAtEntry.current = true;
