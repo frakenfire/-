@@ -193,7 +193,8 @@ strong {
   pointer-events: none;
 }
 .btn--primary {
-  background: var(--brand);
+  /* 12-08 A-2: 주 버튼은 검정. 파랑은 점수 한 방울만 */
+  background: var(--gray-900);
   color: var(--color-white);
   box-shadow: var(--shadow-cta);
 }
@@ -394,7 +395,7 @@ strong {
 .progress__fill {
   height: 100%;
   border-radius: 999px;
-  background: var(--brand);
+  background: var(--gray-900);
   transition: width 0.25s ease;
 }
 /* ── 토스트 ── */
@@ -1729,7 +1730,7 @@ strong {
   transform: scale(0.97);
 }
 .btn--primary:active {
-  background: var(--brand-strong);
+  background: var(--gray-800);
 }
 .act-row:active {
   background: var(--gray-100);
@@ -2216,9 +2217,9 @@ strong {
   cursor: pointer;
 }
 .seg__btn--on {
-  border-color: var(--brand);
-  background: var(--brand-soft);
-  color: var(--brand-strong);
+  border-color: var(--gray-900);
+  background: var(--gray-50);
+  color: var(--gray-900);
   font-weight: 700;
 }
 
@@ -3659,7 +3660,7 @@ strong {
 }
 .kc-bub--me {
   border-radius: 18px 4px 18px 18px;
-  background: var(--brand);
+  background: var(--gray-900);
   color: var(--white);
   font-weight: 600;
 }
@@ -3683,10 +3684,10 @@ strong {
 .kc-pick {
   min-height: 44px;
   padding: 0 16px;
-  border: 1px solid var(--brand);
+  border: 1px solid var(--gray-300);
   border-radius: 999px;
   background: var(--white);
-  color: var(--brand);
+  color: var(--gray-900);
   white-space: nowrap;
   font-family: inherit;
   font-size: 15px;
@@ -3822,7 +3823,7 @@ strong {
   font-size: 13px;
   line-height: 19.5px;
   font-weight: 600;
-  color: var(--brand);
+  color: var(--gray-700);
 }
 .kc-note__top span + span {
   color: var(--gray-500);
@@ -3841,7 +3842,7 @@ strong {
   font-size: 17px;
   line-height: 25.5px;
   font-weight: 600;
-  color: var(--brand-strong);
+  color: var(--gray-900);
   word-break: keep-all;
 }
 .kc-note__sec {
@@ -3884,10 +3885,10 @@ strong {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: var(--brand);
+  background: var(--gray-900);
 }
 .kc-note__list--no li::before {
-  background: var(--gray-400);
+  background: var(--gray-300);
 }
 .kc-note__lucky {
   margin-top: 8px;
@@ -3917,7 +3918,7 @@ strong {
   font-size: 20px;
   line-height: 29px;
   font-weight: 700;
-  color: var(--gray-900);
+  color: var(--brand-strong);
 }
 .kc-note__score span {
   margin-left: 4px;
