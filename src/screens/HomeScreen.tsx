@@ -9,7 +9,6 @@ import type { BranchRelation } from '../lib/saju.ts';
 import { buildRankingShareText } from '../lib/share.ts';
 import { findZodiac, type Zodiac } from '../data/zodiac.ts';
 import { findConcern, CONCERNS, type ConcernKey } from '../data/concerns.ts';
-import { AdBadge } from '../components/AdNotice.tsx';
 import { recentPlan } from '../lib/kkachiTalk.ts';
 import { personaKeyword } from '../data/todayPersona.ts';
 import { useEffect, useState } from 'react';
@@ -82,7 +81,7 @@ function Typed({ text }: { text: string }) {
     const id = setInterval(() => setN((v) => (v >= text.length ? (clearInterval(id), v) : v + 1)), 40);
     return () => clearInterval(id);
   }, [text]);
-  return <span className="hb-text" aria-label={text}><span aria-hidden>{text.slice(0, n)}</span>{n < text.length ? <i className="hb-caret" aria-hidden /> : null}</span>;
+  return <span className="wh-text" aria-label={text}><span aria-hidden>{text.slice(0, n)}</span>{n < text.length ? <i className="wh-caret" aria-hidden /> : null}</span>;
 }
 
 // 홈 — '클릭해서 시작'하는 호기심 히어로(물음표)를 중심으로 정리.
@@ -157,7 +156,7 @@ export function HomeScreen({
           <p className="home-hero__who">
             <span className="home-hero__who-v">{savedBirth}</span>
             <button type="button" className="home-hero__who-edit" onClick={onEditBirth}>
-              변경
+              <span>변경</span>
             </button>
           </p>
         ) : null}
@@ -167,55 +166,48 @@ export function HomeScreen({
           문장은 억지 줄바꿈(softBreak 14자)을 걷고 글자 폭에 맞춰 고르게 나눈다.
           '오늘은 손에 / 익은 방식대로' 처럼 낱말 중간이 갈라졌다(사장님 2026-10-22). */}
       {today ? (
-        // 오늘 쪽지를 이미 본 사람의 첫 화면도 같은 하늘빛 카드와 둥실 까치로(11-26: 다시 온 사람은 옛 디자인이 그대로였다)
-        <section className="ih ih--done hb">
-          {/* 12-08 사장님 B안: 까치가 말풍선으로 오늘 쪽지를 읽어 주고, 아래 분야 막대가 차오른다. 빈 칸은 '광고 보기' */}
-          <div className="hb-talk">
-            <img key={`b${curKey ?? ''}`} className="hb-bird" src={today.score >= 73 ? KKACHI.happy : KKACHI.base} alt="" width={92} height={92} />
-            <div key={`m${curKey ?? ''}`} className="hb-bub">
-              <Typed text={today.q ?? (todayKw && today.persona ? today.persona : '오늘 운세를 봤어요')} />
-            </div>
+        // 12-08 사장님 A-2: 흰 바탕에 큰 연회색 점수, 그 앞에 까치. 아래 회색 판에 분야별 쪽지가 비스듬히 놓인다
+        <section className="wh">
+          <div className="wh-stage" aria-hidden>
+            <b key={`n${curKey ?? ''}`} className="wh-big num">{today.score}</b>
+            <img key={`b${curKey ?? ''}`} className="wh-bird" src={today.score >= 73 ? KKACHI.happy : KKACHI.base} alt="" width={240} height={240} />
           </div>
-          {/* 전체는 맨 위 한 줄로 따로, 분야는 그 아래. 게이지는 칸이 하나씩 찬다(12-08 사장님) */}
-          {(() => {
-            const all = todays.find((t) => (t.key ?? null) === null);
-            const blocks = (score: number | null) => (
-              <span className="hb-gauge" aria-hidden>
-                {Array.from({ length: 10 }, (_, i) => <i key={i} className={score !== null && i < Math.round(score / 10) ? 'hb-on' : ''} style={{ animationDelay: `${0.15 + i * 0.07}s` }} />)}
-              </span>
-            );
-            return (
-              <>
-                {all ? (
-                  <button type="button" className={`hb-all${curKey === null ? ' hb-all--on' : ''}`} aria-pressed={curKey === null} onClick={() => setSelKey(null)}>
-                    <span className="hb-all__t">오늘 전체 운</span>
-                    {blocks(all.score)}
-                    <b className="num">{all.score}<i>점</i></b>
-                  </button>
-                ) : null}
-                <div className="hb-sum"><b>분야별 오늘 점수</b><span>6분야 중 {todays.filter((t) => t.key).length}개 봤어요</span></div>
-                <div className="hb-rows" role="group" aria-label="분야별 쪽지">
-                  {CONCERNS.map((c) => {
-                    const seen = todays.find((t) => t.key === c.key);
-                    const on = c.key === curKey;
-                    return (
-                      <button key={`${c.key}${on ? '-on' : ''}`} type="button" className={`hb-row${on ? ' hb-row--on' : ''}${seen ? '' : ' hb-row--new'}`} aria-pressed={on}
-                        onClick={() => (seen ? setSelKey(c.key) : onPickField?.(c.key))}>
-                        <em>{c.shortName}</em>
-                        {blocks(seen ? seen.score : null)}
-                        {seen ? <b className="num">{seen.score}</b> : <span className="hb-get"><AdBadge label="보기" /></span>}
-                      </button>
-                    );
-                  })}
+          <div className="wh-copy">
+            <small>{curKey ? `오늘의 ${findConcern(curKey).shortName} 쪽지` : '오늘 전체 쪽지'}</small>
+            <Typed key={`m${curKey ?? ''}`} text={today.q ?? (todayKw && today.persona ? today.persona : '오늘 운세를 봤어요')} />
+            <span className="wh-sc">오늘 {today.score}점</span>
+          </div>
+          <div className="wh-sheet">
+            {(() => {
+              const all = todays.find((t) => (t.key ?? null) === null);
+              return (
+                <div className="wh-sh">
+                  <b>분야별 쪽지</b>
+                  {all && curKey !== null ? (
+                    <button type="button" className="wh-all" onClick={() => setSelKey(null)}>전체 {all.score}점 보기</button>
+                  ) : <span>{todays.filter((t) => t.key).length}/6 열었어요</span>}
                 </div>
-              </>
-            );
-          })()}
-          {onReopen ? (
-            <button type="button" className="btn btn--primary hx__cta" onClick={() => onReopen(curKey)}>
-              {curKey ? `${findConcern(curKey).shortName} 대화 이어가기` : '오늘 대화 이어가기'}
-            </button>
-          ) : null}
+              );
+            })()}
+            <div className="wh-notes" role="group" aria-label="분야별 쪽지">
+              {CONCERNS.map((c) => {
+                const seen = todays.find((t) => t.key === c.key);
+                const on = c.key === curKey;
+                return (
+                  <button key={c.key} type="button" className={`wh-nt${on ? ' wh-nt--on' : ''}${seen ? '' : ' wh-nt--lk'}`} aria-pressed={on}
+                    onClick={() => (seen ? setSelKey(c.key) : onPickField?.(c.key))}>
+                    <b>{c.shortName}</b>
+                    {seen ? <span className="wh-s num">{seen.score}<small>점</small></span> : <span className="wh-o">광고 보고<br />열어 보기</span>}
+                  </button>
+                );
+              })}
+            </div>
+            {onReopen ? (
+              <button type="button" className="btn wh-cta" onClick={() => onReopen(curKey)}>
+                {curKey ? `${findConcern(curKey).shortName} 대화 이어가기` : '오늘 대화 이어가기'}
+              </button>
+            ) : null}
+          </div>
         </section>
       ) : (
         // 첫 화면(11-26 사장님: 세련되고 귀엽게, 모션도). 까치가 쪽지를 물고 날아와 둥실 떠 있고, 말풍선이 톡 튄다
