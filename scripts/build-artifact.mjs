@@ -38,10 +38,19 @@ const body = (html.match(/<body[^>]*>([\s\S]*?)<\/body>/) ?? [, '<div id="root">
   .replace(/<script[\s\S]*?<\/script>/g, '')
   .replace(/<link[^>]*>/g, '');
 
+// 미리보기에만 가짜 토스 상단 바를 단다. 토스 앱에서는 토스가 이 바를 그려 주고, 앱 안에 뒤로가기를
+// 그리면 검토에서 반려된다(10-01). ‹ 를 누르면 App 이 듣는 tn-preview-back 신호로 토스 뒤로가기와 같은 길을 간다.
+const nav = `<div class="pv-nav"><button type="button" class="pv-back" aria-label="뒤로" onclick="window.dispatchEvent(new Event('tn-preview-back'))">‹</button><b>${title}</b></div>`;
+const navCss = `.pv-nav{position:fixed;top:0;left:0;right:0;z-index:999;display:flex;align-items:center;gap:4px;height:48px;padding:0 8px;background:#fff;font:600 17px/25.5px 'Pretendard Variable',sans-serif;color:#191f28}
+.pv-back{width:44px;height:44px;border:0;background:none;font-size:32px;line-height:1;color:#191f28;cursor:pointer}
+body{padding-top:48px}`;
+
 const out = `<title>${title}</title>
 <style>
 ${sheet}
+${navCss}
 </style>
+${nav}
 ${body}
 <script type="module">
 ${script}
