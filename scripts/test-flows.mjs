@@ -9,6 +9,7 @@ page.on('pageerror', (e) => errors.push(e.message.slice(0, 120)));
 const sleep = (ms) => page.waitForTimeout(ms);
 let fails = 0;
 const check = (ok, msg) => { console.log(ok ? '  통과' : '  실패', msg); if (!ok) fails++; };
+const goTalk = async () => { const g = page.locator('.kc--next .kc-pick', { hasText: '고민 이야기할래' }); await g.first().waitFor({ timeout: 8000 }).catch(() => {}); if (await g.count()) { await g.first().click(); await page.waitForTimeout(900); } };
 const noteQ = () => page.evaluate(() => document.querySelector('.kc:not(.kc--past) .kc-note__q')?.textContent ?? '');
 const chatText = () => page.evaluate(() => document.querySelector('.kc:not(.kc--past)')?.innerText ?? '');
 const pickCount = () => page.locator('.kc:not(.kc--past) .kc-pick').count();
@@ -27,6 +28,7 @@ async function toResultFromConcern(ci, oi) {
     await page.locator('.concern-row').nth(ci).click(); await sleep(600);
     if (await page.locator('.opt-row').count()) { await page.locator('.opt-row').nth(oi).click(); await sleep(1200); }
   } else {
+    await goTalk();
     await page.locator('.kc--next .kc-pick').nth(ci).click(); await sleep(800);
     await page.locator('.kc--next .kc-pick').nth(oi).click();
   }
@@ -55,7 +57,10 @@ await page.locator('button.btn--primary').click(); await sleep(800);
 check(await page.locator('.note-grid > *').count() === 0, '쪽지 고르기 화면이 없다');
 await page.locator('.kc--next .kc-pick').first().waitFor({ timeout: 40000 });
 check(await page.locator('.kc--next .kc-note').count() === 1, '까치가 물어 온 쪽지가 대화창에 있다');
-check(/오늘 전체 운은 \d+점/.test(await page.locator('.kc--next').innerText()), '쪽지를 뽑으면 까치가 오늘 전체부터 말한다');
+check(/궁금한 게 있으면 물어보세요/.test(await page.locator('.kc--next').innerText()), '쪽지를 준 다음 까치가 궁금한 걸 물어보라고 한다');
+await page.locator('.kc--next .kc-pick', { hasText: /점이에요/ }).first().click(); await sleep(2500);
+check(/가장 높고/.test(await page.locator('.kc--next').innerText()), '점수를 물으면 까치가 이유를 답한다');
+await goTalk();
 await page.locator('.kc--next .kc-pick', { hasText: '연애' }).first().click(); await sleep(1200);
 await page.locator('.kc--next .kc-pick').nth(1).click();
 await page.locator('.kc:not(.kc--past) .kc-note__q').waitFor({ timeout: 30000 }); await sleep(800);

@@ -4,6 +4,7 @@ import { chromium } from 'playwright-core';
 const b = await chromium.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe' });
 const page = await b.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 const sleep = (ms) => page.waitForTimeout(ms);
+const goTalk = async () => { const g = page.locator('.kc--next .kc-pick', { hasText: '고민 이야기할래' }); await g.first().waitFor({ timeout: 8000 }).catch(() => {}); if (await g.count()) { await g.first().click(); await page.waitForTimeout(900); } };
 const errs = [];
 page.on('pageerror', (e) => errs.push(String(e)));
 let fails = 0;
@@ -19,6 +20,7 @@ await page.getByRole('button', { name: '여자' }).first().click();
 await page.locator('button.btn--primary').click(); await sleep(700);
 // 12-07: 까치가 쪽지를 물어 오고 대화에서 분야(연애)와 상황을 고른다
 await page.locator('.kc--next .kc-pick').first().waitFor({ timeout: 40000 });
+await goTalk();
 await page.locator('.kc--next .kc-pick').nth(2).click(); await sleep(1200);
 await page.locator('.kc--next .kc-pick').nth(1).click();
 await page.locator('.kc:not(.kc--past) .kc-note__q').waitFor({ timeout: 30000 });

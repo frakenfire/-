@@ -253,14 +253,13 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
   const daily = result.daily;
   const sorted = [...three].sort((a, b) => b.score - a.score);
   const dayAnimal = (findZodiac(BRANCHES[ganzhiIndexFromDateKey(todayKey()) % 12].animal)?.label ?? '').replace(/띠$/, '');
-  const overallTalk = daily
+  // 쪽지를 먼저 주고, 궁금한 걸 눌러 물으면 까치가 답한다(12-08 사장님: 카드 먼저, 그다음 질문 티키타카)
+  const overallTalk: { q: string; a: string[] }[] = daily
     ? [
-        `오늘은 ${ELEMENT_KO[daily.iljin.stemEl]} 기운이 들어오는 ${dayAnimal}의 날이에요. ${userName ? `${userName}님 ` : ''}사주로 보면 ${daily.reading.title}${hasBatchim(daily.reading.title) ? '이에요' : '예요'}.`,
-        daily.reading.body,
-        FIT_TALK[daily.fit],
-        `그래서 오늘 전체 운은 ${headScore}점이에요. 분야별로는 ${sorted[0].label} ${sorted[0].score}점이 가장 높고, ${sorted[2].label} ${sorted[2].score}점이 가장 낮아요.`,
+        { q: '오늘은 어떤 날이에요?', a: [`오늘은 ${ELEMENT_KO[daily.iljin.stemEl]} 기운이 들어오는 ${dayAnimal}의 날이에요. ${userName ? `${userName}님 ` : ''}사주로 보면 ${daily.reading.title}${hasBatchim(daily.reading.title) ? '이에요' : '예요'}.`, daily.reading.body] },
+        { q: `왜 ${headScore}점이에요?`, a: [FIT_TALK[daily.fit], `분야별로는 ${sorted[0].label} ${sorted[0].score}점이 가장 높고, ${sorted[2].label} ${sorted[2].score}점이 가장 낮아요.`] },
       ]
-    : [result.reading.overall, `오늘 전체 운은 ${headScore}점이에요.`];
+    : [{ q: '오늘 어떤 날이에요?', a: [result.reading.overall] }];
   // 오늘 앞에서 본 다른 분야 대화(지금 대화는 빼고). 분야를 바꾸면 그 대화 위에 그대로 붙는다
   const nowCk = deep ? `${deep.concernKey}/${deep.read.optionKey ?? ''}/${note.id}` : '';
   const past = useMemo(() => (chatMode ? loadThread(todayKey()).filter((t) => t.ck !== nowCk) : []), [chatMode, nowCk]);

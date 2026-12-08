@@ -6,6 +6,7 @@ const page = await b.newPage({ viewport: { width: 390, height: 844 }, isMobile: 
 const sleep = (ms) => page.waitForTimeout(ms);
 let fails = 0;
 const check = (ok, msg) => { console.log(ok ? '  통과' : '  실패', msg); if (!ok) fails++; };
+const goTalk = async () => { const g = page.locator('.kc--next .kc-pick', { hasText: '고민 이야기할래' }); await g.first().waitFor({ timeout: 8000 }).catch(() => {}); if (await g.count()) { await g.first().click(); await page.waitForTimeout(900); } };
 async function open(ci, oi) {
   await page.locator('.concern-row, .kc--next .kc-pick').first().waitFor({ timeout: 40000 });
   if (await page.locator('.concern-row').count()) {
@@ -16,6 +17,7 @@ async function open(ci, oi) {
   } else {
     // 첫 입구(12-07): 까치가 쪽지를 물어 오고, 대화에서 분야와 상황을 고른다
     await page.locator('.kc--next .kc-pick').first().waitFor({ timeout: 40000 });
+    await goTalk();
     await page.locator('.kc--next .kc-pick').nth(ci).click(); await sleep(1200);
     await page.locator('.kc--next .kc-pick').nth(oi).click();
   }

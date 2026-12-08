@@ -12,6 +12,7 @@ await page.route(/script\.google\.com/, (r) => r.abort());
 const errs = [];
 page.on('pageerror', (e) => errs.push(String(e)));
 const sleep = (ms) => page.waitForTimeout(ms);
+const goTalk = async () => { const g = page.locator('.kc--next .kc-pick', { hasText: '고민 이야기할래' }); await g.first().waitFor({ timeout: 8000 }).catch(() => {}); if (await g.count()) { await g.first().click(); await page.waitForTimeout(900); } };
 let n = 0;
 async function snap(name) {
   n += 1;
@@ -39,6 +40,7 @@ await snap('A-home');
 await page.getByRole('button', { name: /이어 보기|다시 보기/ }).first().click(); await sleep(1500);
 await snap('A-resume');
 
+await goTalk();
 await page.locator('.kc--next .kc-pick', { hasText: '연애' }).first().click(); await sleep(1200);
 await page.locator('.kc--next .kc-pick').nth(1).click();
 await page.locator('.kc:not(.kc--past) .kc-pick').first().waitFor({ timeout: 30000 }); await sleep(800);

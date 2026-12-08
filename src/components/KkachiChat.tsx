@@ -142,6 +142,7 @@ function saveThread(dateKey: string, ck: string, el: HTMLElement | null) {
 
 const PROMO_LINE = POINT_CHAT;
 const STOP_LABEL = '다른 고민 이야기할래';
+const GO_TALK = '고민 이야기할래';
 const NOTI_YES = '응, 알려 줘';
 const NOTI_NO = '괜찮아';
 // '괜찮아' 는 토스 동의 창을 띄우기 전이라 한 번 더 묻는다. 사흘 뒤에 한 번만(두 번 거절하면 더 안 묻는다)
@@ -900,7 +901,7 @@ export function Arriving({ name, ad }: { name: string | null; ad: boolean }) {
 
 // 하루 첫 대화. 까치가 물어 온 쪽지를 건네고, 오늘 전체 운이 왜 그런지 말한 뒤, 분야를 물어 같은 창에서 잇는다
 // (12-07 사장님: 쪽지 고르기 없이 까치가 물어 오고, 전체 운은 무슨 기운인지 더 이야기하고, 대화창 위주로)
-export function NextChat({ card, talk, dateKey, drawn, adNext, onNext, preKey = null }: { card: ReactNode; talk: string[]; dateKey: string; drawn: string[]; adNext: boolean; onNext: (key: ConcernKey, option: string | null) => void; preKey?: ConcernKey | null }) {
+export function NextChat({ card, talk, dateKey, drawn, adNext, onNext, preKey = null }: { card: ReactNode; talk: { q: string; a: string[] }[]; dateKey: string; drawn: string[]; adNext: boolean; onNext: (key: ConcernKey, option: string | null) => void; preKey?: ConcernKey | null }) {
   // 홈에서 분야를 골라 왔으면 그 분야를 고른 채로 열어 상황만 묻는다
   const [key, setKey] = useState<ConcernKey | null>(preKey);
   const [opt, setOpt] = useState<string | null>(null);
@@ -912,15 +913,28 @@ export function NextChat({ card, talk, dateKey, drawn, adNext, onNext, preKey = 
   const [more] = useState(() => drawn.length > 0 && loadThread(dateKey).length > 0);
   const [past] = useState(() => (more ? loadThread(dateKey).filter((t) => t.ck !== 'more') : []));
   const seenKey = `noneSeen:${dateKey}`;
+  // 쪽지 카드를 먼저 주고, 궁금한 걸 눌러 물으면 까치가 답한다. 고민 이야기로 넘어가면 분야를 묻는다(12-08 사장님: 질문 티키타카)
+  const askKey = `noneAsk:${dateKey}`;
+  const [asked, setAsked] = useState<string[]>(() => { try { return JSON.parse(loadTalk(askKey) ?? '[]') as string[]; } catch { return []; } });
+  const ask = (q: string) => { const next = [...asked, q]; setAsked(next); saveTalk(askKey, JSON.stringify(next)); };
+  const go = more || !!preKey || asked.includes(GO_TALK);
   const items: ReactNode[] = more
     ? [<Bot face={KKACHI.base}>다른 분야도 이야기해 볼까요?</Bot>]
     : [
         <Bot face={KKACHI.happy}>오늘 쪽지 물어 왔어요!</Bot>,
         <Note>{card}</Note>,
-        ...talk.map((t) => <Bot face={KKACHI.base}><Lines text={t} /></Bot>),
-        <Bot face={KKACHI.base}>어떤 분야부터 이야기해 볼까요?</Bot>,
+        <Bot face={KKACHI.base}>쪽지 보고 궁금한 게 있으면 물어보세요.</Bot>,
       ];
-  if (!c) items.push(<Pick options={CONCERNS.map((x) => x.label)} onStop={null} onPick={(v) => setKey(CONCERNS.find((x) => x.label === v)!.key)} />);
+  if (!more) {
+    for (const q of asked) {
+      items.push(<Me text={q} />);
+      const t = talk.find((x) => x.q === q);
+      if (t) items.push(...t.a.map((a) => <Bot face={KKACHI.base}><Lines text={a} /></Bot>));
+    }
+    if (!go) items.push(<Pick options={[...talk.map((x) => x.q).filter((q) => !asked.includes(q)), GO_TALK]} onStop={null} onPick={ask} />);
+    else items.push(<Bot face={KKACHI.base}>어떤 분야부터 이야기해 볼까요?</Bot>);
+  }
+  if (!go) { /* 궁금한 것을 묻는 중 */ } else if (!c) items.push(<Pick options={CONCERNS.map((x) => x.label)} onStop={null} onPick={(v) => setKey(CONCERNS.find((x) => x.label === v)!.key)} />);
   else {
     items.push(<Me text={c.label} />);
     if (again) items.push(<Bot face={KKACHI.happy}>아까 나눈 {c.label} 이야기를 다시 꺼낼게요.</Bot>);

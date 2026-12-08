@@ -23,6 +23,12 @@ await page.locator('button.btn--primary').click(); await sleep(1500);
 await snap('arrive');
 await page.locator('.kc--next .kc-pick').first().waitFor({ timeout: 40000 }); await sleep(500);
 console.log(await page.evaluate(() => [...document.querySelectorAll('.kc-note')].map((e) => e.innerText).join(' / ')));
+// 쪽지를 받은 뒤 궁금한 걸 하나씩 물어본다(12-08 티키타카)
+for (const q of [/어떤 날이에요/, /점이에요/, /고민 이야기할래/]) {
+  const b = page.locator('.kc--next .kc-pick', { hasText: q });
+  if (await b.count()) { await b.first().click(); await sleep(4500); }
+}
+await page.locator('.kc--next').screenshot({ path: `${dir}/chat-full.png` });
 await page.evaluate(() => scrollTo(0, 0)); await sleep(300);
 for (let i = 0; i < 6; i++) {
   await snap(`chat-${i}`);
