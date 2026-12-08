@@ -56,6 +56,7 @@ import { STEMS, BRANCHES } from '../lib/saju.ts';
 import { withJosa, hasBatchim } from '../lib/josa.ts';
 import { ELEMENT_KO, ganzhiIndexFromDateKey } from '../lib/saju.ts';
 import { findZodiac } from '../data/zodiac.ts';
+import { DAY_MASTER_BY_INDEX } from '../data/dayMaster.ts';
 import { OHAENG } from '../data/ohaeng.ts';
 import { todayIntroOf } from '../data/todayIntro.ts';
 import type { Element } from '../lib/saju.ts';
@@ -260,6 +261,19 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
         { q: `왜 ${headScore}점이에요?`, a: [FIT_TALK[daily.fit], `분야별로는 ${sorted[0].label} ${sorted[0].score}점이 가장 높고, ${sorted[2].label} ${sorted[2].score}점이 가장 낮아요.`] },
       ]
     : [{ q: '오늘 어떤 날이에요?', a: [result.reading.overall] }];
+  // AI 에 넘기는 오늘 쪽지 내용. 이름과 생일은 넘기지 않는다
+  const noneCtx = [
+    `오늘 날짜: ${dateLabel(todayKey())}`,
+    '고민: 아직 안 고름(오늘 전체 운을 묻는 중이다. 특정 분야나 관계를 지어내지 않는다)',
+    daily ? `내 타고난 성질(일간, 오늘과 상관없이 늘 같은 것): ${DAY_MASTER_BY_INDEX[daily.myStem].name}. ${DAY_MASTER_BY_INDEX[daily.myStem].nature}` : '',
+    daily ? `오늘 들어오는 기운: ${ELEMENT_KO[daily.iljin.stemEl]} 기운, ${dayAnimal}의 날` : '',
+    daily ? `내 사주로 본 오늘: ${daily.reading.title}. ${daily.reading.body}` : `오늘 풀이: ${result.reading.overall}`,
+    daily ? `점수 이유: ${FIT_TALK[daily.fit]}` : '',
+    `오늘 전체 운: ${headScore}점. 분야별 ${three.map((t) => `${t.label} ${t.score}점`).join(', ')}`,
+    `쪽지 결론: ${msgHead}${msgRest ? ` ${msgRest}` : ''}`,
+    `오늘 할 일: ${noteDos.join(' / ')}`,
+    `하지 말아야 할 일: ${noteDonts.join(' / ')}`,
+  ].filter(Boolean).join('\n');
   // 오늘 앞에서 본 다른 분야 대화(지금 대화는 빼고). 분야를 바꾸면 그 대화 위에 그대로 붙는다
   const nowCk = deep ? `${deep.concernKey}/${deep.read.optionKey ?? ''}/${note.id}` : '';
   const past = useMemo(() => (chatMode ? loadThread(todayKey()).filter((t) => t.ck !== nowCk) : []), [chatMode, nowCk]);
@@ -326,7 +340,7 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
         />
         </>
       ) : noneChat && onNext ? (
-        <NextChat card={card} talk={overallTalk} dateKey={todayKey()} drawn={drawn ?? []} adNext={adNext} onNext={onNext} preKey={preKey} />
+        <NextChat card={card} talk={overallTalk} ctx={noneCtx} dateKey={todayKey()} drawn={drawn ?? []} adNext={adNext} onNext={onNext} preKey={preKey} />
       ) : (
       <>
       {/* 첫 화면은 눈 갈 곳 하나. 코스타처럼 큰 한 줄, 해볼 것과 참을 것은 상자 없이 두 칸.

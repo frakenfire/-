@@ -16,7 +16,7 @@ import type { Band } from '../lib/timing.ts';
 export const LUCK_NAME: Record<ConcernKey, string> = {
   work: '직장운',
   money: '금전운',
-  love: '연애운',
+  love: '애정운',
   people: '대인운',
   health: '건강운',
   mind: '마음운',

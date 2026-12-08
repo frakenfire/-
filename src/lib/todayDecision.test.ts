@@ -56,7 +56,7 @@ const fields = (d: TodayDecision) => [
 ] as const;
 
 test('조합을 빠짐없이 돌았다', () => {
-  assert.equal(ALL.filter((x) => x.concern).length, 720);
+  assert.equal(ALL.filter((x) => x.concern).length, 780);
   assert.equal(ALL.filter((x) => !x.concern).length, 10, '일반 쪽지 열 칸이 다 안 모였어요');
 });
 

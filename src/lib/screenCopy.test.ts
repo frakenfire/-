@@ -229,7 +229,7 @@ test('상황마다 답도 다르고, 밴드마다 또 갈린다', () => {
     }
   }
   // 고민 여섯 x 상황 넷 x 밴드 셋 x 네 벌
-  assert.equal(seen.size, 72 * PICKS.length, `${seen.size}개만 있어요`);
+  assert.equal(seen.size, 78 * PICKS.length, `${seen.size}개만 있어요`);
 });
 
 test('네 벌 모두 오늘 하나만 놓고 단언하고, 두 줄이 같은 말을 되풀이하지 않는다', () => {

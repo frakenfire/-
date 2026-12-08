@@ -3,6 +3,7 @@ import { todayKey } from '../lib/dateSeed.ts';
 import { promoOn, pointTotal } from '../lib/toss.ts';
 import { nextPoint, POINT_LINES } from '../lib/pointPolicy.ts';
 import { Sentences } from './Sentences.tsx';
+import { shieldCount } from '../lib/storage.ts';
 
 // 오늘까지 7일. 도장 줄에 쓴다.
 function lastWeek(today: string): { key: string; label: string }[] {
@@ -63,13 +64,15 @@ export function StampCard({ stamps, streak, yesterdayDone = 0, id, note = true }
         })}
       </ol>
       {giftLine ? <Sentences className="rn-gift" text={giftLine} /> : null}
+      {/* 보호막(12-08). 7일째마다 하나, 하루 빠진 날 연속을 지켜 준다. 광고와 묶지 않는다 */}
+      <p className="rn-shield"><Icon name="shield" size={16} /><span>{shieldCount() ? '보호막 1개가 있어요. 하루 빠져도 연속 출석이 이어져요.' : '7일 연속 출석하면 보호막을 받아요. 하루 빠져도 연속이 이어져요.'}</span></p>
       {/* 포인트 조건과 고지는 접어 둔다(12-04 사장님: 회색 글 덩어리가 싸 보인다). 받은 게 있을 때만 합계를 보인다 */}
       {promoOn() && pointTotal() > 0 ? <p className="rn-gift__total">지금까지 받은 토스 포인트 <b className="num">{pointTotal()}</b>원</p> : null}
       {promoOn() && note ? (
         <details className="rn-ptinfo">
           <summary>토스 포인트 안내</summary>
           {/* 한 문장 한 줄(12-04 사장님: 줄바꿈과 정렬) */}
-          {[...POINT_LINES, '7일이 지나면 다시 3일째부터 받아요.', '하루라도 빠지면 처음부터 다시 세요.', '부정한 방법으로 참여하면 지급되지 않아요.', '예산이 다 쓰이면 일찍 끝날 수 있어요.', '사전 고지 없이 중단될 수 있어요.'].map((t) => <p key={t}>{t}</p>)}
+          {[...POINT_LINES, '7일이 지나면 다시 3일째부터 받아요.', '하루라도 빠지면 처음부터 다시 세요.', '보호막이 있으면 하루 빠진 날은 막아 줘요.', '부정한 방법으로 참여하면 지급되지 않아요.', '예산이 다 쓰이면 일찍 끝날 수 있어요.', '사전 고지 없이 중단될 수 있어요.'].map((t) => <p key={t}>{t}</p>)}
         </details>
       ) : null}
       {yesterdayDone > 0 ? <p className="rn-stamps__hint">어제는 할 일 {yesterdayDone}개를 했어요.</p> : null}

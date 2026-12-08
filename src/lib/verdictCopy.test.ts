@@ -14,14 +14,14 @@ const ALL = CONCERNS.flatMap((c) =>
     }))));
 
 test('고민 여섯 x 상황 넷 x 판정 셋을 다 채웠다', () => {
-  assert.equal(ALL.length, 72, `${ALL.length}줄만 있어요`);
+  assert.equal(ALL.length, 78, `${ALL.length}줄만 있어요`);
 });
 
 test('일흔두 줄이 전부 다른 말이다', () => {
   const heads = ALL.map((x) => x.head);
   const subs = ALL.map((x) => x.sub);
-  assert.equal(new Set(heads).size, 72, '큰 글자가 겹쳐요');
-  assert.equal(new Set(subs).size, 72, '설명 줄이 겹쳐요');
+  assert.equal(new Set(heads).size, 78, '큰 글자가 겹쳐요');
+  assert.equal(new Set(subs).size, 78, '설명 줄이 겹쳐요');
 });
 
 test("'남아요' 로 이득을 말하지 않는다", () => {

@@ -65,7 +65,7 @@ const ITEMS = [
   '작은 간식',
 ];
 const CATEGORY_META = [
-  { key: 'love', label: '연애운', emoji: '' },
+  { key: 'love', label: '애정운', emoji: '' },
   { key: 'money', label: '금전운', emoji: '' },
   { key: 'work', label: '직장운', emoji: '' },
   { key: 'health', label: '건강운', emoji: '' },

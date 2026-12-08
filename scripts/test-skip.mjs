@@ -52,7 +52,7 @@ await page.evaluate(() => {
   }
 });
 await page.goto('http://localhost:5173/'); await sleep(1500);
-await page.getByRole('button', { name: /쪽지 열기|다른 고민도 보기/ }).first().click(); await sleep(800);
+await page.getByRole('button', { name: /쪽지 열기|오늘 대화 이어가기/ }).first().click(); await sleep(800);
 if (await page.getByRole('button', { name: /정보로 볼게요/ }).count()) { await page.getByRole('button', { name: /정보로 볼게요/ }).first().click(); await sleep(800); }
 await open(2, 1);
 await page.locator('.kc:not(.kc--past) .kc-pick').first().waitFor({ timeout: 20000 });

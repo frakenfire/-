@@ -3264,7 +3264,6 @@ strong {
 .hx { position: relative; display: flex; flex-direction: column; align-items: flex-start; margin-bottom: 20px; padding: 24px 20px 20px; border-radius: 20px; border: 1.5px solid var(--gray-900); background: var(--white); }
 @keyframes hx-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
 .hx__cta { width: 100%; margin-top: 16px; }
-.hx__cta--sub { margin-top: 8px; }
 
 .hx__score { display: flex; align-items: center; gap: 16px; margin-top: 14px; width: 100%; }
 .hx__ring { position: relative; flex: none; display: flex; align-items: baseline; justify-content: center; width: 104px; height: 104px; padding-top: 28px; border-radius: 50%; background: conic-gradient(#3182f6 var(--p), #e5e8eb 0); }
@@ -3995,8 +3994,6 @@ strong {
 .hm-more__t { font-size: 17px; line-height: 25.5px; font-weight: 600; color: var(--gray-900); }
 .hm-more__s { font-size: 14px; line-height: 21px; color: var(--gray-600); word-break: keep-all; }
 .hm-more__c { color: var(--gray-400); font-size: 18px; }
-.hcl__head { padding: 12px 20px 0; }
-.hcl__ad { display: flex; align-items: center; gap: 6px; padding: 4px 20px 4px; font-size: 13px; line-height: 19.5px; color: var(--gray-600); }
 
 /* 까치가 기억하는 것(12-03) */
 .kc-mem { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin: 0 0 var(--space-4); }
@@ -4024,3 +4021,5 @@ strong {
 .kc--past + .kc { margin-top: 0; padding-top: var(--space-2); }
 
 .kc--next { margin-top: 28px; }
+.rn-shield { display: flex; align-items: center; gap: 6px; margin: 10px 0 0; font-size: 13px; line-height: 19.5px; font-weight: 600; color: var(--gray-600); word-break: keep-all; }
+.rn-shield svg { flex: none; color: var(--brand-strong); }

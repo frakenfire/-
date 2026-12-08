@@ -8,8 +8,7 @@ import { sajuToday, dailyZodiacRanking } from '../lib/saju.ts';
 import type { BranchRelation } from '../lib/saju.ts';
 import { buildRankingShareText } from '../lib/share.ts';
 import { findZodiac, type Zodiac } from '../data/zodiac.ts';
-import { CONCERNS, findConcern, type ConcernKey } from '../data/concerns.ts';
-import { AdBadge } from '../components/AdNotice.tsx';
+import { findConcern, type ConcernKey } from '../data/concerns.ts';
 import { recentPlan } from '../lib/kkachiTalk.ts';
 import { personaKeyword } from '../data/todayPersona.ts';
 import { useState } from 'react';
@@ -67,11 +66,6 @@ type Props = {
   stamps?: string[];
   /** 어제 해본 것 개수 */
   yesterdayDone?: number;
-  /** 오늘 이미 이야기한 분야. 홈에서 분야를 바로 고르게 한다(12-07) */
-  drawn?: string[];
-  onConcern?: (key: ConcernKey) => void;
-  /** 새 분야를 열 때 광고가 나오는지. 나오면 고르기 전에 알린다 */
-  adNext?: boolean;
 };
 
 // 홈 — '클릭해서 시작'하는 호기심 히어로(물음표)를 중심으로 정리.
@@ -91,9 +85,6 @@ export function HomeScreen({
   today = null,
   stamps = [],
   yesterdayDone = 0,
-  drawn = [],
-  onConcern,
-  adNext = false,
 }: Props) {
   // 오늘 이미 뽑았으면 그 결과를 히어로 카드에도 반영한다(잠긴 ?  실제 값).
   // 주간 캘린더는 띠가 있어야 계산된다. 잠금 상태에서도 미리 계산해두면
@@ -176,14 +167,9 @@ export function HomeScreen({
           </div>
           {onReopen ? (
             <button type="button" className="btn btn--primary hx__cta" onClick={onReopen}>
-              {talkDone ? '오늘 쪽지 다시 보기' : '오늘 쪽지 이어 보기'}
+              오늘 대화 이어가기
             </button>
           ) : null}
-          {onConcern ? null : (
-            <button type="button" className="btn btn--weak hx__cta hx__cta--sub" onClick={() => onStart()}>
-              다른 고민도 보기
-            </button>
-          )}
         </section>
       ) : (
         // 첫 화면(11-26 사장님: 세련되고 귀엽게, 모션도). 까치가 쪽지를 물고 날아와 둥실 떠 있고, 말풍선이 톡 튄다
@@ -204,7 +190,7 @@ export function HomeScreen({
           )}
           {/* 첫 입구는 하나. 쪽지를 뽑으면 오늘 전체부터 보고 까치와 분야를 고른다(12-07). 어제 정한 일이 있으면 그 고민 대화로 */}
           <button type="button" className="btn btn--primary hx__cta ih__cta" onClick={() => onStart(todayNoteName || follow ? undefined : 'none')}>
-            {todayNoteName ? '다른 고민도 보기' : '오늘 쪽지 열기'}
+            {todayNoteName ? '오늘 대화 이어가기' : '오늘 쪽지 열기'}
           </button>
           {!todayNoteName ? (
             <ol className="ih__steps">
@@ -213,33 +199,10 @@ export function HomeScreen({
               <li><b>3</b>까치랑 이야기</li>
             </ol>
           ) : null}
-          {todayNoteName && onReopen ? (
-            <button type="button" className="btn btn--weak hx__cta hx__cta--sub" onClick={onReopen}>
-              오늘 뽑은 {todayNoteName} 쪽지 다시 보기
-            </button>
-          ) : null}
         </section>
       )}
 
 
-
-      {/* 다른 고민은 버튼 하나 뒤에 숨기지 않고 분야를 바로 보여 준다(12-07 사장님: 다른 고민을 잘 볼 수 있게).
-          토스 목록 모양(제목·설명·오른쪽 ›)으로 아래 보관함 카드와 같은 꼴. 누르면 오늘 대화창 맨 밑에서 까치가 그 분야 이야기를 잇는다 */}
-      {today && onConcern ? (
-        <section className="sec-card hm-more" aria-label="다른 고민">
-          <p className="cat4__head hcl__head">다른 고민도 까치랑 이야기해요</p>
-          {adNext ? <p className="hcl__ad"><AdBadge label="광고" /> 새 분야는 짧은 광고를 보고 열려요.</p> : null}
-          {CONCERNS.map((c) => (
-            <button key={c.key} type="button" className="hm-more__row hcl__row" onClick={() => onConcern(c.key)}>
-              <span className="hm-more__body">
-                <span className="hm-more__t">{c.label}</span>
-                <span className="hm-more__s">{drawn.includes(c.key) ? '오늘 이야기했어요. 누르면 이어서 봐요.' : c.hook}</span>
-              </span>
-              <span className="hm-more__c" aria-hidden>›</span>
-            </button>
-          ))}
-        </section>
-      ) : null}
 
       <StampCard stamps={stamps} streak={streak} yesterdayDone={yesterdayDone} id="home-stamp" />
 

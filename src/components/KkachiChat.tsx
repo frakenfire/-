@@ -26,7 +26,7 @@ import { promoOn, type NotiAgreement } from '../lib/toss.ts';
 import { POINT_CHAT } from '../lib/pointPolicy.ts';
 
 
-const LUCK_NAME: Record<ConcernKey, string> = { love: '연애운', work: '직장운', money: '금전운', people: '대인운', health: '건강운', mind: '마음운' };
+const LUCK_NAME: Record<ConcernKey, string> = { love: '애정운', work: '직장운', money: '금전운', people: '대인운', health: '건강운', mind: '마음운' };
 // 오늘 들어온 기운이 나에게 무슨 날인지, 쉬운 말로(왜 그런가요 칸)
 const GROUP_DAY: Record<GodGroup, string> = {
   self: '친구나 동료처럼 가까운 사람들이 자꾸 눈에 들어오는',
@@ -143,6 +143,9 @@ function saveThread(dateKey: string, ck: string, el: HTMLElement | null) {
 const PROMO_LINE = POINT_CHAT;
 const STOP_LABEL = '다른 고민 이야기할래';
 const GO_TALK = '고민 이야기할래';
+// 첫 쪽지 대화의 AI 질문. 무료 수는 고민 대화보다 적게 둔다(AI 값이 영업이익 40% 안에 들게)
+const NONE_FREE = 2;
+const NONE_SEED = ['나는 원래 어떤 사람이에요?', '오늘 할 일 중 하나만 고르면요?'];
 const NOTI_YES = '응, 알려 줘';
 const NOTI_NO = '괜찮아';
 // '괜찮아' 는 토스 동의 창을 띄우기 전이라 한 번 더 묻는다. 사흘 뒤에 한 번만(두 번 거절하면 더 안 묻는다)
@@ -199,6 +202,7 @@ function Me({ text }: { text: string }) {
 // 고를 버튼과, 언제든 대화를 끝낼 수 있는 '오늘은 그만할래'(사장님 11-25: 그만하고 싶을 때 중단할 수 있어야)
 // 이 글자로 시작하는 버튼은 광고를 보는 버튼이다(버튼에 '광고' 표시를 단다)
 const AD_MARK = '광고 보고 ';
+const NONE_MORE = `${AD_MARK}${AI_PER_AD}번 더 물어보기`;
 
 function Pick({ options, onPick, onStop }: { options: string[]; onPick: (v: string) => void; onStop: (() => void) | null }) {
   return (
@@ -901,7 +905,7 @@ export function Arriving({ name, ad }: { name: string | null; ad: boolean }) {
 
 // 하루 첫 대화. 까치가 물어 온 쪽지를 건네고, 오늘 전체 운이 왜 그런지 말한 뒤, 분야를 물어 같은 창에서 잇는다
 // (12-07 사장님: 쪽지 고르기 없이 까치가 물어 오고, 전체 운은 무슨 기운인지 더 이야기하고, 대화창 위주로)
-export function NextChat({ card, talk, dateKey, drawn, adNext, onNext, preKey = null }: { card: ReactNode; talk: { q: string; a: string[] }[]; dateKey: string; drawn: string[]; adNext: boolean; onNext: (key: ConcernKey, option: string | null) => void; preKey?: ConcernKey | null }) {
+export function NextChat({ card, talk, ctx = '', dateKey, drawn, adNext, onNext, preKey = null }: { card: ReactNode; talk: { q: string; a: string[] }[]; ctx?: string; dateKey: string; drawn: string[]; adNext: boolean; onNext: (key: ConcernKey, option: string | null) => void; preKey?: ConcernKey | null }) {
   // 홈에서 분야를 골라 왔으면 그 분야를 고른 채로 열어 상황만 묻는다
   const [key, setKey] = useState<ConcernKey | null>(preKey);
   const [opt, setOpt] = useState<string | null>(null);
@@ -916,23 +920,70 @@ export function NextChat({ card, talk, dateKey, drawn, adNext, onNext, preKey = 
   // 쪽지 카드를 먼저 주고, 궁금한 걸 눌러 물으면 까치가 답한다. 고민 이야기로 넘어가면 분야를 묻는다(12-08 사장님: 질문 티키타카)
   const askKey = `noneAsk:${dateKey}`;
   const [asked, setAsked] = useState<string[]>(() => { try { return JSON.parse(loadTalk(askKey) ?? '[]') as string[]; } catch { return []; } });
-  const ask = (q: string) => { const next = [...asked, q]; setAsked(next); saveTalk(askKey, JSON.stringify(next)); };
+  // 정해 둔 답이 없는 질문은 AI 가 쓴다. 하루 NONE_FREE 번 무료, 그다음은 광고 한 번에 AI_PER_AD 번씩 MAX_ADS 번까지(12-08 사장님: 광고 유도하되 한도)
+  const readJson = <T,>(k: string, d: T): T => { try { return (JSON.parse(loadTalk(k) ?? 'null') as T) ?? d; } catch { return d; } };
+  const [ai, setAi] = useState<Record<string, string>>(() => readJson(`noneAi:${dateKey}`, {}));
+  const [nexts, setNexts] = useState<string[]>(() => readJson(`noneAiNext:${dateKey}`, []));
+  const [bonus, setBonus] = useState(() => Number(loadTalk(`aibonus:${dateKey}:none`) ?? '0') || 0);
+  const [pending, setPending] = useState<string | null>(null);
+  const [adFail, setAdFail] = useState(false);
+  const isFixed = (q: string) => q === GO_TALK || talk.some((x) => x.q === q);
+  const askAI = async (q: string, hist: string[]) => {
+    setPending(q);
+    const history: AiTurn[] = hist.filter((x) => ai[x]).map((x) => ({ q: x, a: ai[x] }));
+    const [r] = await Promise.all([askKkachi(q, ctx, history), new Promise((res) => window.setTimeout(res, 1200))]);
+    if (r) {
+      setAi((m) => { const nx = { ...m, [q]: r.a }; saveTalk(`noneAi:${dateKey}`, JSON.stringify(nx)); return nx; });
+      saveTalk(`noneAiNext:${dateKey}`, JSON.stringify(r.next));
+      setNexts(r.next);
+    }
+    setPending(null);
+  };
+  const ask = (q: string) => {
+    if (q === NONE_MORE) {
+      void showRewardAd('concern').then((r) => {
+        if (isRewarded(r) || isUnsupportedFreePass(r) || isNoFillFreePass(r)) { const nb = bonus + 1; saveTalk(`aibonus:${dateKey}:none`, String(nb)); setBonus(nb); setAdFail(false); }
+        else setAdFail(true);
+      });
+      return;
+    }
+    const next = [...asked, q]; setAsked(next); saveTalk(askKey, JSON.stringify(next));
+    if (!isFixed(q)) void askAI(q, asked);
+  };
   const go = more || !!preKey || asked.includes(GO_TALK);
   const items: ReactNode[] = more
     ? [<Bot face={KKACHI.base}>다른 분야도 이야기해 볼까요?</Bot>]
     : [
         <Bot face={KKACHI.happy}>오늘 쪽지 물어 왔어요!</Bot>,
         <Note>{card}</Note>,
-        <Bot face={KKACHI.base}>쪽지 보고 궁금한 게 있으면 물어보세요.</Bot>,
+        <Bot face={KKACHI.base}><span className="kc-s">쪽지 보고 궁금한 게 있으면 물어보세요.</span>{ctx ? <><span className="kc-s">{NONE_FREE}번까지는 무료예요.</span><span className="kc-s">그다음엔 광고를 보면 {AI_PER_AD}번씩 더 물어볼 수 있어요.</span><span className="kc-s kc-hint">질문에는 AI가 답해요</span></> : null}</Bot>,
       ];
   if (!more) {
+    let waiting = false;
     for (const q of asked) {
+      if (q === GO_TALK) continue;
       items.push(<Me text={q} />);
       const t = talk.find((x) => x.q === q);
       if (t) items.push(...t.a.map((a) => <Bot face={KKACHI.base}><Lines text={a} /></Bot>));
+      else if (pending === q) { items.push(<Typing />); waiting = true; break; }
+      else items.push(<Bot face={KKACHI.base}>{ai[q] ? <Lines text={ai[q]} /> : '답을 못 가져왔어요. 조금 있다가 다시 물어봐 주세요.'}</Bot>);
     }
-    if (!go) items.push(<Pick options={[...talk.map((x) => x.q).filter((q) => !asked.includes(q)), GO_TALK]} onStop={null} onPick={ask} />);
-    else items.push(<Bot face={KKACHI.base}>어떤 분야부터 이야기해 볼까요?</Bot>);
+    const used = asked.filter((q) => !isFixed(q) && ai[q]).length;
+    const limit = NONE_FREE + bonus * AI_PER_AD;
+    const fixedLeft = talk.map((x) => x.q).filter((q) => !asked.includes(q));
+    const aiLeft = [...nexts, ...NONE_SEED].filter((q) => !asked.includes(q) && !talk.some((x) => x.q === q)).slice(0, Math.max(0, 3 - fixedLeft.length));
+    if (waiting) { /* 까치가 쓰는 중 */ } else if (!go) {
+      if (used < limit) {
+        if (used && ctx) items.push(<p className="kc-left">남은 질문 <b className="num">{limit - used}</b>번</p>);
+        items.push(<Pick options={[...fixedLeft, ...(ctx ? aiLeft : []), GO_TALK]} onStop={null} onPick={ask} />);
+      } else if (bonus >= MAX_ADS) {
+        items.push(<Bot face={KKACHI.base}><span className="kc-s">오늘 쪽지 질문은 여기까지예요.</span><span className="kc-s">고민 이야기는 분야를 고르면 이어서 할 수 있어요.</span></Bot>);
+        items.push(<Pick options={[...fixedLeft, GO_TALK]} onStop={null} onPick={ask} />);
+      } else {
+        items.push(<Bot face={KKACHI.base}><span className="kc-s">무료 질문 {limit}번을 다 썼어요.</span><span className="kc-s">짧은 광고를 끝까지 보면 {AI_PER_AD}번 더 물어볼 수 있어요.</span><span className="kc-s">광고 안 봐도 고민 이야기는 그대로 이어져요.</span>{adFail ? <span className="kc-s">광고를 불러오지 못했어요. 한 번 더 눌러 주세요.</span> : null}</Bot>);
+        items.push(<Pick options={[...fixedLeft, NONE_MORE, GO_TALK]} onStop={null} onPick={ask} />);
+      }
+    } else items.push(<Bot face={KKACHI.base}>어떤 분야부터 이야기해 볼까요?</Bot>);
   }
   if (!go) { /* 궁금한 것을 묻는 중 */ } else if (!c) items.push(<Pick options={CONCERNS.map((x) => x.label)} onStop={null} onPick={(v) => setKey(CONCERNS.find((x) => x.label === v)!.key)} />);
   else {

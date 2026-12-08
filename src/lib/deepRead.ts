@@ -272,7 +272,7 @@ const CAUTION: Record<ConcernKey, string> = {
 const BIG_MOVE: Record<ConcernKey, Record<string, string>> = {
   work: { stay: '이직 지원서와 퇴사 통보', rest: '입사 지원서', start: '입사 지원서', own: '가게 계약과 장비 결제' },
   money: { save: '적금 해지와 새 투자', leak: '새 구독과 할부 결제', big: '100만 원 넘는 결제', invest: '새로 넣는 투자금' },
-  love: { alone: '소개팅과 새 만남 약속', some: '고백', couple: '결혼이나 동거 같은 큰 약속', past: '다시 연락하는 것' },
+  love: { alone: '소개팅과 새 만남 약속', some: '고백', couple: '결혼이나 동거 같은 큰 약속', past: '다시 연락하는 것', wedding: '예식장 계약과 날짜 확정', married: '이사나 큰 지출 같은 집안의 큰 결정' },
   people: { work: '동료와 따지는 대화', friend: '오래된 서운함을 꺼내는 대화', family: '집안 돈 문제를 정하는 대화', new: '돈이나 일을 같이 섞는 약속' },
   health: { tired: '운동량 늘리기', sleep: '수면 습관을 한꺼번에 바꾸기', ache: '아픈 부위를 쓰는 운동', keep: '새 운동 등록' },
   mind: { anxious: '이직이나 이사 같은 결정', burnt: '새로 일을 맡는 것', stuck: '두 선택지 중 최종 선택', lonely: '새 모임 가입' },

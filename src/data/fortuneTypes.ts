@@ -5,7 +5,7 @@ import type { FortuneType } from '../types/fortune.ts';
 export const FORTUNE_LABEL: Record<FortuneType, string> = {
   tomorrow: '오늘의 운세',
   month: '이번 달 운세',
-  love: '연애운',
+  love: '애정운',
   money: '금전운',
   work: '직장운',
   caution: '주의할 것',

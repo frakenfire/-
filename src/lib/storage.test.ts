@@ -15,7 +15,7 @@ const store = new Map<string, string>();
   },
 };
 
-const { loadBirth, saveBirth, clearAllData, saveTodayDraw, loadTodayDraw, drawnConcerns, saveTodayChecks, loadTodayChecks, checksOn } =
+const { loadBirth, saveBirth, clearAllData, saveTodayDraw, loadTodayDraw, drawnConcerns, saveTodayChecks, loadTodayChecks, checksOn, updateStreak, peekStreak, shieldCount, shieldUsedOn } =
   await import('./storage.ts');
 const { readFileSync } = await import('node:fs');
 
@@ -121,4 +121,20 @@ test('다른 사람 정보 넣기는 넣어둔 정보를 지우지 않는다', (
   assert.doesNotMatch(body, /clearBirth|clearAllData|setBirth\(null\)/, '열기만 했는데 정보를 지워요');
   // 새 사람 화면은 빈 칸으로 열린다
   assert.match(app, /initial=\{newPerson \? null : birth\}/);
+});
+
+// 보호막: 7일째에 하나 받고, 하루 빠진 날 연속을 이어 준다. 이틀 빠지면 못 막는다
+test('보호막은 7일째에 생기고 하루 빠진 연속을 이어 준다', () => {
+  const day = (n: number) => new Date(Date.UTC(2026, 11, 1 + n)).toISOString().slice(0, 10);
+  let s = 0;
+  for (let i = 0; i < 7; i += 1) s = updateStreak(day(i), day(i - 1));
+  assert.equal(s, 7);
+  assert.equal(shieldCount(), 1);
+  // day(7) 을 빠지고 day(8) 에 오면 보호막이 막아 준다
+  assert.equal(peekStreak(day(8), day(7)), 7);
+  assert.equal(updateStreak(day(8), day(7)), 8);
+  assert.equal(shieldCount(), 0);
+  assert.ok(shieldUsedOn(day(8)));
+  // 보호막이 없으면 하루만 빠져도 처음부터
+  assert.equal(updateStreak(day(10), day(9)), 1);
 });

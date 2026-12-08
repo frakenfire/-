@@ -181,7 +181,24 @@ export function peekStreak(todayKey?: string, yesterdayKey?: string): number {
   const n = Number.isFinite(raw) && raw > 0 ? raw : 0;
   if (!todayKey || !yesterdayKey) return n;
   const last = safeGet(STREAK_KEYS.date);
-  return last === todayKey || last === yesterdayKey ? n : 0;
+  return last === todayKey || last === yesterdayKey || (last === dayBefore(yesterdayKey) && shieldCount() > 0) ? n : 0;
+}
+
+// 보호막(12-08 사장님: 토스처럼 가끔 보호막). 연속 7일째마다 하나 받고(최대 1개), 하루를 빠지면 대신 막아 준다.
+// 광고와는 묶지 않는다(토스 정책). 이틀 이상 빠지면 막지 못한다.
+const SHIELD_KEY = 'tomorrowNoteShield';
+const SHIELD_USED_KEY = 'tomorrowNoteShieldUsed';
+function dayBefore(key: string): string {
+  const d = new Date(`${key}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() - 1);
+  return d.toISOString().slice(0, 10);
+}
+export function shieldCount(): number {
+  return safeGet(SHIELD_KEY) === '1' ? 1 : 0;
+}
+/** 오늘 보호막이 연속을 막아 줬으면 true */
+export function shieldUsedOn(todayKey: string): boolean {
+  return safeGet(SHIELD_USED_KEY) === todayKey;
 }
 
 /** 쪽지를 실제로 뽑은 날 기준으로 스트릭을 갱신하고 연속 일수를 반환한다. */
@@ -195,9 +212,15 @@ export function updateStreak(todayKey: string, yesterdayKey: string): number {
     next = cur || 1; // 오늘 이미 방문
   } else if (last === yesterdayKey) {
     next = cur + 1; // 연속 유지
+  } else if (last === dayBefore(yesterdayKey) && cur > 0 && shieldCount() > 0) {
+    next = cur + 1; // 하루 빠졌지만 보호막이 막아 줌
+    safeSet(SHIELD_KEY, '0');
+    safeSet(SHIELD_USED_KEY, todayKey);
   } else {
     next = 1; // 새로 시작
   }
+  // 연속 7일째마다 보호막 하나(들고 있으면 더 쌓지 않는다)
+  if (last !== todayKey && next % 7 === 0) safeSet(SHIELD_KEY, '1');
   safeSet(STREAK_KEYS.date, todayKey);
   safeSet(STREAK_KEYS.count, String(next));
   return next;

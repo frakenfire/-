@@ -26,7 +26,7 @@ import {
   markVisit,
   updateStreak,
   peekStreak, loadSkipBirth } from './lib/storage.ts';
-import { loadHistory, clearAllData, saveTodayDraw, loadTodayDraw, drawnConcerns, type TodayDraw, loadTodayChecks, saveTodayChecks, checksOn, loadStamps, addStamp } from './lib/storage.ts';
+import { loadHistory, clearAllData, saveTodayDraw, loadTodayDraw, drawnConcerns, type TodayDraw, loadTodayChecks, saveTodayChecks, checksOn, loadStamps, addStamp, shieldUsedOn } from './lib/storage.ts';
 import { personaOf, BAND_LABEL } from './data/todayPersona.ts';
 import { LUCK_NAME } from './data/scoreWhyCopy.ts';
 import { GRADE_KO } from './lib/luck.ts';
@@ -446,6 +446,7 @@ export default function App() {
         };
         saveTodayDraw(d);
         setTodayDraw(d);
+        if (!stamps.includes(dateKey) && shieldUsedOn(dateKey) && !pointFor(streakNow)) flash(`보호막이 빠진 하루를 막아 줬어요. 연속 ${streakNow}일째예요`);
         setStamps(addStamp(dateKey));
         // 연속 출석 3일째, 7일째면 토스 포인트를 준다(12-03, pointPolicy). 실패해도 쪽지는 그대로 열린다.
         // 그날 첫 쪽지에서 실패하면 같은 날 다음 쪽지에서 다시 보낸다(성공한 날만 기록해 하루 두 번은 안 나간다)
@@ -784,13 +785,7 @@ export default function App() {
 
   // 까치 대화에서 다른 분야를 골랐을 때(12-07). 화면을 옮기지 않고 같은 대화창에서 잇는다.
   // 오늘 이미 본 분야면 그 대화를 다시 꺼내고, 아니면 광고 차례일 때 말풍선 예고 뒤 광고를 띄우고 그 분야로 푼다
-  // 홈에서 분야를 바로 골랐을 때(12-07). 오늘 이미 본 분야면 그 대화를, 아니면 오늘 대화창 맨 밑에서 그 분야 상황을 묻는다
   const [preKey, setPreKey] = useState<ConcernKey | null>(null);
-  function openConcernFromHome(key: ConcernKey) {
-    if (loadTodayDraw(dateKey, key)) { reopenToday(key); return; }
-    if (loadTodayDraw(dateKey, null)) { setPreKey(key); reopenToday(null); return; }
-    startFromHome(key);
-  }
 
   async function nextFromChat(key: ConcernKey, option: string | null) {
     setPreKey(null);
@@ -844,9 +839,6 @@ export default function App() {
           onCompat={() => setScreen('compat')}
           todayNoteName={todayDraw ? NOTES.find((x) => x.id === todayDraw.noteId)?.name ?? null : null}
           onReopen={() => { setPreKey(null); reopenToday(); }}
-          drawn={drawnConcerns(dateKey)}
-          onConcern={todayDraw ? openConcernFromHome : undefined}
-          adNext={noteAdNext}
           today={todayDraw?.summary ? { ...todayDraw.summary, done: loadTodayChecks(dateKey, todayDraw.concernKey).done.length, ck: `${todayDraw.concernKey ?? ''}/${todayDraw.option ?? ''}/${todayDraw.noteId}` } : null}
           stamps={stamps}
           yesterdayDone={checksOn(yesterdayKey)}

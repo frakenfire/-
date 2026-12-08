@@ -24,16 +24,24 @@ await snap('arrive');
 await page.locator('.kc--next .kc-pick').first().waitFor({ timeout: 40000 }); await sleep(500);
 console.log(await page.evaluate(() => [...document.querySelectorAll('.kc-note')].map((e) => e.innerText).join(' / ')));
 // 쪽지를 받은 뒤 궁금한 걸 하나씩 물어본다(12-08 티키타카)
-for (const q of [/어떤 날이에요/, /점이에요/, /고민 이야기할래/]) {
+// 정해 둔 답 둘, AI 답 하나(12-08: 첫 쪽지에도 AI 질문, 무료 2번), 그다음 고민 이야기
+for (const q of [/어떤 날이에요/, /점이에요/, /원래 어떤 사람/, /고민 이야기할래/]) {
   const b = page.locator('.kc--next .kc-pick', { hasText: q });
-  if (await b.count()) { await b.first().click(); await sleep(4500); }
+  if (await b.count()) { await b.first().click(); await sleep(q.source.includes('원래') ? 9000 : 4500); }
+  else console.log('버튼 없음', q);
 }
 await page.locator('.kc--next').screenshot({ path: `${dir}/chat-full.png` });
-await page.evaluate(() => scrollTo(0, 0)); await sleep(300);
-for (let i = 0; i < 6; i++) {
-  await snap(`chat-${i}`);
-  const end = await page.evaluate(() => { const y = scrollY; scrollBy(0, innerHeight - 80); return scrollY === y; });
-  if (end) break;
-  await sleep(250);
-}
+console.log('대화:', await page.locator('.kc--next').innerText());
+// 분야는 '연애와 결혼', 상황은 결혼 생활(12-08: 연애로만 한정하지 말 것)
+const marry = process.argv[3] || '결혼해서 살고 있어요';
+await page.locator('.kc--next .kc-pick', { hasText: '연애와 결혼' }).first().click(); await sleep(1500);
+console.log('상황:', (await page.locator('.kc--next .kc-pick').allInnerTexts()).join(' | '));
+await page.locator('.kc--next .kc-pick', { hasText: marry }).first().click();
+await page.locator('.kc:not(.kc--past) .kc-note').last().waitFor({ timeout: 40000 }); await sleep(6000);
+console.log('결혼 쪽지:', await page.evaluate(() => [...document.querySelectorAll('.kc:not(.kc--past) .kc-note')].map((e) => e.innerText).join(' / ')));
+await page.locator('.kc:not(.kc--past)').last().screenshot({ path: `${dir}/marry-full.png` });
+// 홈: 오늘 대화 이어가기 → 출석체크(보호막) → 보관함·궁합 → 띠별 순위
+await page.goto('http://localhost:5173/'); await sleep(2000);
+await page.screenshot({ path: `${dir}/home-full.png`, fullPage: true });
+console.log('홈:', await page.locator('body').innerText());
 await b.close();

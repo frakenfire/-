@@ -18,7 +18,7 @@ const COMMON_STEPS = [
 const TYPE_STEP: Record<FortuneType, string> = {
   tomorrow: '오늘의 운세를 살펴보는 중',
   month: '이번 달 운세를 정리하는 중',
-  love: '연애운을 살펴보는 중',
+  love: '애정운을 살펴보는 중',
   money: '금전운을 살펴보는 중',
   work: '직장운을 살펴보는 중',
   caution: '주의할 점을 살펴보는 중',

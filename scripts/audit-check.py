@@ -13,7 +13,7 @@ for b in blocks:
         if a not in lines or z not in lines: return []
         return lines[lines.index(a) + 1:lines.index(z)]
     dos = section('오늘 할 일', '오늘 하지 말아야 할 일')
-    donts_end = next((l for l in lines if l in ('직장운', '금전운', '연애운', '대인운', '건강운', '마음운')), None)
+    donts_end = next((l for l in lines if l in ('직장운', '금전운', '애정운', '대인운', '건강운', '마음운')), None)
     donts = section('오늘 하지 말아야 할 일', donts_end) if donts_end else []
     if len(dos) != 3: probs.append(f'할 일 {len(dos)}개')
     if len(donts) != 3: probs.append(f'하지 말 일 {len(donts)}개')
