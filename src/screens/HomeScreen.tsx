@@ -210,33 +210,26 @@ export function HomeScreen({
           </div>
         </section>
       ) : (
-        // 첫 화면(11-26 사장님: 세련되고 귀엽게, 모션도). 까치가 쪽지를 물고 날아와 둥실 떠 있고, 말풍선이 톡 튄다
-        <section className="ih">
-          <div className="ih__stage" aria-hidden>
-            <i className="ih__star ih__star--1" /><i className="ih__star ih__star--2" /><i className="ih__star ih__star--3" /><i className="ih__star ih__star--4" />
-            <span className="ih__bubble">{follow ? `${follow.when === '어제' ? '어제' : '지난번'} 일 어땠어요?` : '오늘 쪽지 왔어요!'}</span>
-            <span className="ih__fly"><img className="ih__bird" src={KKACHI.happy} alt="" width={148} height={148} /></span>
-            <i className="ih__shadow" />
+        // 첫 화면도 A-2 화이트톤(12-08). 점수 자리에 큰 물음표, 그 앞에 까치. 쪽지를 열면 이 자리가 점수가 된다
+        <section className="wh">
+          <div className="wh-stage" aria-hidden>
+            <b className="wh-big wh-big--q">?</b>
+            <img className="wh-bird" src={KKACHI.happy} alt="" width={240} height={240} />
           </div>
-          <span className="ih__kw">{zodiac && saju ? `오늘의 ${zodiac.label} 운세` : '까치가 물고 온 오늘의 한마디'}</span>
-          <p className="ih__line">{glue(zodiac && saju ? saju.title : vibe.head)}</p>
-          {/* 까치와 정한 일이 남아 있으면 까치가 먼저 묻는다. 쪽지를 열면 그 고민 대화에서 이어진다(12-02) */}
-          {follow ? (
-            <p className="ih__follow"><span>{follow.when} {findConcern(follow.concern).label} 고민에서 {follow.did} 했죠.</span><span>해 보니 어땠는지 오늘 쪽지에서 들려주세요.</span></p>
-          ) : (
-            <p className="ih__hint">{glue(zodiac && saju ? saju.headline.split(/(?<=\.)\s+/)[0] : vibe.line)}</p>
-          )}
+          <div className="wh-copy">
+            <small>{zodiac && saju ? `오늘의 ${zodiac.label} 운세` : '까치가 물고 온 오늘의 한마디'}</small>
+            <span className="wh-text">{glue(zodiac && saju ? saju.title : vibe.head)}</span>
+            {/* 까치와 정한 일이 남아 있으면 까치가 먼저 묻는다. 쪽지를 열면 그 고민 대화에서 이어진다(12-02) */}
+            {follow ? (
+              <p className="wh-hint"><span className="sent">{follow.when} {findConcern(follow.concern).label} 고민에서 {follow.did} 했죠.</span><span className="sent">해 보니 어땠는지 오늘 쪽지에서 들려주세요.</span></p>
+            ) : (
+              <p className="wh-hint">{glue(zodiac && saju ? saju.headline.split(/(?<=\.)\s+/)[0] : vibe.line)}</p>
+            )}
+          </div>
           {/* 첫 입구는 하나. 쪽지를 뽑으면 오늘 전체부터 보고 까치와 분야를 고른다(12-07). 어제 정한 일이 있으면 그 고민 대화로 */}
-          <button type="button" className="btn btn--primary hx__cta ih__cta" onClick={() => onStart(todayNoteName || follow ? undefined : 'none')}>
+          <button type="button" className="btn wh-cta" onClick={() => onStart(todayNoteName || follow ? undefined : 'none')}>
             {todayNoteName ? '오늘 대화 이어가기' : '오늘 쪽지 열기'}
           </button>
-          {!todayNoteName ? (
-            <ol className="ih__steps">
-              <li><b>1</b>생일 넣기</li>
-              <li><b>2</b>쪽지 받기</li>
-              <li><b>3</b>까치랑 이야기</li>
-            </ol>
-          ) : null}
         </section>
       )}
 

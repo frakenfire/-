@@ -30,7 +30,12 @@ sheet = sheet.replace(/url\(([^)]+\.woff2)\)/g, (_m, p) => {
   return `url(data:font/woff2;base64,${buf.toString('base64')})`;
 });
 
-const script = readFileSync(join(assets, js), 'utf8');
+// 그림(까치·아이콘)도 data URI 로. 안 넣으면 아티팩트에서 /assets/*.webp 를 못 찾아 그림이 깨진다(12-08)
+const MIME = { webp: 'image/webp', png: 'image/png', jpg: 'image/jpeg', svg: 'image/svg+xml' };
+const inlineImages = (code) => code.replace(/\/assets\/([\w.-]+\.(webp|png|jpg|svg))/g, (_m, name, ext) =>
+  `data:${MIME[ext]};base64,${readFileSync(join(assets, name)).toString('base64')}`);
+sheet = inlineImages(sheet);
+const script = inlineImages(readFileSync(join(assets, js), 'utf8'));
 
 // <head>/<body> 는 아티팩트가 감싸 주므로 내용만 남긴다
 const title = (html.match(/<title>([^<]*)<\/title>/) ?? [, '까치가 물어다 준 운세'])[1];

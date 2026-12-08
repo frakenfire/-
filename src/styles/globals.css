@@ -3264,7 +3264,6 @@ strong {
 /* 리뉴얼 5: 메인. 점신처럼 위는 둥근 입체 그림과 큰 글, 아래는 고민 칩과 바로가기 */
 .hx { position: relative; display: flex; flex-direction: column; align-items: flex-start; margin-bottom: 20px; padding: 24px 20px 20px; border-radius: 20px; border: 1.5px solid var(--gray-900); background: var(--white); }
 @keyframes hx-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
-.hx__cta { width: 100%; margin-top: 16px; }
 
 .hx__ring { position: relative; flex: none; display: flex; align-items: baseline; justify-content: center; width: 104px; height: 104px; padding-top: 28px; border-radius: 50%; background: conic-gradient(#3182f6 var(--p), #e5e8eb 0); }
 .hx__ring::before { content: ''; position: absolute; inset: 9px; border-radius: 50%; background: var(--white); }
@@ -3291,33 +3290,10 @@ strong {
 /* 리뉴얼 6: 입체 그림 */
 .art { display: block; flex: none; object-fit: contain; user-select: none; }
 /* 첫 화면 인트로(11-26). 하늘빛 바탕에 까치가 날아 들어와 둥실 뜨고, 말풍선이 톡 튄다 */
-.ih { position: relative; display: flex; flex-direction: column; align-items: center; margin-bottom: 20px; padding: 8px 20px 20px; border-radius: 24px; border: 1px solid var(--gray-100); background: linear-gradient(180deg, var(--brand-soft) 0%, var(--brand-soft) 38%, var(--white) 82%); overflow: hidden; text-align: center; }
-.ih__stage { position: relative; width: 100%; height: 196px; }
-.ih__fly { position: absolute; left: 50%; top: 30px; width: 148px; margin-left: -74px; animation: ih-fly 0.9s cubic-bezier(0.22, 1.2, 0.36, 1) both; }
-.ih__bird { display: block; width: 148px; height: 148px; animation: ih-bob 2.8s ease-in-out 0.9s infinite; }
-.ih__shadow { position: absolute; left: 50%; bottom: 6px; width: 84px; height: 10px; margin-left: -42px; border-radius: 50%; background: rgba(0, 29, 58, 0.1); animation: ih-shadow 2.8s ease-in-out 0.9s infinite; }
-.ih__bubble { position: absolute; top: 10px; left: 50%; margin-left: 28px; padding: 6px 12px; border-radius: 14px 14px 14px 4px; background: var(--white); box-shadow: 0 4px 12px rgba(0, 29, 58, 0.08); font-size: 13px; line-height: 19.5px; font-weight: 700; color: var(--brand-strong); white-space: nowrap; transform-origin: 0 100%; animation: ih-pop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) 0.8s both; }
-.ih__star { position: absolute; width: 10px; height: 10px; background: var(--brand); clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); animation: ih-twinkle 2.4s ease-in-out infinite; }
-.ih__star--1 { top: 42px; left: 18%; animation-delay: 0.2s; }
-.ih__star--2 { top: 120px; left: 12%; width: 7px; height: 7px; background: var(--orange); animation-delay: 1s; }
-.ih__star--3 { top: 104px; right: 14%; width: 8px; height: 8px; animation-delay: 0.6s; }
-.ih__star--4 { top: 160px; right: 22%; width: 6px; height: 6px; background: var(--orange); animation-delay: 1.5s; }
-.ih__kw { font-size: 13px; line-height: 19.5px; font-weight: 600; color: var(--brand-strong); animation: ih-up 0.5s ease 0.35s both; }
-.ih__line { margin: 6px 0 0; font-size: 22px; line-height: 31px; font-weight: 700; letter-spacing: -0.02em; color: var(--gray-900); word-break: keep-all; text-wrap: balance; animation: ih-up 0.5s ease 0.45s both; }
-.ih__hint { margin: 8px 0 0; font-size: 15px; line-height: 22.5px; font-weight: 500; color: var(--gray-700); word-break: keep-all; text-wrap: pretty; animation: ih-up 0.5s ease 0.55s both; }
-.ih__follow span { display: block; }
 /* 까치가 어제 정한 일을 먼저 묻는 말풍선(12-02). 흰 바탕 말풍선이라 그냥 설명 글과 갈린다 */
-.ih__follow { margin: 12px 0 0; padding: 12px 16px; border-radius: 16px 16px 16px 4px; background: var(--white); box-shadow: 0 4px 12px rgba(0, 29, 58, 0.06); font-size: 15px; line-height: 22.5px; font-weight: 600; color: var(--gray-800); text-align: left; word-break: keep-all; text-wrap: pretty; animation: ih-up 0.5s ease 0.55s both; }
-.ih__cta { margin-top: 20px; animation: ih-up 0.5s ease 0.65s both; }
-.ih__steps { display: flex; justify-content: center; gap: 14px; margin: 16px 0 0; padding: 0; list-style: none; font-size: 13px; line-height: 19.5px; font-weight: 600; color: var(--gray-700); animation: ih-up 0.5s ease 0.75s both; }
-.ih__steps li { display: flex; align-items: center; gap: 6px; }
-.ih__steps b { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; background: var(--brand-soft); font-size: 12px; line-height: 1; font-weight: 700; color: var(--brand-strong); }
 @keyframes ih-fly { 0% { transform: translate(24px, -16px) rotate(10deg) scale(0.86); } 100% { transform: none; } }
 @keyframes ih-bob { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-10px) rotate(2deg); } }
-@keyframes ih-shadow { 0%, 100% { transform: scaleX(1); opacity: 1; } 50% { transform: scaleX(0.78); opacity: 0.6; } }
 @keyframes ih-pop { 0% { transform: scale(0.6); } 100% { transform: scale(1); } }
-@keyframes ih-twinkle { 0%, 100% { transform: scale(0.6); opacity: 0.35; } 50% { transform: scale(1.15); opacity: 1; } }
-@keyframes ih-up { 0% { transform: translateY(10px); } 100% { transform: none; } }
 /* 다시 온 사람: 까치 무대를 조금 낮게, 점수와 오늘 쪽지 질문은 가운데 한 줄로 */
 /* 점수 원과 질문을 옆으로 붙이면 질문이 '아껴야 / 할까요' 처럼 중간에서 끊겼다(12-07 사장님: 메인이 답답하다). 세로로 쌓아 질문이 한 폭을 다 쓴다 */
 .score-hero.rn-hero { position: relative; }
@@ -4020,6 +3996,7 @@ strong {
 .wh { position: relative; margin: 0 calc(-1 * var(--space-6)) 20px; text-align: left; }
 .wh-stage { position: relative; height: 250px; overflow: hidden; }
 .wh-big { position: absolute; top: -18px; right: -30px; font-size: 220px; line-height: 1; font-weight: 700; letter-spacing: -12px; color: var(--gray-200); animation: ih-pop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+.wh-big--q { right: 16px; }
 .wh-bird { position: absolute; left: 6px; bottom: 0; width: 240px; height: 240px; object-fit: contain; animation: ih-fly 0.7s cubic-bezier(0.22, 1.2, 0.36, 1) both, ih-bob 2.8s ease-in-out 0.7s infinite; }
 .wh-copy { padding: 8px var(--space-6) 24px; }
 .wh-copy small { display: block; font-size: 13px; line-height: 19.5px; font-weight: 600; color: var(--gray-500); }
@@ -4027,6 +4004,8 @@ strong {
 .wh-caret { display: inline-block; width: 2px; height: 26px; margin-left: 2px; vertical-align: -4px; background: var(--gray-900); animation: wh-blink 0.8s steps(1) infinite; }
 @keyframes wh-blink { 50% { opacity: 0; } }
 .wh-sc { display: inline-block; margin-top: 10px; font-size: 13px; line-height: 19.5px; font-weight: 600; color: var(--brand-strong); }
+.wh-hint { margin: 10px 0 0; font-size: 15px; line-height: 22.5px; font-weight: 500; color: var(--gray-600); word-break: keep-all; }
+.wh-hint .sent { display: block; }
 .wh-sheet { padding: 20px 0 24px; border-radius: 28px; background: var(--gray-50); }
 .wh-sh { display: flex; align-items: center; justify-content: space-between; min-height: 32px; padding: 0 var(--space-6); }
 .wh-sh b { font-size: 17px; line-height: 25.5px; font-weight: 700; color: var(--gray-900); }
