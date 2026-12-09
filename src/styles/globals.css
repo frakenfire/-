@@ -451,9 +451,9 @@ strong {
   padding: var(--space-3) 0 var(--space-5);
 }
 /* 12-08 사장님: 인사·날짜·생일 세 줄이 밤티 → 토스 계정 줄처럼 이름+생일 한 덩이, 오른쪽 변경 */
-.home-me { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; }
+.home-me { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; margin-top: 12px; padding: 10px 16px; border: 0; border-radius: 16px; background: var(--gray-50); font: inherit; text-align: left; cursor: pointer; }
 .home-me__b { display: flex; flex-direction: column; min-width: 0; }
-.home-me__b b { font-size: 20px; line-height: 29px; font-weight: 700; color: var(--gray-900); }
+.home-me__b b { font-size: 15px; line-height: 22.5px; font-weight: 600; color: var(--gray-800); }
 .home-me__b span { font-size: 13px; line-height: 19.5px; font-weight: 500; color: var(--gray-600); }
 .home-me__e { flex: none; display: inline-flex; align-items: center; gap: 2px; min-height: 44px; font-size: 13px; line-height: 19.5px; font-weight: 600; color: var(--gray-600); }
 .home-me__e i { font-style: normal; font-size: 15px; color: var(--gray-400); }
@@ -3147,27 +3147,11 @@ strong {
 
 /* 홈: 7일 도장 */
 .rn-stamps { margin-top: 0; border: 0; border-radius: 24px; background: var(--gray-50); box-shadow: none; }
-.rn-stamps__head { display: flex; align-items: baseline; justify-content: space-between; }
-.rn-stamps__run { font-size: 15px; line-height: 22.5px; font-weight: 600; color: var(--gray-700); }
-.rn-stamps__run b { color: var(--brand-strong); }
-.rn-stamps__row { list-style: none; margin: 4px 0 0; padding: 0; display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
-.rn-stamp { display: flex; flex-direction: column; align-items: center; gap: 6px; animation: ih-pop 0.35s var(--ease-spring) both; }
-.rn-stamp__dot { position: relative; display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 50%; background: var(--gray-200); color: var(--white); }
-.rn-stamp--on .rn-stamp__dot { background: var(--brand); }
-.rn-stamp--today .rn-stamp__dot { background: var(--white); border: 1.5px dashed var(--gray-400); }
-.rn-stamp__d { font-size: 13px; line-height: 19.5px; font-weight: 500; color: var(--gray-600); }
 .rn-stamps__hint { margin: 14px 0 0; font-size: 13px; line-height: 19.5px; font-weight: 500; color: var(--gray-600); word-break: keep-all; }
 
 /* 홈: 궁합, 띠 서열 두 칸 */
 
 /* 리뉴얼 2: 매일 오고 싶게. 숫자는 크게, 도장은 찍히게, 남은 것은 세어 준다 */
-.rn-streak { margin: 0; display: flex; align-items: baseline; gap: 2px; }
-.rn-streak__n { font-size: 32px; line-height: 42px; font-weight: 700; letter-spacing: -0.02em; color: var(--brand); }
-.rn-streak__u { font-size: 20px; line-height: 29px; font-weight: 700; color: var(--gray-900); }
-.rn-streak__sub { margin: 2px 0 12px; font-size: 15px; line-height: 22.5px; font-weight: 500; color: var(--gray-700); }
-.rn-stamp--today .rn-stamp__dot { animation: rn-pulse 1.6s ease-in-out infinite; }
-.rn-stamp--new .rn-stamp__dot { animation: rn-stampin 0.6s var(--ease-spring) 0.5s both; }
-.rn-stamp--new .rn-stamp__dot::after { content: ''; position: absolute; inset: 0; border-radius: 50%; border: 2px solid var(--brand); animation: rn-ring 0.7s ease-out 0.6s both; }
 @keyframes rn-ring { 0% { transform: scale(1); opacity: 1; } 100% { transform: scale(1.8); opacity: 0; } }
 @keyframes rn-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.1); border-color: var(--brand); } }
 @keyframes rn-stampin { 0% { transform: scale(0.4); background: var(--gray-200); } 60% { transform: scale(1.2); } 100% { transform: scale(1); } }
@@ -3295,7 +3279,6 @@ strong {
 .app__body [id^="rn-sec-"] { scroll-margin-top: 60px; }
 
 /* 11-18 홈 바로가기 둘, 순위 한 카드, 첫 출석, 궁합 첫 화면 안내, 지우기 버튼 */
-.stc-first { margin: 0; font-size: 20px; line-height: 29px; font-weight: 700; color: var(--gray-900); }
 .cmp-lead { margin: 4px 0 12px; text-align: center; font-size: 15px; line-height: 22.5px; font-weight: 600; color: var(--gray-700); word-break: keep-all; }
 .compat-lock__title .num { font-size: 20px; color: var(--brand-strong); }
 .cmp-del { width: auto; min-width: 44px; padding: 0 12px; font-weight: 600; color: var(--gray-600); }
@@ -3993,3 +3976,22 @@ strong {
 /* 12-09 사장님: 까치가 너무 많다. 까치 말이 이어지면 얼굴은 첫 줄에만(메신저처럼) */
 .kc-row:not(.kc-row--me) + .kc-row:not(.kc-row--me) > .kc-face { visibility: hidden; }
 div:has(> .kc-row:not(.kc-row--me)) + div > .kc-row:not(.kc-row--me) > .kc-face { visibility: hidden; }
+
+/* 출석 길(12-09 사장님: 출석체크가 허접하다). 이번 7일을 앞으로 깔고 선 하나로 이어, 온 데까지 파랗게 차오른다. 선물 날엔 금액 */
+.stk-head { display: flex; align-items: baseline; justify-content: space-between; }
+.stk-run { font-size: 15px; line-height: 22.5px; font-weight: 600; color: var(--gray-700); }
+.stk-run b { font-size: 20px; color: var(--brand-strong); margin: 0 1px; }
+.stk-track { position: relative; list-style: none; margin: 8px 0 0; padding: 0; display: grid; grid-template-columns: repeat(7, 1fr); }
+.stk-track::before, .stk-track::after { content: ''; position: absolute; top: 41px; left: calc(100% / 14); height: 4px; border-radius: 2px; }
+.stk-track::before { right: calc(100% / 14); background: var(--gray-200); }
+.stk-track::after { width: calc((100% - 100% / 7) * var(--p, 0%) / 100%); background: var(--brand); transition: width 0.6s ease; }
+.stk-s { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; animation: ih-pop 0.35s var(--ease-spring) both; }
+.stk-won { min-height: 19.5px; padding: 0 6px; border-radius: 999px; background: var(--brand-soft); font-size: 13px; line-height: 19.5px; font-weight: 700; color: var(--brand-strong); }
+.stk-won--none { background: none; }
+.stk-dot { display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 50%; background: var(--gray-200); color: var(--white); }
+.stk-s--gift .stk-dot { background: var(--white); border: 1.5px solid var(--brand); color: var(--brand); }
+.stk-s--on .stk-dot { background: var(--brand); border: 0; color: var(--white); }
+.stk-s--today:not(.stk-s--on) .stk-dot { background: var(--white); border: 1.5px dashed var(--gray-400); animation: rn-pulse 1.6s ease-in-out infinite; }
+.stk-s--today.stk-s--on .stk-dot { animation: rn-stampin 0.6s var(--ease-spring) 0.5s both; }
+.stk-d { font-size: 13px; line-height: 19.5px; font-weight: 500; color: var(--gray-600); }
+.stk-s--today .stk-d { font-weight: 700; color: var(--gray-900); }

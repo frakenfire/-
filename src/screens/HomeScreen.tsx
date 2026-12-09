@@ -148,7 +148,7 @@ export function HomeScreen({
     { k: 'talk', chip: '오늘 더 듣기', say: ['오늘 쪽지에서 궁금한 걸 물어보세요.', '사주로 풀어 드릴게요.'], cta: '까치랑 이야기하기', go: () => onReopen?.(lastCard?.key ?? null) },
     ...(onAskSelf ? [{ k: 'self', chip: '나에 대해', say: ['타고난 성향을 사주로 풀어 드릴게요.', '나도 몰랐던 내 모습이 나올 수 있어요.'], cta: '까치랑 나에 대해 이야기하기', go: onAskSelf }] : []),
     ...(onCompat ? [{ k: 'compat', chip: '우리 궁합', say: ['연인, 썸, 친구, 가족 누구든 괜찮아요.', '상대 띠만 알려 주면 오늘 잘 맞는지 봐 드릴게요.'], cta: '궁합 보러 가기', go: onCompat }] : []),
-    ...(onArchive ? [{ k: 'archive', chip: '지난 쪽지', say: archiveCount ? [`지금까지 물어 온 쪽지 ${archiveCount}장을 모아 뒀어요.`, '그날 정한 일도 같이 볼 수 있어요.'] : ['받은 쪽지가 날짜별로 여기에 모여요.'], cta: '쪽지 보관함 보기', go: onArchive }] : []),
+    ...(onArchive ? [{ k: 'archive', chip: '지난 쪽지', say: archiveCount ? ['여기엔 최근 3일 쪽지만 보여 드려요.', `물어 온 쪽지 ${archiveCount}장은 보관함에 다 있어요.`] : ['받은 쪽지가 날짜별로 여기에 모여요.'], cta: '쪽지 보관함 보기', go: onArchive }] : []),
   ];
   const [askK, setAsk] = useState('talk');
   const pick = asks.find((a) => a.k === askK) ?? asks[0];
@@ -165,13 +165,17 @@ export function HomeScreen({
           반복하지 않고 '나에게 건네는 인사'가 차지한다. (예전엔 같은 글자가 두 번) */}
       {/* 12-08 사장님: 인사·날짜·생일 세 줄이 밤티. 점신 이름 줄처럼 이름+생일 한 덩이, 누르면 고치기 */}
       {userName && savedBirth && onEditBirth ? (
-        <button type="button" className="home-hero home-me" onClick={onEditBirth}>
-          <span className="home-me__b">
-            <b>{userName}님</b>
-            <span>{savedBirth}</span>
-          </span>
-          <span className="home-me__e">변경<i aria-hidden>›</i></span>
-        </button>
+        // 12-09 사장님: 위엔 한마디, 그 밑에 '지금은 누구 정보로 보고 있어요'와 변경
+        <div className="home-hero">
+          <h1 className="h1">오늘도 즐거울 수 있어요</h1>
+          <button type="button" className="home-me" onClick={onEditBirth}>
+            <span className="home-me__b">
+              <b>지금은 {userName}님 정보로 보고 있어요</b>
+              <span>{savedBirth}</span>
+            </span>
+            <span className="home-me__e">변경<i aria-hidden>›</i></span>
+          </button>
+        </div>
       ) : (
         <div className="home-hero"><h1 className="h1">오늘의 운세</h1></div>
       )}
