@@ -3959,9 +3959,8 @@ strong {
 /* 까치에게 물어보기(12-09): 칩을 누르면 까치 말풍선이 톡 바뀌고 아래 버튼으로 이어 간다 */
 .hq { margin: 0 0 12px; padding: 20px 0; border-radius: 24px; background: var(--gray-50); }
 .hq-t { margin: 0; padding: 0 20px; font-size: 17px; line-height: 25.5px; font-weight: 700; color: var(--gray-900); }
-.hq-chips { display: flex; gap: 8px; overflow-x: auto; padding: 12px 20px 4px; scrollbar-width: none; }
-.hq-chips::-webkit-scrollbar { display: none; }
-.hq-chip { flex: none; min-height: 40px; padding: 0 16px; border: 1px solid var(--gray-200); border-radius: 999px; background: var(--white); font-family: inherit; font-size: 15px; line-height: 22.5px; font-weight: 600; color: var(--gray-700); cursor: pointer; transition: transform 0.12s ease, background 0.15s ease, color 0.15s ease; }
+.hq-chips { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 12px 20px 4px; }
+.hq-chip { min-height: 44px; padding: 0 12px; border: 1px solid var(--gray-200); border-radius: 999px; background: var(--white); font-family: inherit; font-size: 15px; line-height: 22.5px; font-weight: 600; color: var(--gray-700); cursor: pointer; transition: transform 0.12s ease, background 0.15s ease, color 0.15s ease; }
 .hq-chip:active { transform: scale(0.95); }
 .hq-chip--on { border-color: var(--gray-900); background: var(--gray-900); color: var(--white); }
 .hq-talk { display: flex; align-items: flex-start; gap: 8px; padding: 12px 20px 16px; }
