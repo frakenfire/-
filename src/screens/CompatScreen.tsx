@@ -52,13 +52,16 @@ const raseo = (w: string) => `${w}${hasBatchim(w) ? '이라서' : '라서'}`;
 function bondLine(me: Element, you: Element, call: string): string {
   const a = ELEMENT_KO[me];
   const b = ELEMENT_KO[you];
-  if (me === you) return `나도 ${call}님도 ${raseo(a)} 고집 부리는 데가 닮은 사이예요.`;
-  if (GEN[you] === me) return `${call}님은 ${b}, 나는 ${raseo(a)} ${call}님이 나를 키워 주는 사이예요.`;
-  if (GEN[me] === you) return `나는 ${a}, ${call}님은 ${raseo(b)} 내가 ${call}님을 키워 주는 사이예요.`;
-  if (GEN[GEN[me]] === you) return `나는 ${a}, ${call}님은 ${raseo(b)} 내가 ${call}님을 다잡아 주는 사이예요.`;
-  return `${call}님은 ${b}, 나는 ${raseo(a)} ${call}님이 나를 다잡아 주는 사이예요.`;
+  if (me === you) return `나도 ${call}도 ${raseo(a)} 고집 부리는 데가 닮은 사이예요.`;
+  if (GEN[you] === me) return `${call}은 ${b}, 나는 ${raseo(a)} ${call}이 나를 키워 주는 사이예요.`;
+  if (GEN[me] === you) return `나는 ${a}, ${call}은 ${raseo(b)} 내가 ${call}을 키워 주는 사이예요.`;
+  if (GEN[GEN[me]] === you) return `나는 ${a}, ${call}은 ${raseo(b)} 내가 ${call}을 다잡아 주는 사이예요.`;
+  return `${call}은 ${b}, 나는 ${raseo(a)} ${call}이 나를 다잡아 주는 사이예요.`;
 }
 const SKIP_NAME = '이름 없이 볼게요';
+const SEND = '보내 볼게요';
+const SAVE_CARD = '카드로 저장할래요';
+const OTHER = '다른 사람이랑도 볼래요';
 const NO_BIRTH = '생일은 몰라요, 띠만 알아요';
 type Who = { rel: RelationKey | null; name: string | null; birth: string | null };
 
@@ -142,12 +145,14 @@ export function CompatScreen({
   const [birthDraft, setBirthDraft] = useState('');
   const [birthWarn, setBirthWarn] = useState(false);
   const [zodiacAsk, setZodiacAsk] = useState(false);
-  const call = who.name || (friendZodiac ? findZodiac(friendZodiac)?.label ?? '상대' : who.rel ? relationMeta(who.rel).label : '상대');
+  const call = who.name ? `${who.name}님` : '그 사람';
   const myEl = myBirth ? computeFourPillars(myBirth).dayMaster.el : null;
   const youBirth = who.birth ? parseBirth(who.birth, null) : null;
   const bond = talk && myEl && youBirth ? bondLine(myEl, computeFourPillars(youBirth).dayMaster.el, call) : null;
   const talkEnd = useRef<HTMLDivElement>(null);
-  useEffect(() => { if (talk && who.rel) talkEnd.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }); }, [who, zodiacAsk, friendZodiac, talk]);
+  const noteRef = useRef<HTMLDivElement>(null);
+  // 쪽지가 열리면 쪽지 머리로, 아니면 대화 끝으로
+  useEffect(() => { if (!talk || !who.rel) return; if (noteRef.current) noteRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' }); else talkEnd.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }); }, [who, zodiacAsk, friendZodiac, talk, unlockedIds]);
   function settle(z: ZodiacId, birth: string | null) {
     setFriendZodiac(z);
     setWho((w) => ({ ...w, birth }));
@@ -452,7 +457,56 @@ export function CompatScreen({
           {who.name !== null && friendZodiac ? (
             <>
               <Me text={who.birth ? `${Number(who.birth.slice(0, 4))}년 ${Number(who.birth.slice(5, 7))}월 ${Number(who.birth.slice(8))}일` : findZodiac(friendZodiac)?.label ?? ''} />
-              <Bot face={KKACHI.happy}>{`${call}님과 오늘 궁합 쪽지 물어 왔어요!`}</Bot>
+              <Bot face={KKACHI.happy}>{`${call}과 오늘 궁합 쪽지 물어 왔어요!`}</Bot>
+              {result && !unlocked ? (
+                <>
+                  <Bot face={KKACHI.base}>
+                    <span className="kc-s">{`오늘 둘은 ${result.score}점, ${result.archetype}${hasBatchim(result.archetype) ? '이에요' : '예요'}.`}</span>
+                    <span className="kc-s">{bond ? '타고난 사이랑 오늘 조심할 한 가지까지 적어 왔어요.' : '오늘 잘 맞는 점이랑 조심할 한 가지를 적어 왔어요.'}</span>
+                    <span className="kc-s">짧은 광고 하나만 보면 바로 펼쳐 드릴게요.</span>
+                  </Bot>
+                  <Pick options={['광고 보고 궁합 쪽지 열기']} onStop={null} onPick={() => void unlockByAd()} />
+                </>
+              ) : result ? (
+                <>
+                  <div className="kc-note" ref={noteRef}>
+                    <p className="kc-note__top"><span>{who.rel ? `${relationMeta(who.rel).label} 궁합` : '궁합'}</span><span>{`${Number(dateKey.slice(5, 7))}월 ${Number(dateKey.slice(8, 10))}일`}</span></p>
+                    <p className="kc-note__q">{`${call}과 오늘 `}<b className="num">{result.score}점</b></p>
+                    <p className="kc-note__ans">{result.headline}</p>
+                    {bond ? (
+                      <div className="kc-note__sec">
+                        <p className="kc-note__k">타고난 사이</p>
+                        <p className="kc-note__v">{bond}</p>
+                      </div>
+                    ) : null}
+                    <div className="kc-note__sec">
+                      <p className="kc-note__k">오늘 둘 사이</p>
+                      <ul className="kc-note__list">{result.categories.map((c) => <li key={c.key}>{`${c.label} ${c.score}점`}</li>)}</ul>
+                    </div>
+                    <div className="kc-note__sec">
+                      <p className="kc-note__k">잘 맞는 점</p>
+                      <p className="kc-note__v">{result.good}</p>
+                    </div>
+                    <div className="kc-note__sec">
+                      <p className="kc-note__k">오늘 조심할 점</p>
+                      <p className="kc-note__v">{result.caution}</p>
+                    </div>
+                    <div className="kc-note__sec">
+                      <p className="kc-note__k">오늘 해 볼 것</p>
+                      <p className="kc-note__v">{result.tip}</p>
+                    </div>
+                  </div>
+                  <Bot face={KKACHI.happy}>
+                    <span className="kc-s">{`${who.name ? `${who.name}님한테도` : '그 사람한테도'} 보내 볼까요?`}</span>
+                    <span className="kc-s">같은 쪽지를 같이 보면 이야기 꺼내기 쉬워요.</span>
+                  </Bot>
+                  <Pick
+                    options={[SEND, SAVE_CARD, OTHER]}
+                    onStop={null}
+                    onPick={(v) => { if (v === SEND) void brag(); else if (v === SAVE_CARD) void saveCard(); else restartTalk(); }}
+                  />
+                </>
+              ) : null}
             </>
           ) : null}
           <div ref={talkEnd} />
@@ -537,7 +591,7 @@ export function CompatScreen({
               ))}
           </ol>
         </div>
-      ) : !ready ? null : !unlocked ? (
+      ) : !ready || talk ? null : !unlocked ? (
         <div className="compat-lock">
           <Art name="crystal" size={88} className="compat-lock__art" />
           {/* 순위 목록에 이미 점수가 보인다. 점수를 가려 놓고 몇 점이냐고 묻지 않는다.
@@ -561,7 +615,7 @@ export function CompatScreen({
       ) : result ? (
         <>
           <div className={`compat-result compat-result--${result.vibe}`}>
-            <span className="compat-result__badge">{talk && who.rel ? `${relationMeta(who.rel).label} ${call}님과 오늘 궁합` : `오늘의 ${modeLabel} 궁합`}</span>
+            <span className="compat-result__badge">{talk && who.rel ? `${relationMeta(who.rel).label} ${call}과 오늘 궁합` : `오늘의 ${modeLabel} 궁합`}</span>
             <div className="compat-result__scorerow">
               <div className="compat-result__score num">{result.score}<small>점</small></div>
               <span className="compat-result__mascot" aria-hidden><Art name="hearts" size={56} /></span>
