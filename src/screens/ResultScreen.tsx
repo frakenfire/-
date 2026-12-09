@@ -88,7 +88,8 @@ type Props = {
   result: FortuneResult;
   note: Note;
   busy: boolean;
-  onShare: () => void;
+  /** 첫 쪽지면 화면에 보이는 쪽지 한 줄을 넘겨 친구가 같은 말을 받게 한다 */
+  onShare: (noteLine?: string) => void;
   userName: string | null;
   spin?: number;
   /** 고민을 고르고 들어왔으면 그 답을 결과 안에 같이 낸다 */
@@ -316,7 +317,7 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
       title={isMonth ? '이번 달 쪽지' : '오늘의 쪽지'}
       // 까치와 대화하는 동안은 아래 버튼을 숨긴다. 대화를 가리고 눈을 뺏는다(11-24)
       bottom={(chatMode && !chatDone) || arriving ? undefined : (
-        <button type="button" className="btn btn--primary" disabled={busy} onClick={onShare}>
+        <button type="button" className="btn btn--primary" disabled={busy} onClick={() => onShare(noneChat ? msgHead : undefined)}>
           친구한테 보내기
         </button>
       )}
@@ -423,9 +424,9 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
 
       {(chatMode && !chatDone) || arriving ? null : (
       <>
-      {chatMode ? feedback : null}
-      {/* 나머지는 접어 둔다. 지우지 않고, 궁금한 사람만 연다 */}
-      {chatMode || noneChat ? <p className="kk-more__head">더 자세히 보기</p> : null}
+      {/* 대화가 끝나면 바로 '오늘의 운세는 어땠나요?'. 대화 화면엔 '더 자세히 보기' 접은 칸을 두지 않는다(12-09 사장님) */}
+      {chatMode || noneChat ? feedback : null}
+      {chatMode || noneChat ? null : (
       <div className="kk-more">
         {/* 첫 쪽지는 카드에 할 일과 미룰 일을 다 보여 주니 접힌 칸을 또 두지 않는다 */}
         {noneChat ? null : (
@@ -500,6 +501,7 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
           </details>
         )}
       </div>
+      )}
 
       {/* 광고는 여기 한 자리뿐이다. 결과를 끝까지 본 사람에게만, 더 볼 것을
           열겠냐고 묻는다. 본문 중간이나 결과 앞에는 두지 않는다. */}
@@ -526,7 +528,7 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
         ) : null}
       </div>
 
-      {chatMode ? null : feedback}
+      {chatMode || noneChat ? null : feedback}
 
       <Disclaimer />
       </>

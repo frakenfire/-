@@ -3631,13 +3631,6 @@ strong {
 .kc-end {
   scroll-margin-bottom: 120px;
 }
-.kk-more__head {
-  margin: var(--space-6) 0 0;
-  font-size: 20px;
-  line-height: 29px;
-  font-weight: 700;
-  color: var(--gray-900);
-}
 
 /* 접힌 '더 자세히 보기' 안 글자를 4단계로 맞춘다(11-24 사장님: 폰트 사이즈가 다 다르다).
    예전 화면 조각이 저마다 11~22px 을 써서 한 화면에 스무 가지가 넘었다.

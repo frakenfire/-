@@ -497,7 +497,7 @@ export default function App() {
   // 오늘 받은 편지 다시 읽기 (스냅샷 그대로 복원)
 
 
-  async function handleShare() {
+  async function handleShare(noteLine?: string) {
     if (!result) return;
     const brag = luckPercentile(result.luck.total);
     // 공유 문구의 결론과 할 것·하지 말 것은 결과 화면 맨 위 카드와 같은 것을
@@ -511,7 +511,7 @@ export default function App() {
       // 고민을 골랐으면 '오늘의 답' 을 보낸다. 받은 사람이 같은 물음의 자기 답을 보러 들어오게.
       headline: deep && concernKey
         ? (({ q, ...p }) => `${q.replace(/까\?$/, '까요?')} ${p[deep.read.todayAsk.band].label}`)(todayAnswerOf(concernKey, deep.read.optionKey))
-        : decision.overall.headline,
+        : noteLine ?? decision.overall.headline,
       bestWhen: deep ? deep.timing.bestMonth.label : undefined,
       careWhen: deep ? deep.timing.hardMonth.label : undefined,
       persona: deep && concernKey ? personaOf(concernKey, deep.read.todayGroup) : undefined,
@@ -520,7 +520,8 @@ export default function App() {
       // 자랑거리일 때만 공유 문구에 넣는다 — "상위 90% " 를 친구에게 보내는 건
       // 자랑이 아니라 김빠지는 일이라, 그런 날엔 점수만 담아 보낸다.
       brag: brag.isBrag ? `상위 ${brag.pct}%` : undefined,
-      pinpoint: result.pinpoint,
+      // 첫 쪽지 화면에서 누르면 화면의 쪽지 한 줄을 그대로 보낸다(12-09: 보낸 글과 내 화면이 같아야 한다)
+      pinpoint: noteLine ? undefined : result.pinpoint,
     });
     logEvent('share', { outcome: r });
     if (r === 'shared') flash('친구에게 공유했어요');

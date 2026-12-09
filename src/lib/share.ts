@@ -60,7 +60,7 @@ async function appendTossLink(text: string, path: string): Promise<string> {
   try {
     if (getTossShareLink && (getTossShareLink as { isSupported?: () => boolean }).isSupported?.() !== false) {
       const deepPath = `intoss://${INTOSS_APP_SLUG}${path === '/' ? '' : path}`;
-      const link = await getTossShareLink(deepPath);
+      const link = (await getTossShareLink(deepPath).catch(() => '')) || (await getTossShareLink(deepPath));
       if (link) return `${text}\n\n${link}`;
     }
   } catch {
