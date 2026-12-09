@@ -47,7 +47,11 @@ console.log('홈:', await page.locator('body').innerText());
 // 홈: 하루 요약(점신 참고)과 까치에게 물어보기 칩(12-08)
 await sleep(2500);
 await page.locator('.hd').first().screenshot({ path: `${dir}/home-card.png` });
-await page.locator('.hq-chip', { hasText: '몸' }).click(); await page.locator('.hd-q').click(); await sleep(600);
+await page.locator('.hd-q').click(); await sleep(600);
 await page.screenshot({ path: `${dir}/home-tap.png`, fullPage: true });
-console.log('홈 카드:', await page.locator('.hd').first().innerText(), '|', await page.locator('.hq').first().innerText());
+console.log('홈 카드:', await page.locator('.hd').first().innerText());
+// 나에 대해 물어보기 → 대화에서 바로 묻는다
+await page.locator('.hm-more__row', { hasText: '나에 대해' }).click(); await sleep(6000);
+await page.screenshot({ path: `${dir}/chat-self.png`, fullPage: true });
+console.log('나에 대해:', (await page.locator('body').innerText()).split('\n').slice(-12).join(' | '));
 await b.close();

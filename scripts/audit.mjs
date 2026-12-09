@@ -162,7 +162,7 @@ const CONCERN_PATHS = [
   { concern: '돈', option: '모으고 싶어요' },
   { concern: '연애', option: '혼자예요' },
   { concern: '사람 관계', option: '회사 사람이에요' },
-  { concern: '몸과 컨디션', option: '기운이 없어요' },
+  { concern: '건강과 컨디션', option: '기운이 없어요' },
   { concern: '마음', option: '불안해요' },
 ];
 
@@ -780,7 +780,7 @@ async function run(browser) {
       await wait(page, 4300);
 
       const res = await bodyText(page);
-      check(/(오늘|일과 이직|돈|연애|사람 관계|몸과 컨디션|마음) 점수\s*\d+\s*점/.test(res), '[사주결과] 결과 도달');
+      check(/(오늘|일과 이직|돈|연애|사람 관계|건강과 컨디션|마음) 점수\s*\d+\s*점/.test(res), '[사주결과] 결과 도달');
       check(/지금 어떻게 하면 될까요/.test(res), '[사주결과] 고민 답이 결과 안에 들어감');
       await diagnose(page, '사주결과');
 
@@ -1255,7 +1255,7 @@ async function run(browser) {
         await diagnose(page, `${cp.concern}/${b.label}`);
         // 고민을 골라 들어왔으면 그 고민 얘기가 화면에 있어야 한다
         const word = { '일과 이직': /이직|회사|자리/, 돈: /돈|수입|지출/, 연애: /연애|사이|상대/,
-          '사람 관계': /사람|사이|관계/, '몸과 컨디션': /몸|잠|운동/, 마음: /마음|생각|기분/ }[cp.concern];
+          '사람 관계': /사람|사이|관계/, '건강과 컨디션': /몸|잠|운동/, 마음: /마음|생각|기분/ }[cp.concern];
         check(word.test(t), `[여섯고민] ${cp.concern}/${b.label} 그 고민의 말을 쓴다`);
         await page.context().close();
       }

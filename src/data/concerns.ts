@@ -145,13 +145,13 @@ export const CONCERNS: Concern[] = [
   },
   {
     key: 'health',
-    shortName: '몸',
+    shortName: '건강',
     luckyWhere: '몸을 움직이기 좋은 방향',
     luckyWhen: '몸을 챙기는 일은',
-    label: '몸과 컨디션',
+    label: '건강과 컨디션',
     hook: '가장 먼저 챙겨야 할 생활 습관',
     icon: 'leaf',
-    question: '요즘 몸 상태는 어떤가요?',
+    question: '요즘 건강은 어떤가요?',
     questionLead: '가장 불편한 부분에 맞춰 오늘 할 일을 알려 드려요.',
     options: [
       { key: 'tired', label: '기운이 없어요', line: '할 일은 많은데 쉴 시간이 부족한 상태예요.' },

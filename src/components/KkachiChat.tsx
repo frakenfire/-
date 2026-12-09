@@ -146,6 +146,7 @@ const GO_TALK = '고민 이야기할래';
 // 첫 쪽지 대화의 AI 질문. 무료 수는 고민 대화보다 적게 둔다(AI 값이 영업이익 40% 안에 들게)
 const NONE_FREE = 2;
 const NONE_SEED = ['나는 원래 어떤 사람이에요?', '오늘 할 일 중 하나만 고르면요?'];
+const SELF_Q = NONE_SEED[0];
 const NOTI_YES = '응, 알려 줘';
 const NOTI_NO = '괜찮아';
 // '괜찮아' 는 토스 동의 창을 띄우기 전이라 한 번 더 묻는다. 사흘 뒤에 한 번만(두 번 거절하면 더 안 묻는다)
@@ -663,11 +664,9 @@ export function KkachiChat(p: Props) {
   };
   const pushStep = (k: string) => { const nx = [...steps, k]; saveTalk(`steps:${p.dateKey}:${ck}`, JSON.stringify(nx)); setSteps(nx); };
 
-  // 같은 고민의 다른 쪽지에서 이미 물었으면 '2번은 무료' 대신 이어서 묻는다고 말한다
   const countKey = `aicount:${p.dateKey}:${p.concernKey}`;
   const counts = readJson<Record<string, number>>(countKey, {});
-  const usedElsewhere = Object.entries(counts).some(([c, n]) => c !== ck && n > 0);
-  bot(<><span className="kc-s">{p.name ? `${p.name}님, ` : ''}더 궁금한 거 있으면 아래에서 골라 보세요.</span>{usedElsewhere ? <span className="kc-s">앞 쪽지에서 물어본 것도 횟수에 같이 들어가요.</span> : <><span className="kc-s">{AI_FREE}번까지는 무료예요.</span><span className="kc-s">그다음엔 광고를 보면 {AI_PER_AD}번씩 더 물어볼 수 있어요.</span></>}<span className="kc-s kc-hint">질문에는 AI가 답해요</span></>, p.bird);
+  bot(<><span className="kc-s">{p.name ? `${p.name}님, ` : ''}더 궁금한 거 있으면 아래에서 골라 보세요.</span><span className="kc-s kc-hint">질문에는 AI가 답해요</span></>, p.bird);
   const qSteps = steps.filter((k) => k !== 'done');
   for (const k of qSteps) {
     me(qOf(k));
@@ -905,9 +904,8 @@ export function Arriving({ name, ad }: { name: string | null; ad: boolean }) {
 
 // 하루 첫 대화. 까치가 물어 온 쪽지를 건네고, 오늘 전체 운이 왜 그런지 말한 뒤, 분야를 물어 같은 창에서 잇는다
 // (12-07 사장님: 쪽지 고르기 없이 까치가 물어 오고, 전체 운은 무슨 기운인지 더 이야기하고, 대화창 위주로)
-export function NextChat({ card, talk, ctx = '', dateKey, drawn, adNext, onNext, preKey = null }: { card: ReactNode; talk: { q: string; a: string[] }[]; ctx?: string; dateKey: string; drawn: string[]; adNext: boolean; onNext: (key: ConcernKey, option: string | null) => void; preKey?: ConcernKey | null }) {
-  // 홈에서 분야를 골라 왔으면 그 분야를 고른 채로 열어 상황만 묻는다
-  const [key, setKey] = useState<ConcernKey | null>(preKey);
+export function NextChat({ card, talk, ctx = '', dateKey, drawn, adNext, onNext, name = null, selfAsk = false }: { card: ReactNode; talk: { q: string; a: string[] }[]; ctx?: string; dateKey: string; drawn: string[]; adNext: boolean; onNext: (key: ConcernKey, option: string | null) => void; name?: string | null; selfAsk?: boolean }) {
+  const [key, setKey] = useState<ConcernKey | null>(null);
   const [opt, setOpt] = useState<string | null>(null);
   const boxRef = useRef<HTMLElement>(null);
   const c = key ? findConcern(key) : null;
@@ -950,13 +948,20 @@ export function NextChat({ card, talk, ctx = '', dateKey, drawn, adNext, onNext,
     const next = [...asked, q]; setAsked(next); saveTalk(askKey, JSON.stringify(next));
     if (!isFixed(q)) void askAI(q, asked);
   };
-  const go = more || !!preKey || asked.includes(GO_TALK);
+  useEffect(() => {
+    if (!selfAsk || ai[SELF_Q] || pending) return;
+    const next = asked.includes(SELF_Q) ? asked : [...asked, SELF_Q];
+    if (next !== asked) { setAsked(next); saveTalk(askKey, JSON.stringify(next)); }
+    void askAI(SELF_Q, asked);
+  }, [selfAsk]); // eslint-disable-line react-hooks/exhaustive-deps
+  const selfTurn = (): ReactNode[] => [<Me text={SELF_Q} />, pending === SELF_Q ? <Typing /> : <Bot face={KKACHI.base}>{ai[SELF_Q] ? <Lines text={ai[SELF_Q]} /> : '답을 못 가져왔어요. 조금 있다가 다시 물어봐 주세요.'}</Bot>];
+  const go = more || asked.includes(GO_TALK);
   const items: ReactNode[] = more
-    ? [<Bot face={KKACHI.base}>다른 분야도 이야기해 볼까요?</Bot>]
+    ? [...(selfAsk ? selfTurn() : []), <Bot face={KKACHI.base}>다른 분야도 이야기해 볼까요?</Bot>]
     : [
         <Bot face={KKACHI.happy}>오늘 쪽지 물어 왔어요!</Bot>,
         <Note>{card}</Note>,
-        <Bot face={KKACHI.base}><span className="kc-s">쪽지 보고 궁금한 게 있으면 물어보세요.</span>{ctx ? <><span className="kc-s">{NONE_FREE}번까지는 무료예요.</span><span className="kc-s">그다음엔 광고를 보면 {AI_PER_AD}번씩 더 물어볼 수 있어요.</span><span className="kc-s kc-hint">질문에는 AI가 답해요</span></> : null}</Bot>,
+        <Bot face={KKACHI.base}><span className="kc-s">{name ? `${name}님 ` : ''}사주랑 오늘 쪽지를 같이 보고 있어요.</span><span className="kc-s">궁금한 걸 고르면 제가 바로 풀어 드릴게요.</span>{ctx ? <span className="kc-s kc-hint">질문에는 AI가 답해요</span> : null}</Bot>,
       ];
   if (!more) {
     let waiting = false;
@@ -968,7 +973,7 @@ export function NextChat({ card, talk, ctx = '', dateKey, drawn, adNext, onNext,
       else if (pending === q) { items.push(<Typing />); waiting = true; break; }
       else items.push(<Bot face={KKACHI.base}>{ai[q] ? <Lines text={ai[q]} /> : '답을 못 가져왔어요. 조금 있다가 다시 물어봐 주세요.'}</Bot>);
     }
-    const used = asked.filter((q) => !isFixed(q) && ai[q]).length;
+    const used = asked.filter((q) => !isFixed(q) && ai[q] && !(selfAsk && q === SELF_Q)).length;
     const limit = NONE_FREE + bonus * AI_PER_AD;
     const fixedLeft = talk.map((x) => x.q).filter((q) => !asked.includes(q));
     const aiLeft = [...nexts, ...NONE_SEED].filter((q) => !asked.includes(q) && !talk.some((x) => x.q === q)).slice(0, Math.max(0, 3 - fixedLeft.length));
@@ -997,7 +1002,7 @@ export function NextChat({ card, talk, ctx = '', dateKey, drawn, adNext, onNext,
   }
   // 말풍선은 한 칸씩 올린다. 고른 뒤에 생긴 칸은 바로 보여 준다.
   // 오늘 이미 끝까지 본 대화면 처음부터 다시 치지 않고 한 번에 펼친다(12-07 사장님: 이어 보기는 이어진 데서부터)
-  const [shown, setShown] = useState(() => (more || preKey || loadTalk(seenKey) === '1' ? items.length : 1));
+  const [shown, setShown] = useState(() => (more || selfAsk || loadTalk(seenKey) === '1' ? items.length : 1));
   const total = items.length;
   useEffect(() => {
     if (shown >= total) { if (!more) saveTalk(seenKey, '1'); return; }

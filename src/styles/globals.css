@@ -3957,21 +3957,7 @@ strong {
 .hd-n { font-size: 56px; line-height: 64px; font-weight: 700; letter-spacing: -2px; color: var(--gray-900); }
 .hd-bird { width: 88px; height: 88px; object-fit: contain; animation: ih-fly 0.7s cubic-bezier(0.22, 1.2, 0.36, 1) both, ih-bob 2.8s ease-in-out 0.7s infinite; }
 .hd .wh-text { margin-top: 4px; }
-.hd-more { display: inline-flex; align-items: center; gap: 2px; min-height: 44px; margin-top: 8px; padding: 0; border: 0; background: none; font-family: inherit; font-size: 15px; line-height: 22.5px; font-weight: 600; color: var(--brand-strong); cursor: pointer; }
-.hd-more i { font-style: normal; }
 
-/* 까치에게 물어보기(사주핑 주제 칩 참고). 칩은 대화 입구, 고르면 까치가 그 분야 첫 질문을 건넨다 */
-.hq { margin: 0 0 12px; padding: 20px 0 20px; border-radius: 24px; background: var(--gray-50); }
-.hq-t { margin: 0; padding: 0 20px; font-size: 17px; line-height: 25.5px; font-weight: 700; color: var(--gray-900); }
-.hq-chips { display: flex; gap: 8px; overflow-x: auto; padding: 12px 20px 4px; scrollbar-width: none; }
-.hq-chips::-webkit-scrollbar { display: none; }
-.hq-chip { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 16px; border: 1px solid var(--gray-200); border-radius: 999px; background: var(--white); font: inherit; font-size: 15px; line-height: 22.5px; font-weight: 600; color: var(--gray-700); cursor: pointer; transition: transform 0.12s ease, background 0.15s ease; }
-.hq-chip:active { transform: scale(0.95); }
-.hq-chip span { font-size: 13px; color: var(--brand-strong); }
-.hq-chip--on { border-color: var(--gray-900); background: var(--gray-900); color: var(--white); }
-.hq-chip--on span { color: var(--white); }
-.hq-talk { display: flex; align-items: flex-start; gap: 8px; padding: 12px 20px 16px; }
-.hq-bird { flex: none; width: 40px; height: 40px; object-fit: contain; }
-.hq-bub { margin: 0; padding: 12px 16px; border-radius: 4px 18px 18px 18px; background: var(--white); font-size: 15px; line-height: 22.5px; font-weight: 500; color: var(--gray-900); word-break: keep-all; animation: ih-pop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1); }
-.hq-cta { width: calc(100% - 40px); margin: 0 20px; border: 0; border-radius: 16px; background: var(--brand); color: var(--white); font-size: 17px; line-height: 25.5px; cursor: pointer; }
+/* 까치랑 이야기하기 버튼 하나(12-08). 분야는 대화에서 고른다 */
+.hq-cta { width: 100%; margin: 0 0 20px; border: 0; border-radius: 16px; background: var(--brand); color: var(--white); font-size: 17px; line-height: 25.5px; cursor: pointer; }
 .hq-cta:active { background: var(--brand-strong); }

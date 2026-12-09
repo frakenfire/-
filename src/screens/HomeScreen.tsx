@@ -6,7 +6,7 @@ import { todayVibe } from '../lib/dayVibe.ts';
 import { todayKey } from '../lib/dateSeed.ts';
 import { sajuToday } from '../lib/saju.ts';
 import type { Zodiac } from '../data/zodiac.ts';
-import { findConcern, CONCERNS, type ConcernKey } from '../data/concerns.ts';
+import { findConcern, type ConcernKey } from '../data/concerns.ts';
 import { personaKeyword } from '../data/todayPersona.ts';
 import { useEffect, useState } from 'react';
 
@@ -45,8 +45,8 @@ type Props = {
   /** 오늘 이미 뽑은 쪽지 이름. 있으면 광고 없이 다시 여는 버튼을 단다 */
   todayNoteName?: string | null;
   onReopen?: (key: ConcernKey | null) => void;
-  /** 아직 안 본 분야를 홈에서 고르면 오늘 대화에서 그 분야 상황부터 묻는다 */
-  onPickField?: (key: ConcernKey) => void;
+  /** 까치에게 나에 대해 물어보기(오늘 대화에서 바로 묻는다) */
+  onAskSelf?: () => void;
   /** 오늘 받은 한 장 요약. 있으면 홈 맨 위가 '이어서 보기' 카드가 된다 */
   today?: TodayCard | null;
   /** 오늘 본 쪽지 전부(전체와 분야) */
@@ -73,7 +73,7 @@ function Typed({ text }: { text: string }) {
 }
 
 // 하루 요약(12-08 점신 참고). 그제·어제·오늘 점수를 선으로 잇고, 내일은 물음표(미래 점수는 말하지 않는다. 내일 쪽지가 열리는 때만)
-function DaySummary({ days, score, line, label, onOpen }: { days: number[]; score: number; line: string; label: string; onOpen?: () => void }) {
+function DaySummary({ days, score, line, label }: { days: number[]; score: number; line: string; label: string }) {
   const shown = useCountUp(score);
   const [tmr, setTmr] = useState(false);
   const pts = [...days, score];
@@ -109,7 +109,6 @@ function DaySummary({ days, score, line, label, onOpen }: { days: number[]; scor
       </div>
       <small className="hd-k">{todayLabel()} {label}</small>
       <Typed text={line} />
-      {onOpen ? <button type="button" className="hd-more" onClick={onOpen}>오늘 대화 이어가기<i aria-hidden>›</i></button> : null}
     </section>
   );
 }
@@ -127,7 +126,7 @@ export function HomeScreen({
   onCompat,
   todayNoteName = null,
   onReopen,
-  onPickField,
+  onAskSelf,
   today: lastCard = null,
   todays = [],
   days = [],
@@ -141,9 +140,6 @@ export function HomeScreen({
   const saju = zodiac ? sajuToday(todayKey(), zodiac.id) : null;
   // 12-08 사장님: 홈 맨 위는 늘 오늘 전체 쪽지. 분야 한 줄은 대화 밖에서 읽으면 뜻이 안 선다
   const today = todays.find((t) => (t.key ?? null) === null) ?? lastCard;
-  // 까치에게 물어보기 칩. 처음엔 아직 이야기 안 한 첫 분야
-  const [ask, setAsk] = useState<ConcernKey>(() => (CONCERNS.find((c) => !todays.some((t) => t.key === c.key)) ?? CONCERNS[0]).key);
-  const asked = todays.find((t) => t.key === ask);
   const todayKw = personaKeyword(today?.persona);
 
 
@@ -170,27 +166,11 @@ export function HomeScreen({
       {today ? (
         // 12-08 사장님: 점신 하루 요약(날짜별 점수 선+큰 점수+한 줄)과 사주핑 주제 칩을 참고. 전체 쪽지가 먼저, 분야는 대화에서
         <>
-          <DaySummary days={days} score={today.score} line={today.q ?? (todayKw && today.persona ? today.persona : '오늘 운세를 봤어요')} label={today.key ? `${findConcern(today.key).shortName} 쪽지` : '전체 쪽지'} onOpen={onReopen ? () => onReopen(lastCard?.key ?? null) : undefined} />
-          <section className="hq">
-            <h2 className="hq-t">까치에게 물어보기</h2>
-            <div className="hq-chips" role="group" aria-label="분야">
-              {CONCERNS.map((c) => {
-                const seen = todays.find((t) => t.key === c.key);
-                return (
-                  <button key={c.key} type="button" className={`hq-chip${c.key === ask ? ' hq-chip--on' : ''}`} aria-pressed={c.key === ask} onClick={() => setAsk(c.key)}>
-                    {c.shortName}{seen ? <span className="num">{seen.score}</span> : null}
-                  </button>
-                );
-              })}
-            </div>
-            <div className="hq-talk">
-              <img className="hq-bird" src={KKACHI.base} alt="" width={40} height={40} />
-              <p key={ask} className="hq-bub">{asked ? `아까 나눈 ${findConcern(ask).label} 이야기를 이어 갈까요?` : findConcern(ask).question}</p>
-            </div>
-            <button type="button" className="btn hq-cta" onClick={() => (asked ? onReopen?.(ask) : onPickField?.(ask))}>
-              까치랑 {findConcern(ask).shortName} 이야기하기
-            </button>
-          </section>
+          <DaySummary days={days} score={today.score} line={today.q ?? (todayKw && today.persona ? today.persona : '오늘 운세를 봤어요')} label={today.key ? `${findConcern(today.key).shortName} 쪽지` : '전체 쪽지'} />
+          {/* 12-08 사장님: 분야 칩·예시 말풍선 없이 까치랑 이야기하기 하나. 분야는 대화에서 고른다 */}
+          {onReopen ? (
+            <button type="button" className="btn hq-cta" onClick={() => onReopen(lastCard?.key ?? null)}>까치랑 이야기하기</button>
+          ) : null}
         </>
       ) : (
         // 첫 화면도 A-2 화이트톤(12-08). 점수 자리에 큰 물음표, 그 앞에 까치. 쪽지를 열면 이 자리가 점수가 된다
@@ -214,12 +194,20 @@ export function HomeScreen({
 
 
 
-      <StampCard stamps={stamps} streak={streak} yesterdayDone={yesterdayDone} id="home-stamp" />
-
       {/* 모아 둔 쪽지와 친구 궁합. 매일 쌓이는 걸 보러, 친구를 부르러 들어오는 길(12-03) */}
       {onArchive || onCompat ? (
         <section className="sec-card hm-more">
-          {onArchive ? <span className="hm-more__g">나에 대해</span> : null}
+          {onArchive || (today && onAskSelf) ? <span className="hm-more__g">나에 대해</span> : null}
+          {/* 12-08 사장님: 까치에게 나에 대해 물어보기. 오늘 대화를 열고 타고난 성향을 바로 묻는다 */}
+          {today && onAskSelf ? (
+            <button type="button" className="hm-more__row" onClick={onAskSelf}>
+              <span className="hm-more__body">
+                <span className="hm-more__t">까치에게 나에 대해 물어보기</span>
+                <span className="hm-more__s">타고난 성향을 사주로 풀어 줘요.</span>
+              </span>
+              <span className="hm-more__c" aria-hidden>›</span>
+            </button>
+          ) : null}
           {onArchive ? (
             <button type="button" className="hm-more__row" onClick={onArchive}>
               <span className="hm-more__body">
@@ -233,8 +221,8 @@ export function HomeScreen({
           {onCompat ? (
             <button type="button" className="hm-more__row" onClick={onCompat}>
               <span className="hm-more__body">
-                <span className="hm-more__t">친구랑 오늘 궁합 보기</span>
-                <span className="hm-more__s"><span className="sent">띠만 고르면 오늘 우리 사이 점수가 나와요.</span><span className="sent">링크로 친구도 불러 보세요.</span></span>
+                <span className="hm-more__t">오늘 우리 궁합 보기</span>
+                <span className="hm-more__s"><span className="sent">연인, 썸, 친구, 가족과 오늘 잘 맞는지 봐요.</span><span className="sent">상대 띠만 고르면 돼요.</span></span>
               </span>
               <span className="hm-more__c" aria-hidden>›</span>
             </button>
@@ -243,6 +231,8 @@ export function HomeScreen({
       ) : null}
 
 
+
+      <StampCard stamps={stamps} streak={streak} yesterdayDone={yesterdayDone} id="home-stamp" />
 
       {/* 홈 맨 아래 의견 보내기. 누르면 그 자리에서 칸이 열린다 */}
       <FeedbackCard kind="general" />

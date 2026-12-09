@@ -677,7 +677,7 @@ export default function App() {
   // 홈의 '오늘 쪽지 열기' 와 같은 길. 보관함이 비었을 때 '오늘 쪽지 받기' 도 이 길로 간다(12-03 점검: 홈으로만 돌아갔다)
   function startFromHome(c?: ConcernKey | 'none') {
     // 오늘 쪽지를 이미 받았으면 그 대화창을 다시 연다. 거기서 까치가 분야를 묻는다(12-07: 다른 창으로 가지 않게)
-    if (!c && loadTodayDraw(dateKey, null)) { setPreKey(null); reopenToday(null); return; }
+    if (!c && loadTodayDraw(dateKey, null)) { setSelfAsk(false); reopenToday(null); return; }
     pendingConcern.current = c ?? null;
     // 넣어둔 정보가 있으면 그걸로 볼지 새로 넣을지 먼저 묻는다
     if (birthReady) {
@@ -789,20 +789,11 @@ export default function App() {
     return true;
   }
 
-  // 까치 대화에서 다른 분야를 골랐을 때(12-07). 화면을 옮기지 않고 같은 대화창에서 잇는다.
-  // 오늘 이미 본 분야면 그 대화를 다시 꺼내고, 아니면 광고 차례일 때 말풍선 예고 뒤 광고를 띄우고 그 분야로 푼다
-  const [preKey, setPreKey] = useState<ConcernKey | null>(null);
-
-  // 홈 '까치에게 물어보기' 칩(12-08 사장님: 사주핑처럼 주제 칩이 대화 입구). 홈에선 광고 없이 오늘 대화를 열고
-  // 까치가 그 분야 상황부터 묻는다. 광고는 대화 안에서 쪽지를 물어 오기 직전에만(예고 뒤)
-  function pickFieldFromHome(k: ConcernKey) {
-    logEvent('concern_picked', { concern: k, option: '', from: 'home' });
-    setPreKey(k);
-    reopenToday(null);
-  }
+  // 홈 '까치에게 나에 대해 물어보기'(12-08). 오늘 대화를 열고 '나는 원래 어떤 사람이에요?'를 바로 묻는다
+  const [selfAsk, setSelfAsk] = useState(false);
 
   async function nextFromChat(key: ConcernKey, option: string | null) {
-    setPreKey(null);
+    setSelfAsk(false);
     if (loadTodayDraw(dateKey, key)) { reopenToday(key); return; }
     logEvent('concern_picked', { concern: key, option: option ?? '', from: 'chat' });
     await noteAd(300);
@@ -863,9 +854,8 @@ export default function App() {
           archiveCount={loadHistory().length}
           onCompat={() => setScreen('compat')}
           todayNoteName={todayDraw ? NOTES.find((x) => x.id === todayDraw.noteId)?.name ?? null : null}
-          onReopen={(k) => { setPreKey(null); reopenToday(k); }}
-          // 안 본 분야는 오늘 전체 대화를 열고 까치가 그 분야 상황부터 묻는다
-          onPickField={pickFieldFromHome}
+          onReopen={(k) => { setSelfAsk(false); reopenToday(k); }}
+          onAskSelf={() => { setSelfAsk(true); logEvent('self_asked', {}); reopenToday(null); }}
           days={dayScores}
           todays={todayCards}
           today={todayCards.find((c) => c.key === (todayDraw?.concernKey ?? null)) ?? todayCards[0] ?? null}
@@ -950,7 +940,7 @@ export default function App() {
           talk={talk}
           onBack={() => goBack()}
           onNext={(k, o) => void nextFromChat(k, o)}
-          preKey={preKey}
+          selfAsk={selfAsk}
           drawn={drawnConcerns(dateKey)}
           arriving={arriving}
           adNext={noteAdNext}

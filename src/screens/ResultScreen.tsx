@@ -83,8 +83,8 @@ type Props = {
   arriving?: boolean;
   /** 다음 분야로 넘어갈 때 광고가 나오는지 */
   adNext?: boolean;
-  /** 홈에서 분야를 골라 들어왔으면 그 분야를 미리 고른 채로 대화를 잇는다(12-07) */
-  preKey?: ConcernKey | null;
+  /** 홈 '까치에게 나에 대해 물어보기'로 들어왔으면 그 질문을 바로 묻는다 */
+  selfAsk?: boolean;
   result: FortuneResult;
   note: Note;
   busy: boolean;
@@ -117,7 +117,7 @@ type Props = {
   onBack: () => void;
 };
 
-export function ResultScreen({ result, note, busy, onShare, userName, deep = null, chartScores = null, unlockedConcerns = [], onUnlockConcern, onOpenConcern, onAskNoti, checked, onToggleCheck, flow = null, talk = null, onBack, streak = 0, yesterdayKey, onNext, drawn, arriving = false, adNext = false, preKey = null }: Props) {
+export function ResultScreen({ result, note, busy, onShare, userName, deep = null, chartScores = null, unlockedConcerns = [], onUnlockConcern, onOpenConcern, onAskNoti, checked, onToggleCheck, flow = null, talk = null, onBack, streak = 0, yesterdayKey, onNext, drawn, arriving = false, adNext = false, selfAsk = false }: Props) {
   const { luck } = result;
   // 까치 대화 모드. 대화가 끝나야(마지막 질문에 답해야) 아래 내용을 연다
   // 끝난 대화를 대화마다 따로 센다. 같은 창에서 분야를 바꾸면 앞 대화가 끝났다고 아래 내용이 미리 열리지 않게(12-07)
@@ -340,7 +340,7 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
         />
         </>
       ) : noneChat && onNext ? (
-        <NextChat card={card} talk={overallTalk} ctx={noneCtx} dateKey={todayKey()} drawn={drawn ?? []} adNext={adNext} onNext={onNext} preKey={preKey} />
+        <NextChat card={card} talk={overallTalk} ctx={noneCtx} dateKey={todayKey()} drawn={drawn ?? []} adNext={adNext} onNext={onNext} name={userName} selfAsk={selfAsk} />
       ) : (
       <>
       {/* 첫 화면은 눈 갈 곳 하나. 코스타처럼 큰 한 줄, 해볼 것과 참을 것은 상자 없이 두 칸.
