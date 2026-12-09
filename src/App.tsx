@@ -1018,6 +1018,7 @@ export default function App() {
           onShare={shareForUnlock}
           initialFriendZodiac={inviteWith.current}
           onToast={flash}
+          myBirth={birthInput}
         />
       )}
 

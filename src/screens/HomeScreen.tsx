@@ -153,7 +153,7 @@ export function HomeScreen({
   const asks = [
     { k: 'talk', chip: '오늘 더 듣기', say: ['오늘 쪽지에서 궁금한 걸 물어보세요.', '사주로 풀어 드릴게요.'], cta: '까치랑 이야기하기', go: () => onReopen?.(lastCard?.key ?? null) },
     ...(onAskSelf ? [{ k: 'self', chip: '나에 대해', say: ['타고난 성향을 사주로 풀어 드릴게요.', '나도 몰랐던 내 모습이 나올 수 있어요.'], cta: '까치랑 나에 대해 이야기하기', go: onAskSelf }] : []),
-    ...(onCompat ? [{ k: 'compat', chip: '우리 궁합', say: ['연인, 썸, 친구, 가족 누구든 괜찮아요.', '상대 띠만 알려 주면 오늘 잘 맞는지 봐 드릴게요.'], cta: '궁합 보러 가기', go: onCompat }] : []),
+    ...(onCompat ? [{ k: 'compat', chip: '우리 궁합', say: ['연인, 썸, 친구, 가족 누구든 괜찮아요.', '누구인지랑 생일만 알려 주면 두 사람 사주로 봐 드릴게요.'], cta: '궁합 보러 가기', go: onCompat }] : []),
     ...(onArchive ? [{ k: 'archive', chip: '지난 쪽지', say: archiveCount ? ['여기엔 최근 3일 쪽지만 보여 드려요.', `물어 온 쪽지 ${archiveCount}장은 보관함에 다 있어요.`] : ['받은 쪽지가 날짜별로 여기에 모여요.'], cta: '쪽지 보관함 보기', go: onArchive }] : []),
   ];
   const [askK, setAsk] = useState('talk');

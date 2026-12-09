@@ -1,4 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { Bot, Me, Pick } from '../components/KkachiChat.tsx';
+import { KKACHI } from '../components/Mascot.tsx';
+import { parseBirth } from '../lib/birth.ts';
+import { computeFourPillars, type BirthInput } from '../lib/fourPillars.ts';
+import { ELEMENT_KO, type Element } from '../lib/saju.ts';
+import { hasBatchim } from '../lib/josa.ts';
 import { ZodiacBadge } from '../components/ZodiacBadge.tsx';
 import { Icon } from '../components/Icon.tsx';
 import { Art } from '../components/Art.tsx';
@@ -36,7 +42,25 @@ type Props = {
   /** 친구가 보낸 궁합 링크로 들어왔으면 보낸 사람의 띠(12-03). 상대 칸에 미리 넣는다 */
   initialFriendZodiac?: ZodiacId | null;
   onToast: (msg: string) => void;
+  /** 내 생년월일. 있으면 까치가 상대를 물어 두 사람 사주로 본다(12-09) */
+  myBirth?: BirthInput | null;
 };
+
+// 타고난 사이: 두 사람 일간(사주에서 나를 뜻하는 글자)의 오행을 견준다(12-09 사장님: 띠만 보면 이상하다)
+const GEN: Record<Element, Element> = { wood: 'fire', fire: 'earth', earth: 'metal', metal: 'water', water: 'wood' };
+const raseo = (w: string) => `${w}${hasBatchim(w) ? '이라서' : '라서'}`;
+function bondLine(me: Element, you: Element, call: string): string {
+  const a = ELEMENT_KO[me];
+  const b = ELEMENT_KO[you];
+  if (me === you) return `나도 ${call}님도 ${raseo(a)} 고집 부리는 데가 닮은 사이예요.`;
+  if (GEN[you] === me) return `${call}님은 ${b}, 나는 ${raseo(a)} ${call}님이 나를 키워 주는 사이예요.`;
+  if (GEN[me] === you) return `나는 ${a}, ${call}님은 ${raseo(b)} 내가 ${call}님을 키워 주는 사이예요.`;
+  if (GEN[GEN[me]] === you) return `나는 ${a}, ${call}님은 ${raseo(b)} 내가 ${call}님을 다잡아 주는 사이예요.`;
+  return `${call}님은 ${b}, 나는 ${raseo(a)} ${call}님이 나를 다잡아 주는 사이예요.`;
+}
+const SKIP_NAME = '이름 없이 볼게요';
+const NO_BIRTH = '생일은 몰라요, 띠만 알아요';
+type Who = { rel: RelationKey | null; name: string | null; birth: string | null };
 
 // 궁합 — 로그인 없이 되는 바이럴 훅. 띠/별자리 두 방식 지원(광고/공유로 잠금 해제).
 
@@ -92,6 +116,7 @@ export function CompatScreen({
   onShare,
   onToast,
   initialFriendZodiac = null,
+  myBirth = null,
 }: Props) {
   const [mode, setMode] = useState<Mode>('zodiac');
 
@@ -109,6 +134,42 @@ export function CompatScreen({
   const [unlockedIds, setUnlockedIds] = useState<string[]>(() => loadUnlocked(dateKey));
   const [busy, setBusy] = useState(false);
   const [savedPeople, setSavedPeople] = useState<SavedPerson[]>(() => loadSavedPeople());
+
+  // 까치가 묻는 궁합(12-09): 누구랑 → 부르는 이름 → 생일(모르면 띠). 친구가 보낸 링크로 왔으면 예전처럼 띠로 바로 본다
+  const talk = mode === 'zodiac' && !!myZodiac && !initialFriendZodiac;
+  const [who, setWho] = useState<Who>({ rel: null, name: null, birth: null });
+  const [nameDraft, setNameDraft] = useState('');
+  const [birthDraft, setBirthDraft] = useState('');
+  const [birthWarn, setBirthWarn] = useState(false);
+  const [zodiacAsk, setZodiacAsk] = useState(false);
+  const call = who.name || (friendZodiac ? findZodiac(friendZodiac)?.label ?? '상대' : who.rel ? relationMeta(who.rel).label : '상대');
+  const myEl = myBirth ? computeFourPillars(myBirth).dayMaster.el : null;
+  const youBirth = who.birth ? parseBirth(who.birth, null) : null;
+  const bond = talk && myEl && youBirth ? bondLine(myEl, computeFourPillars(youBirth).dayMaster.el, call) : null;
+  const talkEnd = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (talk && who.rel) talkEnd.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }); }, [who, zodiacAsk, friendZodiac, talk]);
+  function settle(z: ZodiacId, birth: string | null) {
+    setFriendZodiac(z);
+    setWho((w) => ({ ...w, birth }));
+    if (!who.rel) return;
+    // 본 사람은 알아서 저장해 둔다. 다음에는 첫 질문에서 바로 고를 수 있다
+    const { list } = addSavedPerson({ mode: 'zodiac', value: z, relation: who.rel, ...(who.name ? { name: who.name } : {}), ...(birth ? { birth } : {}) });
+    setSavedPeople(list);
+  }
+  function submitBirth() {
+    const d = birthDraft.replace(/\D/g, '');
+    const iso = d.length === 8 ? `${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6)}` : '';
+    const b = iso ? parseBirth(iso, null) : null;
+    if (!b) { setBirthWarn(true); return; }
+    setBirthWarn(false);
+    settle(computeFourPillars(b).zodiac, iso);
+  }
+  function restartTalk() {
+    setWho({ rel: null, name: null, birth: null });
+    setNameDraft(''); setBirthDraft(''); setZodiacAsk(false); setFriendZodiac(null);
+  }
+  const savedZ = savedPeople.filter((p) => p.mode === 'zodiac');
+  const savedLabel = (p: SavedPerson) => `${p.name ?? findZodiac(p.value)?.label ?? ''} (${relationMeta(p.relation).label})`;
 
   const my = mode === 'zodiac' ? myZodiac : myStar;
   const friend = mode === 'zodiac' ? friendZodiac : friendStar;
@@ -331,7 +392,7 @@ export function CompatScreen({
           className={mode === 'zodiac' ? 'seg-tab seg-tab--on' : 'seg-tab'}
           onClick={() => switchMode('zodiac')}
         >
-          띠 궁합
+          {talk ? '사주 궁합' : '띠 궁합'}
         </button>
         <button
           type="button"
@@ -345,12 +406,65 @@ export function CompatScreen({
       {/* 아직 아무것도 안 고른 상태면 선택 영역을 남은 공간 중앙에 채워
           제목·버튼이 상단에 쏠려 아래가 비는 걸 막는다. */}
       {/* 결과 화면에서 넘어오면 내 띠는 이미 있다. 이 화면에서 할 일은 상대 띠 고르기 하나다 */}
-      {!ready ? (
+      {talk ? (
+        <section className="kc kc--next" aria-label="까치랑 궁합 보기">
+          <Bot face={KKACHI.base}>{['누구랑 궁합 볼까요?', savedZ.length ? '전에 본 사람은 눌러서 바로 볼 수 있어요.' : '연인, 친구, 가족 누구든 괜찮아요.'].map((t) => <span key={t} className="kc-s">{t}</span>)}</Bot>
+          {!who.rel ? (
+            <Pick
+              options={[...savedZ.map(savedLabel), ...RELATIONS.map((r) => r.label)]}
+              onStop={null}
+              onPick={(v) => {
+                const p = savedZ.find((x) => savedLabel(x) === v);
+                if (p) { setWho({ rel: p.relation, name: p.name ?? '', birth: p.birth ?? null }); setFriendZodiac(p.value as ZodiacId); return; }
+                setWho({ rel: RELATIONS.find((r) => r.label === v)!.key, name: null, birth: null });
+              }}
+            />
+          ) : <Me text={relationMeta(who.rel).label} />}
+          {who.rel ? <Bot face={KKACHI.base}>그 사람을 뭐라고 부를까요?</Bot> : null}
+          {who.rel && who.name === null ? (
+            <form className="cmp-ask" onSubmit={(e) => { e.preventDefault(); setWho((w) => ({ ...w, name: nameDraft.trim() })); }}>
+              <input className="field__input" type="text" maxLength={10} placeholder="이름이나 애칭" value={nameDraft} onChange={(e) => setNameDraft(e.target.value)} aria-label="부르는 이름" />
+              <button type="submit" className="btn btn--primary" disabled={!nameDraft.trim()}>다음</button>
+              <Pick options={[SKIP_NAME]} onStop={null} onPick={() => setWho((w) => ({ ...w, name: '' }))} />
+            </form>
+          ) : who.rel ? <Me text={who.name || SKIP_NAME} /> : null}
+          {who.name !== null ? <Bot face={KKACHI.base}>{who.name ? `${who.name}님` : '그 사람'} 생일을 알려 주세요.</Bot> : null}
+          {who.name !== null && !friendZodiac ? (
+            zodiacAsk ? (
+              <div className="zodiac-grid zodiac-grid--full picker-grid">
+                {ZODIACS.map((z) => (
+                  <button key={z.id} type="button" className="zodiac-chip" onClick={() => settle(z.id as ZodiacId, null)}>
+                    <PickMark item={z} size={52} />
+                    <span className="zodiac-chip__label">{z.label}</span>
+                    <span className="zodiac-chip__sub num">{`${zodiacYears(z.id as ZodiacId, thisYear).join(', ')}년생`}</span>
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <form className="cmp-ask" onSubmit={(e) => { e.preventDefault(); submitBirth(); }}>
+                <input className="field__input" type="text" inputMode="numeric" maxLength={10} placeholder="생년월일 8자리" value={birthDraft} aria-invalid={birthWarn || undefined} onChange={(e) => { setBirthDraft(e.target.value); setBirthWarn(false); }} aria-label="상대 생년월일" />
+                {birthWarn ? <p className="pick-foot pick-foot--note">생년월일 8자리를 다시 확인해 주세요. 예: 19960302</p> : null}
+                <button type="submit" className="btn btn--primary" disabled={birthDraft.replace(/\D/g, '').length < 8}>궁합 보기</button>
+                <Pick options={[NO_BIRTH]} onStop={null} onPick={() => setZodiacAsk(true)} />
+              </form>
+            )
+          ) : null}
+          {who.name !== null && friendZodiac ? (
+            <>
+              <Me text={who.birth ? `${Number(who.birth.slice(0, 4))}년 ${Number(who.birth.slice(5, 7))}월 ${Number(who.birth.slice(8))}일` : findZodiac(friendZodiac)?.label ?? ''} />
+              <Bot face={KKACHI.happy}>{`${call}님과 오늘 궁합 쪽지 물어 왔어요!`}</Bot>
+            </>
+          ) : null}
+          <div ref={talkEnd} />
+        </section>
+      ) : null}
+      {talk ? null : !ready ? (
         <p className="compat-hint cmp-lead">
           {myLabel ? `궁합을 볼 상대의 ${modeLabel}를 골라 주세요` : `내 ${modeLabel}와 상대의 ${modeLabel}를 고르면 오늘의 궁합을 볼 수 있어요`}
         </p>
       ) : null}
-      <div className={!ready && savedRanked.length === 0 ? 'fill-rest' : undefined}>
+      <div className={!ready && savedRanked.length === 0 && !talk ? 'fill-rest' : undefined}>
+      {talk ? null : (<>
       <div className="compat-pair">
         <button type="button" className={myLabel ? 'compat-pick' : 'compat-pick compat-pick--empty'} onClick={() => setPicking('my')}>
           <span className="compat-pick__k">나</span>
@@ -400,8 +514,9 @@ export function CompatScreen({
           })}
         </div>
       ) : null}
+      </>)}
 
-      {!ready && mode === 'zodiac' && myZodiac ? (
+      {!ready && mode === 'zodiac' && myZodiac && !talk ? (
         // 비어 있던 자리에 '오늘 나랑 잘 맞는 띠' 세 마리. 누르면 바로 그 띠로 본다.
         <div className="cbest">
           <p className="cat4__head">오늘 {findZodiac(myZodiac)?.label}와 잘 맞는 띠</p>
@@ -446,7 +561,7 @@ export function CompatScreen({
       ) : result ? (
         <>
           <div className={`compat-result compat-result--${result.vibe}`}>
-            <span className="compat-result__badge">오늘의 {modeLabel} 궁합</span>
+            <span className="compat-result__badge">{talk && who.rel ? `${relationMeta(who.rel).label} ${call}님과 오늘 궁합` : `오늘의 ${modeLabel} 궁합`}</span>
             <div className="compat-result__scorerow">
               <div className="compat-result__score num">{result.score}<small>점</small></div>
               <span className="compat-result__mascot" aria-hidden><Art name="hearts" size={56} /></span>
@@ -473,7 +588,8 @@ export function CompatScreen({
 
             {/* 오행은 '속 기운' 보조 정보 — 라벨과 쉬운 말을 붙여, 높은 점수 옆의
                 '상극' 이 모순처럼 읽히지 않게 한다 */}
-            {result.elements ? (
+            {/* 생일로 본 '타고난 사이' 가 있으면 띠 오행 줄은 뺀다. 둘이 다른 글자로 봐서 거꾸로 읽혔다 */}
+            {result.elements && !bond ? (
               <div className="compat-ohaeng">
                 <span className="compat-ohaeng__label">기본 성향</span>
                 <span className="compat-ohaeng__pair">
@@ -491,6 +607,12 @@ export function CompatScreen({
             ) : null}
 
             <div className="compat-result__lines">
+              {bond ? (
+                <div className="compat-line">
+                  <span className="compat-line__k">타고난 사이</span>
+                  <span className="compat-line__v">{bond}</span>
+                </div>
+              ) : null}
               <div className="compat-line">
                 <span className="compat-line__k">잘 맞는 점</span>
                 <span className="compat-line__v">{result.good}</span>
@@ -523,6 +645,7 @@ export function CompatScreen({
                 type="button"
                 className="act-row"
                 onClick={() => {
+                  if (talk) return restartTalk();
                   if (mode === 'zodiac') setFriendZodiac(null);
                   else setFriendStar(null);
                   setPicking('friend');
@@ -534,7 +657,7 @@ export function CompatScreen({
             </div>
           </section>
 
-          <div className="save-person">
+          {talk ? null : <div className="save-person">
             <p className="save-person__title">이 사람을 내 사람으로 저장할까요?</p>
             <Sentences className="save-person__desc" text="관계만 골라 두면 다음에 들어왔을 때 그날의 궁합 점수를 순위로 바로 볼 수 있어요. 로그인 없이 이 기기에만 저장돼요." />
             <div className="save-person__chips">
@@ -549,7 +672,7 @@ export function CompatScreen({
                 </button>
               ))}
             </div>
-          </div>
+          </div>}
         </>
       ) : null}
       </div>

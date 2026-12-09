@@ -4036,3 +4036,6 @@ div:has(> .kc-row:not(.kc-row--me)) + div > .kc-row:not(.kc-row--me) > .kc-face 
 .kc-still .kc-row, .kc-still .kc-note, .kc-still .kc-s, .kc--past .kc-row, .kc--past .kc-note, .kc--past .kc-s { animation: none; }
 /* 까치가 쪽지를 건네는 동안엔 아래 '더 자세히 보기·내일의 운세'를 감춰 둔다. 쪽지보다 먼저 보이면 어수선하다 */
 .kc--growing ~ * { visibility: hidden; }
+/* 궁합 대화에서 이름·생일 받는 칸(12-09). 내 말풍선 자리(오른쪽)에 붙인다 */
+.cmp-ask { display: flex; flex-direction: column; gap: var(--space-2); margin: var(--space-2) 0 var(--space-3) 44px; }
+.cmp-ask .kc-picks { margin: 0; }

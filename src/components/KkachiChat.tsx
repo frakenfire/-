@@ -156,7 +156,7 @@ const notiNoOk = (today: string) => {
   return Number(n) < 2 && (!d || d <= shiftDay(today, -3));
 };
 
-function Bot({ children, face }: { children: ReactNode; face?: string }) {
+export function Bot({ children, face }: { children: ReactNode; face?: string }) {
   return (
     <div className="kc-row">
       {face ? <Mascot src={face} size={36} className="kc-face" /> : <span className="kc-face kc-face--blank" />}
@@ -264,7 +264,7 @@ function Typing() {
   );
 }
 
-function Me({ text }: { text: string }) {
+export function Me({ text }: { text: string }) {
   return (
     <div className="kc-row kc-row--me">
       <div className="kc-bub kc-bub--me">{text}</div>
@@ -277,7 +277,7 @@ function Me({ text }: { text: string }) {
 const AD_MARK = '광고 보고 ';
 const NONE_MORE = `${AD_MARK}${AI_PER_AD}번 더 물어보기`;
 
-function Pick({ options, onPick, onStop }: { options: string[]; onPick: (v: string) => void; onStop: (() => void) | null }) {
+export function Pick({ options, onPick, onStop }: { options: string[]; onPick: (v: string) => void; onStop: (() => void) | null }) {
   return (
     <div className="kc-picks">
       {options.map((o) => (

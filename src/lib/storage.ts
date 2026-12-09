@@ -112,6 +112,10 @@ export type SavedPerson = {
   mode: 'zodiac' | 'star';
   value: string; // ZodiacId | StarSignId
   relation: RelationKey;
+  /** 까치가 물어본 부르는 이름(12-09). 없으면 띠 이름으로 부른다 */
+  name?: string;
+  /** 상대 생년월일 YYYY-MM-DD. 띠만 알면 없다 */
+  birth?: string;
 };
 
 const SAVED_PEOPLE_KEY = 'tomorrowNoteSavedPeople';
@@ -128,7 +132,9 @@ function isValidSavedPerson(x: unknown): x is SavedPerson {
     (p.mode === 'zodiac' || p.mode === 'star') &&
     typeof p.value === 'string' &&
     typeof p.relation === 'string' &&
-    RELATION_KEYS.has(p.relation as RelationKey)
+    RELATION_KEYS.has(p.relation as RelationKey) &&
+    (p.name === undefined || typeof p.name === 'string') &&
+    (p.birth === undefined || typeof p.birth === 'string')
   );
 }
 
@@ -150,7 +156,7 @@ export function addSavedPerson(
   // 같은 띠/별자리라도 관계(가족·베프 등)가 다르면 다른 사람으로 저장 가능.
   // 완전히 동일한(모드+값+관계) 항목만 중복으로 막는다.
   const duplicate = existing.some(
-    (p) => p.mode === person.mode && p.value === person.value && p.relation === person.relation,
+    (p) => p.mode === person.mode && p.value === person.value && p.relation === person.relation && (p.name ?? '') === (person.name ?? ''),
   );
   if (duplicate) return { list: existing, saved: true, duplicate: true };
   const updated = [
