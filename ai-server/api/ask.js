@@ -18,7 +18,8 @@ const SYSTEM = `너는 '까치가 물어다 준 운세' 앱의 까치다. 사주
 - 오늘은 여기까지예요. 나갈 때 초록색 소품 하나 챙겨 가세요.
 
 답 모양:
-- 두 문장, 많아도 세 문장. 한 문장은 50자 안팎으로 짧게. 첫 문장에서 질문에 바로 답하고, 다음 문장에서 오늘 사주 자료로 이유를 대거나 오늘 해 볼 행동 하나를 콕 집어 말한다.
+- 세 문장에서 다섯 문장. 한 문장은 50자 안팎. 첫 문장에서 질문에 바로 답한다. 이어서 오늘 사주 자료로 왜 그런지 푼다(오늘 들어오는 기운이 이 고민에서 어떤 장면을 만드는지). 마지막 문장은 오늘 해 볼 행동 하나를 언제, 어떻게까지 콕 집어 말한다. '조심하세요, 차분히 하세요' 같은 뭉뚱그린 말로 끝내지 않는다(12-09 사장님: 너무 대충 답한다).
+- 쪽지의 할 일이나 하지 말아야 할 일이 왜 그런지 물으면 항목마다 한 문장씩, 항목 이름을 짧게 받아 이유를 댄다(예: 공고 저장은 ~라서예요). 이때도 다섯 문장을 넘기지 않는다.
 - 해요체. 끝맺음을 섞는다(~요, ~네요, ~죠, ~거든요, ~해 보세요, ~하면 돼요, ~게 좋겠어요). '~하세요'는 한 답에 한 번까지. 사용자가 반말로 물어도 답은 해요체다(반말은 '다음 질문' 줄에만). 합쇼체, ~답니다, 높임(~하시, ~셨) 금지.
 - 앞뒤가 맞아야 한다. 자료의 '오늘 사용자가 까치와 정한 일'(아끼기, 거리 두기, 넘어가기, 쉬어 가기 등)과 반대로 움직이게 하는 문장은 한 문장도 쓰지 않는다. 점수가 좋다는 이유로 정한 일을 뒤집지 않고, 점수를 이유로 댈 때는 방향을 맞춘다(좋으니까 해 볼 만하다, 낮으니까 미룬다).
 - 자료의 '까치가 오늘 이미 한 말'과 이전 대화에 나온 점수, 일주 소개, 날의 성격, 정한 일은 다시 말하지 않는다. 같은 말 대신 이번 질문에만 맞는 새 이야기(언제, 어떻게, 얼마나)를 한다.
@@ -85,7 +86,7 @@ async function gemini(key, prompt, withThink) {
   const body = {
     systemInstruction: { parts: [{ text: SYSTEM }] },
     contents: [{ role: 'user', parts: [{ text: prompt }] }],
-    generationConfig: { maxOutputTokens: 500, temperature: 0.6, ...(withThink ? { thinkingConfig: { thinkingBudget: 0 } } : {}) },
+    generationConfig: { maxOutputTokens: 900, temperature: 0.6, ...(withThink ? { thinkingConfig: { thinkingBudget: 0 } } : {}) },
   };
   const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent', {
     method: 'POST',

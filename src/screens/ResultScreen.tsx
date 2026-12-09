@@ -1,8 +1,8 @@
 import type { GodGroup } from '../lib/tenGods.ts';
 import type { NotiAgreement } from '../lib/toss.ts';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Mascot, kkachiFor } from '../components/Mascot.tsx';
-import { KkachiChat, NextChat, Arriving, loadThread } from '../components/KkachiChat.tsx';
+import { KkachiChat, NextChat, Arriving, PastThreads, loadThread } from '../components/KkachiChat.tsx';
 import { MoreConcerns } from '../components/MoreConcerns.tsx';
 import { AppLayout } from '../components/AppLayout.tsx';
 import { Disclaimer } from '../components/Disclaimer.tsx';
@@ -278,8 +278,6 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
   const nowCk = deep ? `${deep.concernKey}/${deep.read.optionKey ?? ''}/${note.id}` : '';
   const past = useMemo(() => (chatMode ? loadThread(todayKey()).filter((t) => t.ck !== nowCk) : []), [chatMode, nowCk]);
   const chatDone = doneCk === nowCk;
-  const nowRef = useRef<HTMLDivElement>(null);
-  useEffect(() => { if (past.length) nowRef.current?.scrollIntoView({ block: 'start' }); }, [nowCk]); // eslint-disable-line react-hooks/exhaustive-deps
   // 오늘 평가. 까치 대화가 끝나면('이제 됐어' 든 '오늘은 그만할래' 든) 대화 바로 아래에서 묻는다(12-01 사장님)
   const feedback = (
     <FeedbackCard
@@ -309,8 +307,7 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
       {arriving ? <Arriving name={userName} ad={adNext} /> : chatMode ? (
         <>
         {/* 오늘 앞에서 본 분야 대화. 같은 대화창에 이어 붙인다(12-07 사장님: 대화하면서 분야별로) */}
-        {past.map((t) => <section key={t.ck} className="kc kc--past" aria-label="앞에서 본 쪽지 대화" dangerouslySetInnerHTML={{ __html: t.html }} />)}
-        <div ref={nowRef} />
+        <PastThreads past={past} onOpen={onNext ? (k) => onNext(k, null) : undefined} />
         <KkachiChat
           key={`${deep.concernKey}/${deep.read.optionKey ?? ''}/${note.id}/${todayKey()}`}
           name={userName}

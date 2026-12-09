@@ -1,4 +1,5 @@
 import { useLayoutEffect, useEffect, useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { Mascot, KKACHI } from './Mascot.tsx';
 import type { DeepRead } from '../lib/deepRead.ts';
 import type { TodayAnswer } from '../data/todayAnswer.ts';
@@ -183,6 +184,77 @@ function Note({ children }: { children: ReactNode }) {
   return <div className="kc-note">{children}</div>;
 }
 
+// 메신저처럼 따라 내려간다(12-09 사장님: 대화가 나오면 자연스럽게 아래로).
+// 버튼을 눌렀거나 맨 끝을 보고 있으면 새 말풍선으로 내려 주고, 쪽지처럼 긴 칸은 머리에 맞춰 읽게 둔다.
+// 위로 올려 읽는 중이면 끌고 가지 않고 '맨 아래로' 버튼만 띄운다
+function useFollow(boxRef: { current: HTMLElement | null }, endRef: { current: HTMLDivElement | null }, live: boolean, deps: unknown[]) {
+  const pressed = useRef(live);
+  const atEnd = useRef(false);
+  const reading = useRef(false);
+  const lastTop = useRef<number | null>(null);
+  const [below, setBelow] = useState(false);
+  useEffect(() => {
+    const box = boxRef.current;
+    const tap = (e: Event) => { if ((e.target as Element | null)?.closest?.('button')) { pressed.current = true; reading.current = false; } };
+    const look = () => {
+      const top = endRef.current?.getBoundingClientRect().top;
+      if (top === undefined) return;
+      if (lastTop.current !== null && top > lastTop.current + 4) pressed.current = false; // 사용자가 위로 올려 읽는 중
+      lastTop.current = top;
+      atEnd.current = top <= window.innerHeight + 24;
+      if (atEnd.current) reading.current = false;
+      setBelow(!atEnd.current);
+    };
+    look();
+    box?.addEventListener('click', tap, true);
+    document.addEventListener('scroll', look, { capture: true, passive: true });
+    return () => { box?.removeEventListener('click', tap, true); document.removeEventListener('scroll', look, true); };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    const items = boxRef.current?.querySelectorAll<HTMLElement>(':scope > .kc-item:not(.kc-wait)');
+    const last = items?.[items.length - 1];
+    const end = endRef.current;
+    if (!last || !end) return;
+    lastTop.current = end.getBoundingClientRect().top; // 글이 늘어난 건 사용자가 올린 게 아니다
+    if (!(pressed.current || atEnd.current) || reading.current) { setBelow(end.getBoundingClientRect().top > window.innerHeight + 24); return; }
+    if (last.getBoundingClientRect().height > window.innerHeight * 0.55) {
+      last.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      reading.current = true;
+      pressed.current = false;
+      return;
+    }
+    const el = end.previousElementSibling as HTMLElement | null;
+    if (el && el.getBoundingClientRect().bottom > window.innerHeight - 120) el.scrollIntoView({ behavior: 'smooth', block: 'end' });
+  }, deps); // eslint-disable-line react-hooks/exhaustive-deps
+  return below;
+}
+
+function JumpDown({ endRef }: { endRef: { current: HTMLDivElement | null } }) {
+  // 대화창과 앱 몸통이 transform 을 써서 fixed 가 화면이 아니라 그 안에 붙는다. body 로 꺼내 띄운다
+  return createPortal(<button type="button" className="kc-jump" onClick={() => endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })}>맨 아래로</button>, document.body);
+}
+
+// 오늘 앞에서 나눈 대화. 같은 대화창 위에 그대로 붙이고, 바로 위로 돌아가는 버튼을 둔다(12-09 사장님: 전 대화로 이동).
+// 분야 대화의 버튼을 누르면 그 대화를 다시 열어 이어서 고를 수 있다
+export function PastThreads({ past, onOpen }: { past: { ck: string; html: string }[]; onOpen?: (k: ConcernKey) => void }) {
+  if (!past.length) return null;
+  const keyOf = (ck: string) => CONCERNS.find((c) => c.key === ck.split('/')[0])?.key ?? null;
+  const lastKey = keyOf(past[past.length - 1].ck);
+  const label = lastKey ? findConcern(lastKey).label : '오늘 쪽지';
+  return (
+    <>
+      {past.map((t) => {
+        const k = keyOf(t.ck);
+        const open = k && onOpen ? (e: { target: EventTarget }) => { if ((e.target as Element).closest('.kc-pick')) onOpen(k); } : undefined;
+        return <section key={t.ck} className={open ? 'kc kc--past kc--back' : 'kc kc--past'} aria-label="앞에서 본 쪽지 대화" onClick={open} dangerouslySetInnerHTML={{ __html: t.html }} />;
+      })}
+      <button type="button" className="kc-prev" onClick={(e) => (e.currentTarget.previousElementSibling as HTMLElement | null)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>
+        앞에서 나눈 {label} 이야기 다시 보기
+      </button>
+    </>
+  );
+}
+
 function Typing() {
   return (
     <div className="kc-row">
@@ -265,6 +337,7 @@ export function KkachiChat(p: Props) {
   const [pending, setPending] = useState<string | null>(null);
   const [adFail, setAdFail] = useState(false);
   const [nexts, setNexts] = useState<string[]>(() => readJson(`ainext:${p.dateKey}:${ck}`, []));
+  const [failQ, setFailQ] = useState<string | null>(null);
   const fresh = useRef(new Set<string>());
   // 버튼을 누르면 AI 가 그 답을 받아 이어 말한다(12-02 사장님: AI가 다 개입하게, 똑같은 얘기만 하지 않게).
   // 미리 써 둔 말은 AI 가 못 줄 때만 쓴다. 이 답은 무료 질문 횟수에 안 센다
@@ -652,13 +725,19 @@ export function KkachiChat(p: Props) {
   const history = (): AiTurn[] => [...Object.values(reacts).map((a) => ({ q: '(까치가 물은 것에 버튼으로 답함)', a })), ...steps.filter((k) => ai[k]).map((k) => ({ q: qOf(k), a: ai[k] }))];
   const askAI = async (k: string, q: string) => {
     setPending(k);
+    setFailQ(null);
     // 답이 빨리 와도 '쓰는 중' 을 잠깐은 보여 준다(11-30: 고민도 없이 바로 뜬다)
-    const [r] = await Promise.all([askKkachi(q, ctx, history()), new Promise((res) => window.setTimeout(res, 1200))]);
+    let [r] = await Promise.all([askKkachi(q, ctx, history()), new Promise((res) => window.setTimeout(res, 1200))]);
+    if (!r) r = await askKkachi(q, ctx, history());
     if (r) {
       fresh.current.add(k);
       setAi((m) => { const nx = { ...m, [k]: r.a }; saveTalk(`ai:${p.dateKey}:${ck}`, JSON.stringify(nx)); return nx; });
-      saveTalk(`ainext:${p.dateKey}:${ck}`, JSON.stringify(r.next));
-      setNexts(r.next);
+      setNexts((n) => { const nx = [...r.next, ...n.filter((x) => !r.next.includes(x))].slice(0, 6); saveTalk(`ainext:${p.dateKey}:${ck}`, JSON.stringify(nx)); return nx; });
+    } else if (k.startsWith('f')) {
+      // 직접 물은 질문은 기록에서 빼고 버튼으로 돌려준다
+      setSteps((st) => { const nx = st.filter((x) => x !== k); saveTalk(`steps:${p.dateKey}:${ck}`, JSON.stringify(nx)); return nx; });
+      setFrees((f) => { const nx = f[f.length - 1] === q ? f.slice(0, -1) : f; saveTalk(`aiq:${p.dateKey}:${ck}`, JSON.stringify(nx)); return nx; });
+      setFailQ(q);
     }
     setPending(null);
   };
@@ -669,13 +748,17 @@ export function KkachiChat(p: Props) {
   bot(<><span className="kc-s">{p.name ? `${p.name}님, ` : ''}더 궁금한 거 있으면 아래에서 골라 보세요.</span><span className="kc-s kc-hint">질문에는 AI가 답해요</span></>, p.bird);
   const qSteps = steps.filter((k) => k !== 'done');
   for (const k of qSteps) {
+    // 답을 못 받은 직접 질문(예전 기록)은 물음만 덩그러니 남기지 않는다
+    if (k.startsWith('f') && !ai[k] && pending !== k) continue;
     me(qOf(k));
-    if (pending === k) { if (!stopped) { items.push(<Typing />); stopped = true; } break; }
     const t = turns.find((x) => x.k === k);
+    const names = k === 'do' ? doList : k === 'dont' ? dontList : null;
+    if (t && names) bot(ai[k] || pending === k ? <><span className="kc-s">{k === 'do' ? '오늘 할 일은 이거예요.' : '오늘 하지 말아야 할 일은 이거예요.'}</span><ul className={k === 'do' ? 'kc-note__list' : 'kc-note__list kc-note__list--no'}>{names.map((n) => <li key={n}>{n}</li>)}</ul></> : t.say);
+    if (pending === k) { if (!stopped) { items.push(<Typing />); stopped = true; } break; }
     if (ai[k]) bot(<Lines text={ai[k]} stagger={fresh.current.has(k)} />);
-    else if (t) bot(t.say);
-    else bot('답을 못 가져왔어요. 조금 있다가 다시 물어봐 주세요.');
+    else if (t && !names) bot(t.say);
   }
+  if (failQ && !pending) bot(<><span className="kc-s">지금은 답을 못 가져왔어요.</span><span className="kc-s">같은 질문을 한 번 더 눌러 주세요.</span></>);
   if (steps.includes('done')) me(DONE);
   // 답을 못 받은 직접 질문은 횟수에서 뺀다(서버가 실패했는데 한도만 깎이지 않게)
   const usedHere = qSteps.filter((k) => k !== 'tomorrow' && (ai[k] || turns.some((x) => x.k === k))).length;
@@ -687,7 +770,7 @@ export function KkachiChat(p: Props) {
   // 보여 줄 질문: AI 가 제안한 것 + 앞의 질문 + '내일은 어때?'
   const fut = left.find((x) => x.k === 'tomorrow');
   // '내일은 어때?' 버튼이 있으면 내일 묻는 제안은 겹치니 뺀다
-  const aiNext = nexts.filter((q) => !frees.includes(q) && !turns.some((x) => x.btn === q) && !(fut && /내일/.test(q))).slice(0, 2);
+  const aiNext = [...(failQ ? [failQ] : []), ...nexts.filter((q) => q !== failQ && !frees.includes(q) && !turns.some((x) => x.btn === q) && !(fut && /내일/.test(q)))].slice(0, 2);
   const offer = [...left.filter((x) => x.k !== 'tomorrow').slice(0, Math.max(0, (fut ? 2 : 3) - aiNext.length)), ...(fut ? [fut] : [])];
   const askFree = (q: string) => {
     acted.current = true;
@@ -705,7 +788,9 @@ export function KkachiChat(p: Props) {
         const t = turns.find((x) => x.btn === v)!;
         // 점수가 왜 바뀌었는지·좋은 날·내일은 사주 계산으로 정해진 답이라 AI 에 맡기지 않는다
         // (12-04 점검: AI 가 '53점으로 낮아졌거든요' 처럼 질문을 되풀이하는 걸 이유라고 댔다)
-        pushStep(t.k); if (!['tomorrow', 'delta', 'when'].includes(t.k)) void askAI(t.k, t.btn);
+        pushStep(t.k);
+        const names = t.k === 'do' ? doList : t.k === 'dont' ? dontList : null;
+        if (!['tomorrow', 'delta', 'when'].includes(t.k)) void askAI(t.k, names ? `${t.btn} (${names.join(', ')}. 하나씩 왜 오늘 ${t.k === 'do' ? '그 일을 하라는지' : '그 일을 하지 말라는지'} 이유를 대 줘)` : t.btn);
       }, used > 0);
     } else if (bonus >= MAX_ADS) {
       bot(<><span className="kc-s">오늘 {luckName} 질문은 여기까지예요.</span><span className="kc-s">내일 새 쪽지가 오면 다시 {AI_FREE}번 물어볼 수 있어요.</span></>);
@@ -833,21 +918,15 @@ export function KkachiChat(p: Props) {
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const { onDone } = p;
   useEffect(() => { if (finished) onDone?.(); }, [finished, onDone]);
-  // 새 말풍선이 생기면 그 자리로 내려 준다
   const endRef = useRef<HTMLDivElement>(null);
-  // 오늘 이미 나눈 대화를 다시 열면 메신저처럼 대화 끝(멈춘 질문)으로 내려 준다(11-25: 맨 밑으로 가야지)
-  useEffect(() => {
-    if (!resumed.current) return;
-    const t = window.setTimeout(() => endRef.current?.scrollIntoView({ block: 'end' }), 300);
-    return () => window.clearTimeout(t);
-  }, []);
-  // 사용자가 버튼을 누른 뒤에만 따라 내려간다. 처음엔 쪽지를 끝까지 읽게 둔다
-  useEffect(() => {
-    if (!doneAtMount.current && acted.current && shown > 1) endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
-  }, [shown]);
+  // 오늘 이미 나눈 대화를 다시 열면 그리기 전에 대화 끝(멈춘 질문)에 놓는다(11-25, 12-09: 0.3초 뒤 툭 내려가던 것)
+  const [still] = useState(() => (shown >= total ? total : 0));
+  useLayoutEffect(() => { if (still) endRef.current?.scrollIntoView({ block: 'end' }); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // 새로 열면 쪽지 머리로 부드럽게 내려가 읽게 두고, 누른 뒤엔 새 말풍선을 따라간다
+  const below = useFollow(boxRef, endRef, !still, [shown, total]);
 
   return (
-    <section ref={boxRef} className="kc" aria-label="까치가 전하는 오늘의 쪽지" aria-live="polite">
+    <section ref={boxRef} className={shown < total && !still ? 'kc kc--growing' : 'kc'} aria-label="까치가 전하는 오늘의 쪽지" aria-live="polite">
       {/* 까치가 기억하는 것(12-03). 펼쳐서 하나씩 잊게 할 수 있다. div 가 아니라 aside 라 말풍선 순서 계산에 안 섞인다 */}
       {known.length || forgot ? (
         <aside className="kc-mem">
@@ -867,14 +946,17 @@ export function KkachiChat(p: Props) {
           {forgot ? <span className="kc-mem__done">까치가 이 내용을 잊었어요.</span> : null}
         </aside>
       ) : null}
-      {items.slice(0, shown).map((node, k) => <div key={k}>{node}</div>)}
+      {items.slice(0, shown).map((node, k) => <div key={k} className={k < still ? 'kc-item kc-still' : 'kc-item'}>{node}</div>)}
       {shown < total ? (
-        <div className="kc-row">
-          <span className="kc-face kc-face--blank" />
-          <div className="kc-bub kc-typing" aria-label="까치가 쓰는 중"><i /><i /><i /></div>
+        <div className="kc-item kc-wait">
+          <div className="kc-row">
+            <span className="kc-face kc-face--blank" />
+            <div className="kc-bub kc-typing" aria-label="까치가 쓰는 중"><i /><i /><i /></div>
+          </div>
         </div>
       ) : null}
       <div ref={endRef} className="kc-end" />
+      {below ? <JumpDown endRef={endRef} /> : null}
     </section>
   );
 }
@@ -1031,34 +1113,21 @@ export function NextChat({ card, talk, ctx = '', dateKey, drawn, adNext, onNext,
   }, [key, opt]); // eslint-disable-line react-hooks/exhaustive-deps
   const endRef = useRef<HTMLDivElement>(null);
   const [still] = useState(() => (shown >= total ? total : 0));
-  const reading = useRef(false);
   useLayoutEffect(() => {
     if (!still) return;
     const self = selfAsk ? [...(boxRef.current?.querySelectorAll('[data-self]') ?? [])].pop() : null;
     if (self) self.scrollIntoView({ block: 'start' });
     else endRef.current?.scrollIntoView({ block: 'end' });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => {
-    if (still && !acted.current) return;
-    // 막 생긴 칸(쓰는 중 점은 빼고)이 쪽지처럼 길면 머리부터 읽게 맞추고, 누르기 전까지는 더 끌고 가지 않는다
-    const items = boxRef.current?.querySelectorAll<HTMLElement>(':scope > .kc-item:not(.kc-wait)');
-    const last = items?.[items.length - 1];
-    if (last && last.getBoundingClientRect().height > window.innerHeight * 0.55 && !acted.current) {
-      if (!reading.current) last.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      reading.current = true;
-      return;
-    }
-    if (reading.current && !acted.current) return;
-    const el = endRef.current?.previousElementSibling as HTMLElement | null;
-    if (el && el.getBoundingClientRect().bottom > window.innerHeight - 120) el.scrollIntoView({ behavior: 'smooth', block: 'end' });
-  }, [shown, pending, fail, key, opt, asked.length, ai]); // eslint-disable-line react-hooks/exhaustive-deps
+  const below = useFollow(boxRef, endRef, !still, [shown, pending, fail, key, opt, asked.length, ai]);
   return (
     <>
-      {past.map((t) => <section key={t.ck} className="kc kc--past" aria-label="앞에서 본 쪽지 대화" dangerouslySetInnerHTML={{ __html: t.html }} />)}
+      <PastThreads past={past} onOpen={(k) => onNext(k, null)} />
       <section ref={boxRef} className={shown < total && !still ? 'kc kc--next kc--growing' : 'kc kc--next'} aria-label="까치가 전하는 오늘 쪽지">
         {items.slice(0, shown).map((node, k) => <div key={k} className={k < still ? 'kc-item kc-still' : 'kc-item'}>{node}</div>)}
         {shown < total ? <div className="kc-item kc-wait"><Typing /></div> : null}
         <div ref={endRef} className="kc-end" />
+        {below ? <JumpDown endRef={endRef} /> : null}
       </section>
     </>
   );
