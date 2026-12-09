@@ -74,6 +74,13 @@ function wait(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+// 홈 '지난 쪽지'(12-09 사장님: 끝없이 늘면 안 된다): 최근 3일, 하루 한 장(전체 쪽지가 있으면 그것)만. 나머지는 보관함에서
+function recentNotes() {
+  const byDay = new Map<string, ReturnType<typeof loadHistory>[number]>();
+  for (const h of loadHistory()) if (!byDay.has(h.date) || !h.concernKey) byDay.set(h.date, h);
+  return [...byDay.values()].sort((a, b) => (a.date < b.date ? 1 : -1)).slice(0, 3);
+}
+
 export default function App() {
   // 공유·딥링크로 재현 가능한 화면(궁합)은 URL 해시와 연결한다.
   // (결과·심층은 뽑기 시점 상태에 의존해 재현 대상이 아니므로 홈으로 시작)
@@ -852,7 +859,7 @@ export default function App() {
         <HomeScreen
           onArchive={() => setScreen('archive')}
           archiveCount={loadHistory().length}
-          recent={loadHistory().slice(-4).reverse().map((h) => ({ date: h.date, name: NOTES.find((x) => x.id === h.noteId)?.name ?? '쪽지', score: h.summary?.score ?? null, field: h.concernKey ? findConcern(h.concernKey as ConcernKey).shortName : '전체' }))}
+          recent={recentNotes().map((h) => ({ date: h.date, name: NOTES.find((x) => x.id === h.noteId)?.name ?? '쪽지', score: h.summary?.score ?? null, field: h.concernKey ? findConcern(h.concernKey as ConcernKey).shortName : '전체' }))}
           onCompat={() => setScreen('compat')}
           todayNoteName={todayDraw ? NOTES.find((x) => x.id === todayDraw.noteId)?.name ?? null : null}
           onReopen={(k) => { setSelfAsk(false); reopenToday(k); }}
