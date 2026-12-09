@@ -1003,6 +1003,7 @@ export default function App() {
           history={loadHistory()}
           today={dateKey}
           onOpenToday={(c) => reopenToday(c)}
+          streak={streak}
           onStart={() => { setScreen('home'); startFromHome(); }}
           onBack={() => goBack()}
         />

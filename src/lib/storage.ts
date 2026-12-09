@@ -244,7 +244,7 @@ export function clearAllData(): boolean {
       const k = window.localStorage.key(i);
       // '오늘의 답' 기록만 접두사가 다르다(ANSWER_LOG_KEY)
       // 보관함(kkachiNoteHistory)과 받은 토스 포인트 합계도 지운다. 받은 날(kkachiPoint:pointDay)은 남겨 같은 날 다시 받지 않게 한다
-      if (k && (k.startsWith('tomorrowNote') || k === 'todayAnswerLog' || k === 'kkachiNoteHistory' || k === 'kkachiPoint:pointTotal')) doomed.push(k);
+      if (k && (k.startsWith('tomorrowNote') || k.startsWith('thread:') || k === 'todayAnswerLog' || k === 'kkachiNoteHistory' || k === 'kkachiPoint:pointTotal')) doomed.push(k);
     }
     for (const k of doomed) window.localStorage.removeItem(k);
     return true;

@@ -4,6 +4,9 @@ import { NOTES } from '../data/notes.ts';
 import { findConcern, type ConcernKey } from '../data/concerns.ts';
 import { dayLabel, readLog } from '../lib/kkachiTalk.ts';
 import type { TodayDraw } from '../lib/storage.ts';
+import { loadThread } from '../components/KkachiChat.tsx';
+import { promoOn, pointTotal } from '../lib/toss.ts';
+import { nextPoint } from '../lib/pointPolicy.ts';
 
 // 지난 쪽지 보관함(12-03 사장님: 계속 보고 싶게). 받은 쪽지를 날짜별로 모아 두고,
 // 그날 까치와 정한 일과 다음 날 답한 결과를 함께 붙인다. 오늘 쪽지만 다시 열 수 있다.
@@ -14,12 +17,14 @@ type Props = {
   onOpenToday: (concern: string | null) => void;
   onStart: () => void;
   onBack: () => void;
+  /** 연속으로 온 날. 받을 포인트를 기록 위에서도 보여 준다 */
+  streak?: number;
 };
 
 const WEEK = ['일', '월', '화', '수', '목', '금', '토'];
 const labelOf = (c: string | null) => (c ? findConcern(c as ConcernKey).label : '오늘의 운세');
 
-export function ArchiveScreen({ history, today, onOpenToday, onStart, onBack }: Props) {
+export function ArchiveScreen({ history, today, onOpenToday, onStart, onBack, streak = 0 }: Props) {
   const [filter, setFilter] = useState<string>('all');
   const log = readLog();
   const kinds = [...new Set(history.map((h) => h.concernKey ?? ''))];
@@ -29,14 +34,18 @@ export function ArchiveScreen({ history, today, onOpenToday, onStart, onBack }: 
   const days0 = new Set(history.map((h) => h.date));
   const planned = log.filter((r) => r.plan && days0.has(r.d)).length;
   const good = log.filter((r) => r.how === '잘 됐어' && days0.has(r.d)).length;
+  const np = nextPoint(streak, days0.has(today));
 
   return (
-    <AppLayout onBack={onBack} title="쪽지 보관함">
-      <h2 className="h2">까치가 물어다 준 쪽지</h2>
+    <AppLayout onBack={onBack} title="나의 기록">
+      <h2 className="h2">까치와 나눈 기록</h2>
       {history.length ? (
         <p className="ar-sum">
           <span>지금까지 쪽지 <b className="num">{history.length}</b>장을 모았어요.</span>
           {planned ? <span>까치와 할 일을 <b className="num">{planned}</b>번 정했고, <b className="num">{good}</b>번은 잘 됐다고 했어요.</span> : null}
+          {streak > 0 ? <span>지금 <b className="num">{streak}</b>일째 이어서 오고 있어요.</span> : null}
+          {promoOn() && pointTotal() > 0 ? <span>지금까지 받은 토스 포인트는 <b className="num">{pointTotal()}</b>원이에요.</span> : null}
+          {promoOn() && np.won ? <span>{np.inDays ? `${np.inDays}일 더 오면` : '오늘 오면'} 토스 포인트 <b className="num">{np.won}</b>원을 받아요.</span> : null}
         </p>
       ) : null}
 
@@ -96,6 +105,13 @@ export function ArchiveScreen({ history, today, onOpenToday, onStart, onBack }: 
                 <div key={`${h.date}/${h.concernKey}`} className="ar-card">{body}</div>
               );
             })}
+            {/* 그날 까치와 나눈 대화를 그대로 펼쳐 본다. 오늘 것은 위 카드로 다시 연다 */}
+            {!isToday && filter === 'all' && loadThread(d).length ? (
+              <details className="ar-talk">
+                <summary>그날 나눈 대화 보기</summary>
+                {loadThread(d).map((t) => <section key={t.ck} className="kc kc--past" aria-label="그날 나눈 대화" dangerouslySetInnerHTML={{ __html: t.html }} />)}
+              </details>
+            ) : null}
           </section>
         );
       })}

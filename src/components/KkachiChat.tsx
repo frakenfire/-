@@ -139,6 +139,9 @@ function saveThread(dateKey: string, ck: string, el: HTMLElement | null) {
     c.querySelectorAll(':scope > div').forEach((d) => { if (!d.textContent?.trim()) d.remove(); });
     const list = loadThread(dateKey).filter((x) => x.ck !== ck);
     localStorage.setItem(threadKey(dateKey), JSON.stringify([...list, { ck, html: c.innerHTML }].slice(-6)));
+    const old = new Date(`${dateKey}T12:00:00`); old.setDate(old.getDate() - 60);
+    const cut = `thread:${old.toISOString().slice(0, 10)}`;
+    for (let i = localStorage.length - 1; i >= 0; i--) { const k = localStorage.key(i); if (k?.startsWith('thread:') && k < cut) localStorage.removeItem(k); }
   } catch { /* 저장이 막혀도 대화는 그대로 */ }
 }
 
