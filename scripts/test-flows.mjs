@@ -41,7 +41,7 @@ async function toResultFromConcern(ci, oi) {
 async function finishChat() {
   for (let n = 0; n < 90; n++) {
     await sleep(700);
-    if (await page.locator('.kk-more').count()) return;
+    if (await page.getByText('오늘의 운세는 어땠나요?').count()) return;
     // AI 질문은 무료 5번에 제안 질문이 계속 붙어서(12-04) 오늘은 여기까지 할게요가 보이면 바로 누른다
     const done = page.locator('.kc:not(.kc--past) .kc-pick', { hasText: '오늘은 여기까지 할게요' });
     const p = page.locator('.kc:not(.kc--past) .kc-pick').filter({ hasNotText: /오늘은 여기까지 할게요|광고|물어보기/ });
@@ -62,8 +62,8 @@ check(await page.locator('.note-grid > *').count() === 0, '쪽지 고르기 화�
 await page.locator('.kc--next .kc-pick').first().waitFor({ timeout: 40000 });
 check(await page.locator('.kc--next .kc-note').count() === 1, '까치가 물어 온 쪽지가 대화창에 있다');
 { const t = await page.locator('.kc--next').innerText(); check(/궁금한 걸 고르면 제가 바로 풀어 드릴게요/.test(t) && !/무료예요|광고를 보면/.test(t), '쪽지를 준 다음 까치가 궁금한 걸 고르라고 한다(횟수·광고 얘기 없이)'); }
-await page.locator('.kc--next .kc-pick', { hasText: /점이에요/ }).first().click(); await sleep(2500);
-check(/가장 높고/.test(await page.locator('.kc--next').innerText()), '점수를 물으면 까치가 이유를 답한다');
+// 12-09: '어떤 날·왜 이 점수' 는 대화 질문이 아니라 쪽지의 '오늘은 이런 날이에요' 칸에 있다
+{ const t = await page.locator('.kc--next .kc-note').innerText(); check(/오늘은 이런 날이에요/.test(t) && /가장 높고/.test(t), '쪽지가 오늘은 왜 이런 날인지와 점수 이유를 말한다'); }
 await goTalk();
 await page.locator('.kc--next .kc-pick', { hasText: '연애' }).first().click(); await sleep(1200);
 await page.locator('.kc--next .kc-pick').nth(1).click();
@@ -74,7 +74,7 @@ const q1 = await noteQ();
 check(/다가가도/.test(q1), `첫 쪽지 질문: ${q1}`);
 await finishChat();
 console.log('   대화 끝:', (await chatText()).split('\n').slice(-8).join(' | '));
-check(await page.locator('.kk-more').count() > 0, '대화를 끝내면 아래 내용이 열린다');
+check(await page.getByText('오늘의 운세는 어땠나요?').count() > 0, '대화를 끝내면 아래 내용이 열린다');
 
 console.log('2) 홈 → 오늘 쪽지 다시 보기');
 await goHome();
@@ -104,19 +104,18 @@ check(!/여기까지/.test(t2) && (await pickCount()) > 0, '다른 고민의 대
 check(!/애정운/.test(t2), '앞 고민(연애)의 말이 섞이지 않는다');
 check((await page.locator('.kc:not(.kc--past) .kc-bub--me').count()) === 0, '다른 고민에서 아무것도 누르기 전에 미리 눌린 답이 없다');
 
-console.log('4) 결과 화면 → 다른 고민 보기(광고) → 일과 이직');
+console.log('4) 대화 끝 → 다른 분야(일과 이직)는 페이지 없이 대화에서');
 await finishChat();
-const row = page.locator('.more__row', { hasText: '일과 이직' }).first();
-if (await row.count()) {
-  await row.scrollIntoViewIfNeeded(); await row.click(); await sleep(2500);
-  if (await page.locator('.opt-row').count()) { await page.locator('.opt-row').first().click(); await sleep(1200); }
-  if (await page.locator('.note-grid > *').count()) await page.locator('.note-grid > *').first().click({ force: true });
-  await page.locator('.kc:not(.kc--past) .kc-note__q').waitFor({ timeout: 20000 }).catch(() => {}); await sleep(1500);
-  const q3 = await noteQ();
-  check(q3 !== q2 && /이직|지원|사업/.test(q3), `결과에서 고른 다른 고민 쪽지: ${q3}`);
-  await sleep(3000);
-  check(!/여기까지/.test(await chatText()), '결과에서 고른 다른 고민도 대화가 새로');
-} else check(false, '결과 화면에 다른 고민 보기 목록이 없다');
+// 12-09 사장님: 대화 기반이다. 결과 화면의 '다른 고민 보기' 목록이나 '뭐가 고민돼요?' 페이지로 넘어가지 않는다
+check(await page.locator('.more__row').count() === 0, '대화 화면에 다른 고민 보기 목록이 없다');
+await page.locator('.kc:not(.kc--past) .kc-pick', { hasText: '일과 이직' }).last().click(); await sleep(1500);
+check(await page.locator('.concern-row, .opt-row').count() === 0, '분야를 골라도 고민 고르기 페이지로 넘어가지 않는다');
+await page.locator('.kc:not(.kc--past) .kc-pick').first().click();
+await page.waitForFunction((q) => (document.querySelector('.kc:not(.kc--past) .kc-note__q')?.textContent ?? q) !== q, q2, { timeout: 30000 }).catch(() => {}); await sleep(1500);
+const q3 = await noteQ();
+check(q3 !== q2 && /이직|지원|사업|회사|일/.test(q3), `대화에서 고른 다른 고민 쪽지: ${q3}`);
+await sleep(3000);
+check(!/여기까지/.test(await chatText()), '대화에서 고른 다른 고민도 대화가 새로');
 
 console.log('5) 그만하기');
 await sleep(2000);
@@ -144,7 +143,7 @@ await page.locator('.kc:not(.kc--past) .kc-pick').first().waitFor({ timeout: 200
 check((await page.locator('.kc:not(.kc--past) .kc-bub--me').count()) === 0, '새 고민에 미리 눌린 답이 없다');
 for (let n = 0; n < 90; n++) {
   await sleep(700);
-  if (await page.locator('.kk-more').count()) break;
+  if (await page.getByText('오늘의 운세는 어땠나요?').count()) break;
   const before = await page.locator('.kc:not(.kc--past) .kc-bub--me').count();
   const done = page.locator('.kc:not(.kc--past) .kc-pick', { hasText: '오늘은 여기까지 할게요' });
   const p = (await done.count()) ? done : page.locator('.kc:not(.kc--past) .kc-pick').filter({ hasNotText: /오늘은 여기까지 할게요|광고|물어보기/ });

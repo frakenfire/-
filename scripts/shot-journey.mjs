@@ -27,7 +27,7 @@ await page.locator('.kc-pick').first().waitFor({ timeout: 20000 });
 await shot('07-result-start');
 for (let n = 0; n < 40; n++) {
   await sleep(700);
-  if (await page.locator('.kk-more').count()) break;
+  if (await page.getByText('오늘의 운세는 어땠나요?').count()) break;
   const p = page.locator('.kc-pick').filter({ hasNotText: /오늘은 여기까지 할게요|직접 물어볼래|2번 더 물어보기/ });
   if (await p.count()) await p.first().click(); else if (await page.locator('.kc-pick', { hasText: '오늘은 여기까지 할게요' }).count()) await page.locator('.kc-pick', { hasText: '오늘은 여기까지 할게요' }).first().click();
 }

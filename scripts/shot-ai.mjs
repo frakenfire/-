@@ -51,7 +51,7 @@ for (const [ci, oi, name] of CASES) {
   // 끝까지
   for (let n = 0; n < 40; n++) {
     await sleep(800);
-    if (await page.locator('.kk-more').count()) break;
+    if (await page.getByText('오늘의 운세는 어땠나요?').count()) break;
     const l = await labels();
     if (l.includes('오늘은 여기까지 할게요')) { await page.locator('.kc-pick', { hasText: '오늘은 여기까지 할게요' }).first().click(); continue; }
     const p = page.locator('.kc-pick').filter({ hasNotText: /직접 물어볼래|2번 더 물어보기/ });

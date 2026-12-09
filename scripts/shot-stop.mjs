@@ -19,6 +19,6 @@ await page.locator('.note-grid > *').first().click({ force: true }); await sleep
 await page.locator('.kc-pick').first().waitFor(); await page.locator('.kc-pick').first().click(); await sleep(3000);
 await page.locator('.kc-stop').first().click(); await sleep(4000);
 console.log(await page.evaluate(() => document.querySelector('.kc')?.innerText.split('\n').slice(-8).join('\n')));
-console.log('남은 버튼', await page.locator('.kc-pick').count(), '아래 내용 열림', await page.locator('.kk-more').count() > 0);
+console.log('남은 버튼', await page.locator('.kc-pick').count(), '아래 내용 열림', await page.getByText('오늘의 운세는 어땠나요?').count() > 0);
 await page.screenshot({ path: `${out}/stop.png` });
 await b.close();

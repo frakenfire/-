@@ -505,7 +505,7 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
 
       {/* 광고는 여기 한 자리뿐이다. 결과를 끝까지 본 사람에게만, 더 볼 것을
           열겠냐고 묻는다. 본문 중간이나 결과 앞에는 두지 않는다. */}
-      {deep && onUnlockConcern && onOpenConcern ? (
+      {deep && !chatMode && onUnlockConcern && onOpenConcern ? (
         <MoreConcerns
           current={deep.concernKey}
           unlocked={unlockedConcerns}

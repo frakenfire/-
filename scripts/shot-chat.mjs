@@ -14,7 +14,7 @@ async function answerAll(tag) {
   let q = 0;
   for (let n = 0; n < 80; n++) {
     await sleep(800);
-    if (await page.locator('.kk-more').count()) break;
+    if (await page.getByText('오늘의 운세는 어땠나요?').count()) break;
     const picks = page.locator('.kc-pick').filter({ hasNotText: /오늘은 여기까지 할게요|직접 물어볼래|2번 더 물어보기/ });
     if (!(await picks.count())) {
       const done = page.locator('.kc-pick', { hasText: '오늘은 여기까지 할게요' });
@@ -37,7 +37,7 @@ await page.getByRole('button', { name: /썸을 타는/ }).first().click(); await
 await page.locator('.note-grid > *').first().click({ force: true }); await sleep(6000);
 await answerAll('d1');
 console.log('===== 첫날 =====\n' + (await chat()));
-console.log('아래 내용 열림:', await page.locator('.kk-more').count() > 0);
+console.log('아래 내용 열림:', await page.getByText('오늘의 운세는 어땠나요?').count() > 0);
 // 하루 지난 것처럼: 대화 기록에 든 날짜를 전부 하루씩 앞으로 당긴다
 const shift = () => page.evaluate(() => {
   const back = (k) => { const d = new Date(`${k}T12:00:00`); d.setDate(d.getDate() - 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };

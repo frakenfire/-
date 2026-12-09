@@ -3896,22 +3896,23 @@ strong {
   font-weight: 600;
 }
 /* 위로 올려 읽는 중에 새 말이 오면 띄우는 버튼(12-09) */
+/* 메신저처럼 오른쪽 아래 둥근 화살표. 엄지가 닿는 자리, 누르기 쉬운 48px(12-09 사장님: 내리기 쉽게) */
 .kc-jump {
   position: fixed;
-  left: 50%;
-  bottom: calc(var(--sab, env(safe-area-inset-bottom, 0px)) + 92px);
+  right: max(16px, calc(50vw - 224px));
+  bottom: calc(var(--sab, env(safe-area-inset-bottom, 0px)) + 96px);
   z-index: 5;
-  transform: translateX(-50%);
-  padding: 10px 16px;
-  border: 0;
-  border-radius: 999px;
-  background: var(--gray-800);
-  color: #fff;
-  font-family: inherit;
-  font-size: 13px;
-  line-height: 19.5px;
-  font-weight: 600;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.16);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 1px solid var(--gray-200);
+  border-radius: 50%;
+  background: #fff;
+  color: var(--gray-800);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
 }
 
 .kc--next { margin-top: 28px; }

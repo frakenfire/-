@@ -820,9 +820,10 @@ export default function App() {
       reopenToday(key);
       return;
     }
+    // 고민 페이지로 넘기지 않는다. 같은 대화창에서 그 분야 쪽지를 열고, 자세한 상황은 대화에서 묻는다(12-09 사장님)
     setConcernKey(key);
     setConcernOption(null);
-    setScreen('concernAsk');
+    openWithTodayNote('switch');
   }
 
   // 알림 동의. 콘솔 템플릿이 없으면 애초에 줄이 안 나오므로 여기까지 안 온다.

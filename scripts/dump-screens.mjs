@@ -13,7 +13,7 @@ const dump = async (name) => log.push(`\n===== ${name}\n` + (await text()));
 async function finishChat() {
   for (let n = 0; n < 40; n++) {
     await sleep(800);
-    if (await page.locator('.kk-more').count()) break;
+    if (await page.getByText('오늘의 운세는 어땠나요?').count()) break;
     const picks = page.locator('.kc-pick');
     if (await picks.count()) { await picks.first().click(); await sleep(300); }
   }

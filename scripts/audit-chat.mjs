@@ -27,7 +27,7 @@ for (let ci = 0; ci < 6; ci++) {
     // 질문마다 '오늘은 여기까지 할게요' 가 아닌 첫 버튼을 누른다. 대화가 끝나면(아래 내용이 열리면) 멈춘다
     for (let n = 0; n < 40; n++) {
       await sleep(700);
-      if (await page.locator('.kk-more').count()) break;
+      if (await page.getByText('오늘의 운세는 어땠나요?').count()) break;
       const picks = page.locator('.kc-pick').filter({ hasNotText: /오늘은 여기까지 할게요|직접 물어볼래|2번 더 물어보기/ });
       if (await picks.count()) await (process.env.PICK === 'last' ? picks.last() : picks.first()).click(); else if (await page.locator('.kc-pick', { hasText: '오늘은 여기까지 할게요' }).count()) await page.locator('.kc-pick', { hasText: '오늘은 여기까지 할게요' }).first().click();
     }

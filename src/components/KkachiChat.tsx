@@ -244,7 +244,7 @@ function useFollow(boxRef: { current: HTMLElement | null }, endRef: { current: H
 
 function JumpDown({ endRef }: { endRef: { current: HTMLDivElement | null } }) {
   // 대화창과 앱 몸통이 transform 을 써서 fixed 가 화면이 아니라 그 안에 붙는다. body 로 꺼내 띄운다
-  return createPortal(<button type="button" className="kc-jump" onClick={() => endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })}>맨 아래로</button>, document.body);
+  return createPortal(<button type="button" className="kc-jump" aria-label="맨 아래로" onClick={() => endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden><path d="M6 9l6 6 6-6" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></svg></button>, document.body);
 }
 
 // 오늘 앞에서 나눈 대화. 같은 대화창 위에 그대로 붙이고, 바로 위로 돌아가는 버튼을 둔다(12-09 사장님: 전 대화로 이동).
