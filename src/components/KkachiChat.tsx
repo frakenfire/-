@@ -94,7 +94,8 @@ type Props = {
   band: 'good' | 'ok' | 'hard';
   score: number;
   delta: number | null;
-  goods: { color: string; direction: string } | null;
+  /** el: 그 색이 띠는 기운(사주에 꼭 필요한 기운, 용신). 왜 그 색인지 말해 준다(12-09 사장님: 왜 남색을 챙기냐) */
+  goods: { color: string; direction: string; el?: string } | null;
   clash: { past: number[]; next: number } | null;
   days: { good: string[]; bad: string | null };
   /** 7일 출석을 채운 주에만 온다. 출석 선물 '까치의 한 주 정리' */
@@ -533,7 +534,7 @@ export function KkachiChat(p: Props) {
       <ul className="kc-note__list kc-note__list--no">{dontList.map((t) => <li key={t}>{t}</li>)}</ul>
     </div>
     <p className="kc-note__score">{luckName} <b className="num">{p.score}점</b>{p.delta ? <span>어제보다 {Math.abs(p.delta)}점 {p.delta > 0 ? '상승' : '하락'}</span> : null}</p>
-    {p.goods ? <p className="kc-note__lucky">행운의 아이템 <b>{p.goods.color} 소품, {p.goods.direction === '가운데' ? '가운데 자리' : `${p.goods.direction} 방향의 자리`}</b></p> : null}
+    {p.goods ? <p className="kc-note__lucky">행운의 아이템 <b>{p.goods.color} 소품, {p.goods.direction === '가운데' ? '가운데 자리' : `${p.goods.direction} 방향의 자리`}</b>{p.goods.el ? <span className="kc-note__why">{`${p.goods.color}${hasBatchim(p.goods.color) ? '은' : '는'} 오행으로 ${p.goods.el}에 드는 색이에요. ${p.name ? `${p.name}님 ` : ''}사주에 꼭 필요한 게 ${p.goods.el}${hasBatchim(p.goods.el) ? '이라' : '라'} 곁에 두면 모자란 쪽을 채워 줘요.`}</span> : null}</p> : null}
   </>);
 
   // 하루 흐름(11-26 순서 바꿈): 쪽지 → 어제 정한 일 확인 → 까치 질문 하나 → 오늘 할 일 정하기 → 궁금한 것(AI) → '이제 됐어' 면 바로 끝인사.
@@ -658,7 +659,7 @@ export function KkachiChat(p: Props) {
   // 끝인사는 궁금한 것까지 다 물은 뒤에 한다(오늘 할 일 정하기 → 궁금한 것 → 끝)
   let closing = '';
   // 끝인사에 행운의 한마디(11-26 사장님: 이제 됐다고 하면 행운을 주는 한마디로 끝나게)
-  const luckyBye = p.goods ? `나갈 때 ${p.goods.color} 소품 하나 챙겨 가세요.` : '';
+  const luckyBye = p.goods ? `나갈 때 ${p.goods.color} 소품 하나 챙겨 가세요.${p.goods.el ? ` 오행으로 ${p.goods.el}에 드는 색이라 사주에 모자란 쪽을 채워 줘요.` : ''}` : '';
   const closeQ = close?.q ?? `오늘은 ${p.answer.ends[1]} 쪽으로 해 볼까요, 아니면 ${p.answer.ends[0]} 쪽으로 갈까요?`;
   const closeOpts = close ? close.opts : [{ btn: p.answer.ends[1], did: `${p.answer.ends[1]} 쪽으로`, then: '' }, { btn: p.answer.ends[0], did: `${p.answer.ends[0]} 쪽으로`, then: '' }];
   bot(`그럼 ${closeQ}`, KKACHI.love);
