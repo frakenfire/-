@@ -939,10 +939,13 @@ export function KkachiChat(p: Props) {
   const [still] = useState(() => (shown >= total ? total : 0));
   useLayoutEffect(() => { if (still) endRef.current?.scrollIntoView({ block: 'end' }); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // 새로 열면 쪽지 머리로 부드럽게 내려가 읽게 두고, 누른 뒤엔 새 말풍선을 따라간다
+  // 처음 쪽지를 다 펼친 뒤로는 아래 '더 자세히 보기' 를 다시 감추지 않는다. 질문마다 감췄다 보였다 하면 깜박인다(12-09 사장님)
+  const grown = useRef(false);
+  if (shown >= total) grown.current = true;
   const below = useFollow(boxRef, endRef, !still, [shown, total]);
 
   return (
-    <section ref={boxRef} className={shown < total && !still ? 'kc kc--growing' : 'kc'} aria-label="까치가 전하는 오늘의 쪽지" aria-live="polite">
+    <section ref={boxRef} className={shown < total && !still && !grown.current ? 'kc kc--growing' : 'kc'} aria-label="까치가 전하는 오늘의 쪽지" aria-live="polite">
       {/* 까치가 기억하는 것(12-03). 펼쳐서 하나씩 잊게 할 수 있다. div 가 아니라 aside 라 말풍선 순서 계산에 안 섞인다 */}
       {known.length || forgot ? (
         <aside className="kc-mem">
@@ -1135,11 +1138,14 @@ export function NextChat({ card, talk, ctx = '', dateKey, drawn, adNext, onNext,
     if (self) self.scrollIntoView({ block: 'start' });
     else endRef.current?.scrollIntoView({ block: 'end' });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // 처음 쪽지를 다 펼친 뒤로는 아래 '더 자세히 보기' 를 다시 감추지 않는다. 질문마다 감췄다 보였다 하면 깜박인다(12-09 사장님)
+  const grown = useRef(false);
+  if (shown >= total) grown.current = true;
   const below = useFollow(boxRef, endRef, !still, [shown, pending, fail, key, opt, asked.length, ai]);
   return (
     <>
       <PastThreads past={past} onOpen={(k) => onNext(k, null)} />
-      <section ref={boxRef} className={shown < total && !still ? 'kc kc--next kc--growing' : 'kc kc--next'} aria-label="까치가 전하는 오늘 쪽지">
+      <section ref={boxRef} className={shown < total && !still && !grown.current ? 'kc kc--next kc--growing' : 'kc kc--next'} aria-label="까치가 전하는 오늘 쪽지">
         {items.slice(0, shown).map((node, k) => <div key={k} className={k < still ? 'kc-item kc-still' : 'kc-item'}>{node}</div>)}
         {shown < total ? <div className="kc-item kc-wait"><Typing /></div> : null}
         <div ref={endRef} className="kc-end" />

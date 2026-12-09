@@ -3906,7 +3906,7 @@ strong {
 .kc-jump {
   position: fixed;
   left: 50%;
-  bottom: calc(var(--sab, env(safe-area-inset-bottom, 0px)) + 24px);
+  bottom: calc(var(--sab, env(safe-area-inset-bottom, 0px)) + 92px);
   z-index: 5;
   transform: translateX(-50%);
   padding: 10px 16px;
@@ -4047,3 +4047,5 @@ div:has(> .kc-row:not(.kc-row--me)) + div > .kc-row:not(.kc-row--me) > .kc-face 
 .cmp-people__who b { font-size: 15px; line-height: 22.5px; font-weight: 600; color: var(--gray-900); }
 .cmp-people__who span { font-size: 13px; line-height: 19.5px; color: var(--gray-500); }
 .cmp-people__btn { font: inherit; font-size: 13px; line-height: 19.5px; font-weight: 600; color: var(--gray-700); background: var(--gray-100); border: 0; border-radius: 8px; padding: 6px 10px; }
+/* 쪽지 할 일 밑 이유 한 줄(12-09) */
+.kc-note__why { display: block; margin-top: 2px; font-size: 15px; line-height: 22.5px; color: var(--gray-600); }

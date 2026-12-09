@@ -232,6 +232,21 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
   const godDay = result.daily ? [TEN_GOD_DAY[result.daily.dayGod], TEN_GOD_DAY[result.daily.branchGod]] : [];
   const noteDos = [...new Set([...(result.daily ? [result.daily.reading.doThis] : []), ...godDay.flatMap((g) => g.doThis), decision.do.action, ...(decision.more?.dos ?? []).map((d) => d.action)])].filter(Boolean).slice(0, 5);
   const noteDonts = [...new Set([...(result.daily ? [result.daily.reading.avoid] : []), ...godDay.flatMap((g) => g.avoid), decision.dont.action, ...(decision.more?.donts ?? []).map((d) => d.action)])].filter(Boolean).slice(0, 5);
+  // 항목마다 왜 그런지 한 줄(12-09 사장님: 하라는 것, 하지 말라는 것 이유를 말해 줘야 알지)
+  const whyOf = (t: string, no: boolean): string => {
+    for (const g of Object.values(TEN_GOD_DAY)) {
+      const i = (no ? g.avoid : g.doThis).indexOf(t);
+      if (i >= 0) return (no ? g.avoidWhy : g.doWhy)[i] ?? '';
+    }
+    const d = no ? [decision.dont, ...(decision.more?.donts ?? [])] : [decision.do, ...(decision.more?.dos ?? [])];
+    return d.find((x) => x.action === t)?.why ?? '';
+  };
+  // 오늘은 왜 이런 날인지: 들어오는 기운 → 내 사주로 보면 → 점수 이유 → 분야(12-09 사장님: 오늘은 이래서 이래요)
+  const dd = result.daily;
+  const byScore = [...three].sort((a, b) => b.score - a.score);
+  const dayWhy = dd
+    ? `오늘은 ${ELEMENT_KO[dd.iljin.stemEl]} 기운이 들어오는 ${(findZodiac(BRANCHES[ganzhiIndexFromDateKey(todayKey()) % 12].animal)?.label ?? '').replace(/띠$/, '')}의 날이에요. ${userName ? `${userName}님 ` : ''}사주로 보면 ${dd.reading.title}${hasBatchim(dd.reading.title) ? '이에요' : '예요'}. ${dd.reading.body} ${FIT_TALK[dd.fit]} 분야별로는 ${byScore[0].label} ${byScore[0].score}점이 가장 높고, ${byScore[2].label} ${byScore[2].score}점이 가장 낮아요.`
+    : '';
   const kind = NOTE_KIND[note.id] ?? '응원';
   const card = (
     <>
@@ -239,27 +254,30 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
       {/* 쪽지는 점수 → 결론 → 할 일 다섯 → 미룰 일 다섯 순서로 다 보여 준다(10-12 규칙, 12-08 사장님: 쪽지 내용을 왜 생략하냐) */}
       <p className="kc-note__score kc-note__score--top">오늘 전체 운 <b className="num">{headScore}점</b>{delta ? <span>어제보다 {Math.abs(delta)}점 {delta > 0 ? '상승' : '하락'}</span> : null}</p>
       <p className="kc-note__ans">{msgHead}</p>
-      {msgRest ? <p className="kc-note__v"><Sentences text={msgRest} /></p> : null}
+      {msgRest ? <Sentences className="kc-note__v" text={msgRest} /> : null}
+      {dayWhy ? (
+        <div className="kc-note__sec">
+          <p className="kc-note__k">오늘은 이런 날이에요</p>
+          <Sentences className="kc-note__v" text={dayWhy} />
+        </div>
+      ) : null}
       <div className="kc-note__sec">
         <p className="kc-note__k">오늘 할 일</p>
-        <ul className="kc-note__list">{noteDos.map((t) => <li key={t}>{t}</li>)}</ul>
+        <ul className="kc-note__list">{noteDos.map((t) => <li key={t}>{t}{whyOf(t, false) ? <span className="kc-note__why">{whyOf(t, false)}</span> : null}</li>)}</ul>
       </div>
       <div className="kc-note__sec">
         <p className="kc-note__k">오늘 하지 말아야 할 일</p>
-        <ul className="kc-note__list kc-note__list--no">{noteDonts.map((t) => <li key={t}>{t}</li>)}</ul>
+        <ul className="kc-note__list kc-note__list--no">{noteDonts.map((t) => <li key={t}>{t}{whyOf(t, true) ? <span className="kc-note__why">{whyOf(t, true)}</span> : null}</li>)}</ul>
       </div>
     </>
   );
   // 오늘 전체 운이 왜 그런지. 오늘 들어오는 기운 → 내 사주로 보면 무슨 날 → 나한테 모자란 기운인지 → 점수와 분야(12-07 사장님: 전체 운은 무슨 기운인지 더 이야기)
   const daily = result.daily;
-  const sorted = [...three].sort((a, b) => b.score - a.score);
   const dayAnimal = (findZodiac(BRANCHES[ganzhiIndexFromDateKey(todayKey()) % 12].animal)?.label ?? '').replace(/띠$/, '');
   // 쪽지를 먼저 주고, 궁금한 걸 눌러 물으면 까치가 답한다(12-08 사장님: 카드 먼저, 그다음 질문 티키타카)
+  // '어떤 날·왜 이 점수' 는 쪽지 '오늘은 이런 날이에요' 칸으로 옮겼다. 대화 질문으로 또 묻지 않는다(같은 말 두 번 금지, 12-09)
   const overallTalk: { q: string; a: string[] }[] = daily
-    ? [
-        { q: '오늘은 어떤 날이에요?', a: [`오늘은 ${ELEMENT_KO[daily.iljin.stemEl]} 기운이 들어오는 ${dayAnimal}의 날이에요. ${userName ? `${userName}님 ` : ''}사주로 보면 ${daily.reading.title}${hasBatchim(daily.reading.title) ? '이에요' : '예요'}.`, daily.reading.body] },
-        { q: `왜 ${headScore}점이에요?`, a: [FIT_TALK[daily.fit], `분야별로는 ${sorted[0].label} ${sorted[0].score}점이 가장 높고, ${sorted[2].label} ${sorted[2].score}점이 가장 낮아요.`] },
-      ]
+    ? []
     : [{ q: '오늘 어떤 날이에요?', a: [result.reading.overall] }];
   // AI 에 넘기는 오늘 쪽지 내용. 이름과 생일은 넘기지 않는다
   const noneCtx = [
