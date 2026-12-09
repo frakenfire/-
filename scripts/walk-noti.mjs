@@ -1,5 +1,5 @@
 // 대화 끝에 까치가 알림을 묻는지 걸어 본다(12-02). node scripts/walk-noti.mjs [stop]
-//   인자 없으면 '이제 됐어' 까지, stop 이면 첫 질문에서 '다른 고민 이야기할래'. 끝에 '응, 알려 줘' 를 누른다.
+//   인자 없으면 '오늘은 여기까지 할게요' 까지, stop 이면 첫 질문에서 '다른 고민 이야기할래'. 끝에 '응, 알려 줘' 를 누른다.
 import { chromium } from 'playwright-core';
 const stopMode = process.argv[2] === 'stop';
 const b = await chromium.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe' });
@@ -25,7 +25,7 @@ for (let n = 0; n < 40; n++) {
   const l = (await page.locator('.kc-pick').allInnerTexts()).map((x) => x.trim());
   if (l.includes('응, 알려 줘')) break;
   if (!l.length) continue;
-  const c = l.includes('이제 됐어') && /아래에서 골라 보세요/.test(await text()) ? '이제 됐어' : l[l.length - 1];
+  const c = l.includes('오늘은 여기까지 할게요') && /아래에서 골라 보세요/.test(await text()) ? '오늘은 여기까지 할게요' : l[l.length - 1];
   await page.locator('.kc-pick').filter({ hasText: c }).first().click();
 }
 const t = await text();

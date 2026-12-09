@@ -41,7 +41,7 @@ check(/질문에는 AI가 답해요/.test(t0), "안내 말풍선에 'AI 답변' 
 const asked = [];
 // 질문 하나를 누르고 답(또는 다음 버튼)이 올 때까지 기다린다
 async function askOne() {
-  const c = (await labels()).find((x) => !/이제 됐어|내일은 어때/.test(x) && !AD.test(x));
+  const c = (await labels()).find((x) => !/오늘은 여기까지 할게요|내일은 어때/.test(x) && !AD.test(x));
   if (!c) return false;
   asked.push(c);
   await page.locator('.kc-pick', { hasText: c }).first().click();
@@ -56,7 +56,7 @@ check(after.length > 30 && !/답을 가져오지 못했어요/.test(after), `질
 for (let i = 0; i < 4; i++) await askOne();
 t = await text();
 check(/무료 질문 5번을 다 썼어요/.test(t), '다섯 번 묻고 나면 광고 안내');
-check(/^▷\s*광고\s*3번 더 물어보기\|이제 됐어$/.test((await labels()).join('|')), `한도 뒤 버튼(광고 표시): ${(await labels()).join(' / ')}`);
+check(/^▷\s*광고\s*3번 더 물어보기\|오늘은 여기까지 할게요$/.test((await labels()).join('|')), `한도 뒤 버튼(광고 표시): ${(await labels()).join(' / ')}`);
 check((await page.locator('.kc-stop').count()) === 0, "질문 단계엔 '다른 고민 이야기할래'가 겹쳐 나오지 않는다");
 // 광고 두 번(브라우저에선 미지원 → 무료로 통과), 매번 3번씩
 for (let ad = 1; ad <= 2; ad++) {
@@ -68,7 +68,7 @@ for (let ad = 1; ad <= 2; ad++) {
 }
 t = await text();
 check(/오늘 .+ 질문은 여기까지예요/.test(t) && /내일 새 쪽지가 오면 다시 5번/.test(t), '광고 두 번까지 쓰면 오늘은 끝, 내일 다시');
-check((await labels()).join('|') === '이제 됐어', `끝난 뒤엔 광고 버튼이 다시 안 나온다: ${(await labels()).join(' / ')}`);
+check((await labels()).join('|') === '오늘은 여기까지 할게요', `끝난 뒤엔 광고 버튼이 다시 안 나온다: ${(await labels()).join(' / ')}`);
 const meN = await page.evaluate(() => document.querySelectorAll('.kc-row--me').length);
 check(asked.length === 11 && meN >= 11, `물은 질문 11개(무료 5 + 광고 2번 x 3)가 말풍선으로 남는다: ${asked.length}개, 말풍선 ${meN}개`);
 const fails0 = (t.match(/답을 가져오지 못했어요/g) ?? []).length;

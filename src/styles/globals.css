@@ -4039,3 +4039,11 @@ div:has(> .kc-row:not(.kc-row--me)) + div > .kc-row:not(.kc-row--me) > .kc-face 
 /* 궁합 대화에서 이름·생일 받는 칸(12-09). 내 말풍선 자리(오른쪽)에 붙인다 */
 .cmp-ask { display: flex; flex-direction: column; gap: var(--space-2); margin: var(--space-2) 0 var(--space-3) 44px; }
 .cmp-ask .kc-picks { margin: 0; }
+/* 궁합 대화의 저장한 사람 목록(12-09). 이름 옆에서 바로 고치고 지운다 */
+.cmp-people { list-style: none; margin: var(--space-2) 0 var(--space-3) 44px; padding: 4px 16px; background: var(--gray-50); border-radius: 12px; }
+.cmp-people__row { display: flex; align-items: center; gap: 8px; padding: 12px 0; }
+.cmp-people__row + .cmp-people__row { border-top: 1px solid var(--gray-100); }
+.cmp-people__who { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.cmp-people__who b { font-size: 15px; line-height: 22.5px; font-weight: 600; color: var(--gray-900); }
+.cmp-people__who span { font-size: 13px; line-height: 19.5px; color: var(--gray-500); }
+.cmp-people__btn { font: inherit; font-size: 13px; line-height: 19.5px; font-weight: 600; color: var(--gray-700); background: var(--gray-100); border: 0; border-radius: 8px; padding: 6px 10px; }

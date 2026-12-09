@@ -34,7 +34,7 @@ async function day(first) {
     const l = (await page.locator('.kc-pick').allInnerTexts()).map((x) => x.trim());
     if (l.includes('괜찮아')) { await page.locator('.kc-pick', { hasText: '괜찮아' }).click(); await sleep(2500); break; }
     if (!l.length) continue;
-    const c = l.includes('이제 됐어') ? '이제 됐어' : l.includes('이어서 할래') ? '이어서 할래' : l[0];
+    const c = l.includes('오늘은 여기까지 할게요') ? '오늘은 여기까지 할게요' : l.includes('이어서 할래') ? '이어서 할래' : l[0];
     await page.locator('.kc-pick').filter({ hasText: c }).first().click();
   }
 }

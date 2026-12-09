@@ -28,8 +28,8 @@ await shot('07-result-start');
 for (let n = 0; n < 40; n++) {
   await sleep(700);
   if (await page.locator('.kk-more').count()) break;
-  const p = page.locator('.kc-pick').filter({ hasNotText: /이제 됐어|직접 물어볼래|2번 더 물어보기/ });
-  if (await p.count()) await p.first().click(); else if (await page.locator('.kc-pick', { hasText: '이제 됐어' }).count()) await page.locator('.kc-pick', { hasText: '이제 됐어' }).first().click();
+  const p = page.locator('.kc-pick').filter({ hasNotText: /오늘은 여기까지 할게요|직접 물어볼래|2번 더 물어보기/ });
+  if (await p.count()) await p.first().click(); else if (await page.locator('.kc-pick', { hasText: '오늘은 여기까지 할게요' }).count()) await page.locator('.kc-pick', { hasText: '오늘은 여기까지 할게요' }).first().click();
 }
 await sleep(2500);
 await shot('08-result-end');

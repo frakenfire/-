@@ -26,7 +26,7 @@ for (let n = 0; n < 30 && !/아래에서 골라 보세요/.test(await text()); n
 }
 for (let i = 0; i < Number(process.env.N ?? 3); i++) {
   await sleep(1500);
-  const c = (await labels()).find((x) => !/이제 됐어|광고|내일은 어때/.test(x));
+  const c = (await labels()).find((x) => !/오늘은 여기까지 할게요|광고|내일은 어때/.test(x));
   if (!c) break;
   await page.locator('.kc-pick', { hasText: c }).first().click();
   await page.locator('.kc-pick').first().waitFor({ timeout: 30000 }); await sleep(800);

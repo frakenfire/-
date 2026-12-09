@@ -42,9 +42,9 @@ for (let n = 0; n < 40; n++) {
   if (l.length && /아래에서 골라 보세요/.test(await page.evaluate(() => document.querySelector('.kc')?.innerText ?? ''))) break;
   if (l.length) await page.locator('.kc-pick').first().click();
 }
-const c = (await labels()).find((x) => !/이제 됐어|2번 더/.test(x));
+const c = (await labels()).find((x) => !/오늘은 여기까지 할게요|2번 더/.test(x));
 await page.locator('.kc-pick', { hasText: c }).first().click();
-await page.locator('.kc-pick', { hasText: /이제 됐어/ }).first().waitFor({ timeout: 30000 });
+await page.locator('.kc-pick', { hasText: /오늘은 여기까지 할게요/ }).first().waitFor({ timeout: 30000 });
 await sleep(1500);
 // 까치의 '궁금한 거 있어요?' 말풍선부터 보이게(위에 잘린 말풍선이 안 걸리게)
 await page.locator('.kc-row', { hasText: '궁금한' }).last().evaluate((e) => {
@@ -60,7 +60,7 @@ for (let n = 0; n < 40; n++) {
   await sleep(700);
   if (await page.locator('.kk-more').count()) break;
   const l = await labels();
-  if (l.includes('이제 됐어')) await page.locator('.kc-pick', { hasText: '이제 됐어' }).first().click();
+  if (l.includes('오늘은 여기까지 할게요')) await page.locator('.kc-pick', { hasText: '오늘은 여기까지 할게요' }).first().click();
   else if (l.length) await page.locator('.kc-pick').filter({ hasNotText: /직접 물어볼래|2번 더 물어보기/ }).first().click();
 }
 await sleep(1500);

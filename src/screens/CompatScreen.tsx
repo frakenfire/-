@@ -5,6 +5,8 @@ import { parseBirth } from '../lib/birth.ts';
 import { computeFourPillars, type BirthInput } from '../lib/fourPillars.ts';
 import { ELEMENT_KO, type Element } from '../lib/saju.ts';
 import { hasBatchim } from '../lib/josa.ts';
+import { RELATION_QS, relationAnswer } from '../data/compatRelation.ts';
+import { Sentences } from '../components/Sentences.tsx';
 import { ZodiacBadge } from '../components/ZodiacBadge.tsx';
 import { Icon } from '../components/Icon.tsx';
 import { Art } from '../components/Art.tsx';
@@ -26,7 +28,6 @@ import {
   type RelationKey,
   type SavedPerson,
 } from '../lib/storage.ts';
-import { Sentences } from '../components/Sentences.tsx';
 
 type Mode = 'zodiac' | 'star';
 
@@ -62,6 +63,9 @@ const SKIP_NAME = '이름 없이 볼게요';
 const SEND = '보내 볼게요';
 const SAVE_CARD = '카드로 저장할래요';
 const OTHER = '다른 사람이랑도 볼래요';
+const FIX = '이 사람 정보 고칠래요';
+const MANAGE = '저장한 사람 고치기';
+const birthKo = (b: string) => `${Number(b.slice(0, 4))}년 ${Number(b.slice(5, 7))}월 ${Number(b.slice(8))}일`;
 const NO_BIRTH = '생일은 몰라요, 띠만 알아요';
 type Who = { rel: RelationKey | null; name: string | null; birth: string | null };
 
@@ -145,6 +149,9 @@ export function CompatScreen({
   const [birthDraft, setBirthDraft] = useState('');
   const [birthWarn, setBirthWarn] = useState(false);
   const [zodiacAsk, setZodiacAsk] = useState(false);
+  const [manage, setManage] = useState(false);
+  const [editId, setEditId] = useState<string | null>(null);
+  const [curId, setCurId] = useState<string | null>(null);
   const call = who.name ? `${who.name}님` : '그 사람';
   const myEl = myBirth ? computeFourPillars(myBirth).dayMaster.el : null;
   const youBirth = who.birth ? parseBirth(who.birth, null) : null;
@@ -157,9 +164,13 @@ export function CompatScreen({
     setFriendZodiac(z);
     setWho((w) => ({ ...w, birth }));
     if (!who.rel) return;
+    // 고치는 중이면 옛 정보를 지우고 새로 저장한다
+    if (editId) { removeSavedPerson(editId); setEditId(null); }
     // 본 사람은 알아서 저장해 둔다. 다음에는 첫 질문에서 바로 고를 수 있다
-    const { list } = addSavedPerson({ mode: 'zodiac', value: z, relation: who.rel, ...(who.name ? { name: who.name } : {}), ...(birth ? { birth } : {}) });
+    const person = { mode: 'zodiac' as const, value: z, relation: who.rel, ...(who.name ? { name: who.name } : {}), ...(birth ? { birth } : {}) };
+    const { list } = addSavedPerson(person);
     setSavedPeople(list);
+    setCurId(list.find((x) => x.value === z && x.relation === person.relation && (x.name ?? '') === (person.name ?? ''))?.id ?? null);
   }
   function submitBirth() {
     const d = birthDraft.replace(/\D/g, '');
@@ -171,7 +182,14 @@ export function CompatScreen({
   }
   function restartTalk() {
     setWho({ rel: null, name: null, birth: null });
-    setNameDraft(''); setBirthDraft(''); setZodiacAsk(false); setFriendZodiac(null);
+    setNameDraft(''); setBirthDraft(''); setZodiacAsk(false); setFriendZodiac(null); setManage(false); setEditId(null); setCurId(null);
+  }
+  // 저장한 사람 고치기(12-09 사장님: 박혀 있으면 안 된다): 관계부터 다시 묻고, 이름과 생일 칸은 원래 값으로 채워 둔다
+  function editPerson(p: SavedPerson) {
+    restartTalk();
+    setEditId(p.id);
+    setNameDraft(p.name ?? '');
+    setBirthDraft(p.birth ? p.birth.replace(/-/g, '') : '');
   }
   const savedZ = savedPeople.filter((p) => p.mode === 'zodiac');
   const savedLabel = (p: SavedPerson) => `${p.name ?? findZodiac(p.value)?.label ?? ''} (${relationMeta(p.relation).label})`;
@@ -413,17 +431,34 @@ export function CompatScreen({
       {/* 결과 화면에서 넘어오면 내 띠는 이미 있다. 이 화면에서 할 일은 상대 띠 고르기 하나다 */}
       {talk ? (
         <section className="kc kc--next" aria-label="까치랑 궁합 보기">
-          <Bot face={KKACHI.base}>{['누구랑 궁합 볼까요?', savedZ.length ? '전에 본 사람은 눌러서 바로 볼 수 있어요.' : '연인, 친구, 가족 누구든 괜찮아요.'].map((t) => <span key={t} className="kc-s">{t}</span>)}</Bot>
+          <Bot face={KKACHI.base}>{(editId ? ['정보를 다시 받을게요.', '그 사람이랑 어떤 사이예요?'] : ['누구랑 궁합 볼까요?', savedZ.length ? '전에 본 사람은 눌러서 바로 볼 수 있어요.' : '연인, 친구, 가족 누구든 괜찮아요.']).map((t) => <span key={t} className="kc-s">{t}</span>)}</Bot>
           {!who.rel ? (
-            <Pick
-              options={[...savedZ.map(savedLabel), ...RELATIONS.map((r) => r.label)]}
-              onStop={null}
-              onPick={(v) => {
-                const p = savedZ.find((x) => savedLabel(x) === v);
-                if (p) { setWho({ rel: p.relation, name: p.name ?? '', birth: p.birth ?? null }); setFriendZodiac(p.value as ZodiacId); return; }
-                setWho({ rel: RELATIONS.find((r) => r.label === v)!.key, name: null, birth: null });
-              }}
-            />
+            <>
+              <Pick
+                options={[...(editId ? [] : savedZ.map(savedLabel)), ...RELATIONS.map((r) => r.label), ...(savedZ.length && !editId ? [MANAGE] : [])]}
+                onStop={null}
+                onPick={(v) => {
+                  if (v === MANAGE) { setManage((m) => !m); return; }
+                  const p = savedZ.find((x) => savedLabel(x) === v);
+                  if (p) { setWho({ rel: p.relation, name: p.name ?? '', birth: p.birth ?? null }); setFriendZodiac(p.value as ZodiacId); setCurId(p.id); return; }
+                  setWho({ rel: RELATIONS.find((r) => r.label === v)!.key, name: null, birth: null });
+                }}
+              />
+              {manage ? (
+                <ul className="cmp-people" aria-label="저장한 사람">
+                  {savedZ.map((p) => (
+                    <li key={p.id} className="cmp-people__row">
+                      <span className="cmp-people__who">
+                        <b>{savedLabel(p)}</b>
+                        <span>{p.birth ? birthKo(p.birth) : `${findZodiac(p.value)?.label ?? ''}만 알아요`}</span>
+                      </span>
+                      <button type="button" className="cmp-people__btn" onClick={() => editPerson(p)}>고치기</button>
+                      <button type="button" className="cmp-people__btn" onClick={() => setSavedPeople(removeSavedPerson(p.id))}>지우기</button>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+            </>
           ) : <Me text={relationMeta(who.rel).label} />}
           {who.rel ? <Bot face={KKACHI.base}>그 사람을 뭐라고 부를까요?</Bot> : null}
           {who.rel && who.name === null ? (
@@ -456,13 +491,13 @@ export function CompatScreen({
           ) : null}
           {who.name !== null && friendZodiac ? (
             <>
-              <Me text={who.birth ? `${Number(who.birth.slice(0, 4))}년 ${Number(who.birth.slice(5, 7))}월 ${Number(who.birth.slice(8))}일` : findZodiac(friendZodiac)?.label ?? ''} />
+              <Me text={who.birth ? birthKo(who.birth) : findZodiac(friendZodiac)?.label ?? ''} />
               <Bot face={KKACHI.happy}>{`${call}과 오늘 궁합 쪽지 물어 왔어요!`}</Bot>
               {result && !unlocked ? (
                 <>
                   <Bot face={KKACHI.base}>
                     <span className="kc-s">{`오늘 둘은 ${result.score}점, ${result.archetype}${hasBatchim(result.archetype) ? '이에요' : '예요'}.`}</span>
-                    <span className="kc-s">{bond ? '타고난 사이랑 오늘 조심할 한 가지까지 적어 왔어요.' : '오늘 잘 맞는 점이랑 조심할 한 가지를 적어 왔어요.'}</span>
+                    <span className="kc-s">{who.rel ? `'${RELATION_QS[who.rel][0].q}' 답도 적어 왔어요.` : '오늘 잘 맞는 점이랑 조심할 한 가지를 적어 왔어요.'}</span>
                     <span className="kc-s">짧은 광고 하나만 보면 바로 펼쳐 드릴게요.</span>
                   </Bot>
                   <Pick options={['광고 보고 궁합 쪽지 열기']} onStop={null} onPick={() => void unlockByAd()} />
@@ -476,24 +511,33 @@ export function CompatScreen({
                     {bond ? (
                       <div className="kc-note__sec">
                         <p className="kc-note__k">타고난 사이</p>
-                        <p className="kc-note__v">{bond}</p>
+                        <Sentences className="kc-note__v" text={bond} />
                       </div>
                     ) : null}
                     <div className="kc-note__sec">
-                      <p className="kc-note__k">오늘 둘 사이</p>
-                      <ul className="kc-note__list">{result.categories.map((c) => <li key={c.key}>{`${c.label} ${c.score}점`}</li>)}</ul>
+                      <p className="kc-note__k">띠로 보면</p>
+                      <Sentences className="kc-note__v" text={result.reason} />
                     </div>
+                    {who.rel ? RELATION_QS[who.rel].map((q) => {
+                      const sc = result.categories.find((c) => c.key === q.cat)?.score ?? result.score;
+                      return (
+                        <div key={q.q} className="kc-note__sec">
+                          <p className="kc-note__k">{`${q.q} `}<span className="num">{`${sc}점`}</span></p>
+                          <Sentences className="kc-note__v" text={relationAnswer(q, sc)} />
+                        </div>
+                      );
+                    }) : null}
                     <div className="kc-note__sec">
                       <p className="kc-note__k">잘 맞는 점</p>
-                      <p className="kc-note__v">{result.good}</p>
+                      <Sentences className="kc-note__v" text={result.good} />
                     </div>
                     <div className="kc-note__sec">
                       <p className="kc-note__k">오늘 조심할 점</p>
-                      <p className="kc-note__v">{result.caution}</p>
+                      <Sentences className="kc-note__v" text={result.caution} />
                     </div>
                     <div className="kc-note__sec">
                       <p className="kc-note__k">오늘 해 볼 것</p>
-                      <p className="kc-note__v">{result.tip}</p>
+                      <Sentences className="kc-note__v" text={result.tip} />
                     </div>
                   </div>
                   <Bot face={KKACHI.happy}>
@@ -501,9 +545,12 @@ export function CompatScreen({
                     <span className="kc-s">같은 쪽지를 같이 보면 이야기 꺼내기 쉬워요.</span>
                   </Bot>
                   <Pick
-                    options={[SEND, SAVE_CARD, OTHER]}
+                    options={[SEND, SAVE_CARD, OTHER, ...(curId ? [FIX] : [])]}
                     onStop={null}
-                    onPick={(v) => { if (v === SEND) void brag(); else if (v === SAVE_CARD) void saveCard(); else restartTalk(); }}
+                    onPick={(v) => {
+                      const cur = savedPeople.find((x) => x.id === curId);
+                      if (v === SEND) void brag(); else if (v === SAVE_CARD) void saveCard(); else if (v === FIX && cur) editPerson(cur); else restartTalk();
+                    }}
                   />
                 </>
               ) : null}

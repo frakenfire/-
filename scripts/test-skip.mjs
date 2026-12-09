@@ -36,8 +36,8 @@ for (let n = 0; n < 60; n++) {
   if (await page.locator('.kk-more').count()) break;
   const labels = await page.locator('.kc:not(.kc--past) .kc-pick').allInnerTexts();
   if (labels.includes('내일은 어때?')) { sawTomorrow = true; await page.locator('.kc:not(.kc--past) .kc-pick', { hasText: '내일은 어때?' }).click(); continue; }
-  const p = page.locator('.kc:not(.kc--past) .kc-pick').filter({ hasNotText: /이제 됐어|직접 물어볼래|2번 더 물어보기/ });
-  if (await p.count()) await p.first().click(); else if (await page.locator('.kc:not(.kc--past) .kc-pick', { hasText: '이제 됐어' }).count()) await page.locator('.kc:not(.kc--past) .kc-pick', { hasText: '이제 됐어' }).first().click();
+  const p = page.locator('.kc:not(.kc--past) .kc-pick').filter({ hasNotText: /오늘은 여기까지 할게요|직접 물어볼래|2번 더 물어보기/ });
+  if (await p.count()) await p.first().click(); else if (await page.locator('.kc:not(.kc--past) .kc-pick', { hasText: '오늘은 여기까지 할게요' }).count()) await page.locator('.kc:not(.kc--past) .kc-pick', { hasText: '오늘은 여기까지 할게요' }).first().click();
 }
 check(sawTomorrow, "'내일은 어때?' 질문이 나온다");
 check(/내일[^\n]{0,30}\d+점/.test(await page.evaluate(() => document.querySelector('.kc:not(.kc--past)')?.innerText ?? '')), '내일 점수를 말해 준다');

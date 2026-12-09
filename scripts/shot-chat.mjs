@@ -15,9 +15,9 @@ async function answerAll(tag) {
   for (let n = 0; n < 80; n++) {
     await sleep(800);
     if (await page.locator('.kk-more').count()) break;
-    const picks = page.locator('.kc-pick').filter({ hasNotText: /이제 됐어|직접 물어볼래|2번 더 물어보기/ });
+    const picks = page.locator('.kc-pick').filter({ hasNotText: /오늘은 여기까지 할게요|직접 물어볼래|2번 더 물어보기/ });
     if (!(await picks.count())) {
-      const done = page.locator('.kc-pick', { hasText: '이제 됐어' });
+      const done = page.locator('.kc-pick', { hasText: '오늘은 여기까지 할게요' });
       if (await done.count()) await done.first().click();
       continue;
     }

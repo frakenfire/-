@@ -14,7 +14,7 @@ const noteQ = () => page.evaluate(() => document.querySelector('.kc:not(.kc--pas
 const chatText = () => page.evaluate(() => document.querySelector('.kc:not(.kc--past)')?.innerText ?? '');
 const pickCount = () => page.locator('.kc:not(.kc--past) .kc-pick').count();
 // 끝난 대화엔 '다른 분야도 이야기해 볼까요?' 버튼만 남는다(12-07)
-const onlyNext = async () => /다른 분야도 이야기해 볼까요/.test(await chatText()) && (await page.locator('.kc:not(.kc--past) .kc-pick', { hasText: /이제 됐어|물어보기|광고|괜찮아/ }).count()) === 0;
+const onlyNext = async () => /다른 분야도 이야기해 볼까요/.test(await chatText()) && (await page.locator('.kc:not(.kc--past) .kc-pick', { hasText: /오늘은 여기까지 할게요|물어보기|광고|괜찮아/ }).count()) === 0;
 // 12-07: 홈에서 분야를 바로 고른다. 오늘 대화창 맨 밑에서 까치가 그 분야 상황을 묻는다
 async function fromHome(label, optLabel) {
   // 12-08: 홈엔 분야 목록이 없다. '오늘 대화 이어가기' 로 대화 끝에 가서 까치가 묻는 분야를 고른다
@@ -42,9 +42,9 @@ async function finishChat() {
   for (let n = 0; n < 90; n++) {
     await sleep(700);
     if (await page.locator('.kk-more').count()) return;
-    // AI 질문은 무료 5번에 제안 질문이 계속 붙어서(12-04) 이제 됐어가 보이면 바로 누른다
-    const done = page.locator('.kc:not(.kc--past) .kc-pick', { hasText: '이제 됐어' });
-    const p = page.locator('.kc:not(.kc--past) .kc-pick').filter({ hasNotText: /이제 됐어|광고|물어보기/ });
+    // AI 질문은 무료 5번에 제안 질문이 계속 붙어서(12-04) 오늘은 여기까지 할게요가 보이면 바로 누른다
+    const done = page.locator('.kc:not(.kc--past) .kc-pick', { hasText: '오늘은 여기까지 할게요' });
+    const p = page.locator('.kc:not(.kc--past) .kc-pick').filter({ hasNotText: /오늘은 여기까지 할게요|광고|물어보기/ });
     if (await done.count()) await done.first().click(); else if (await p.count()) await p.first().click();
   }
 }
@@ -146,8 +146,8 @@ for (let n = 0; n < 90; n++) {
   await sleep(700);
   if (await page.locator('.kk-more').count()) break;
   const before = await page.locator('.kc:not(.kc--past) .kc-bub--me').count();
-  const done = page.locator('.kc:not(.kc--past) .kc-pick', { hasText: '이제 됐어' });
-  const p = (await done.count()) ? done : page.locator('.kc:not(.kc--past) .kc-pick').filter({ hasNotText: /이제 됐어|광고|물어보기/ });
+  const done = page.locator('.kc:not(.kc--past) .kc-pick', { hasText: '오늘은 여기까지 할게요' });
+  const p = (await done.count()) ? done : page.locator('.kc:not(.kc--past) .kc-pick').filter({ hasNotText: /오늘은 여기까지 할게요|광고|물어보기/ });
   if (await p.count()) { await p.first().click(); await sleep(300); const after = await page.locator('.kc:not(.kc--past) .kc-bub--me').count(); if (after - before > 1) check(false, '한 번 눌렀는데 답이 두 개 생겼다'); }
 }
 const t7 = await chatText();

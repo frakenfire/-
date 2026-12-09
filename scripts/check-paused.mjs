@@ -38,7 +38,7 @@ for (let n = 0; n < 40; n++) {
   await sleep(700);
   if (await page.locator('.kk-more').count()) break;
   const l = await page.locator('.kc-pick').allInnerTexts();
-  if (l.includes('이제 됐어')) await page.locator('.kc-pick', { hasText: '이제 됐어' }).first().click();
+  if (l.includes('오늘은 여기까지 할게요')) await page.locator('.kc-pick', { hasText: '오늘은 여기까지 할게요' }).first().click();
   else if (l.length) await page.locator('.kc-pick').filter({ hasNotText: /직접 물어볼래|2번 더 물어보기/ }).first().click();
 }
 await sleep(1500);

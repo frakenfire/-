@@ -27,7 +27,7 @@ for (let n = 0; n < 40; n++) {
   const l = (await page.locator('.kc-pick').allInnerTexts()).map((x) => x.trim());
   if (l.includes('괜찮아')) { await page.locator('.kc-pick', { hasText: '괜찮아' }).click(); await sleep(3000); break; }
   if (!l.length) continue;
-  const c = l.includes('이제 됐어') ? '이제 됐어' : l[l.length - 1];
+  const c = l.includes('오늘은 여기까지 할게요') ? '오늘은 여기까지 할게요' : l[l.length - 1];
   await page.locator('.kc-pick').filter({ hasText: c }).first().click();
 }
 await page.screenshot({ path: `${dir}/result.png`, fullPage: true });

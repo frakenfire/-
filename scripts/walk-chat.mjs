@@ -1,6 +1,6 @@
 // 까치 대화를 실제로 눌러 가며 이틀치를 걷는다. 고민 6개 x (첫 버튼 / 마지막 버튼) 두 길.
 //   node scripts/walk-chat.mjs <출력.txt>
-//   첫날: 쪽지 → 맞히기/질문 → 오늘 정하기 → 이제 됐어 / 다음 날(날짜를 하루 당겨): 어제 어땠어 → 하나만 여쭤볼게요 → 오늘 정하기 → 이제 됐어
+//   첫날: 쪽지 → 맞히기/질문 → 오늘 정하기 → 오늘은 여기까지 할게요 / 다음 날(날짜를 하루 당겨): 어제 어땠어 → 하나만 여쭤볼게요 → 오늘 정하기 → 오늘은 여기까지 할게요
 //   AI 질문은 묻지 않는다(따로 test-ai.mjs). 나온 대화 글을 그대로 모아 사람이 읽는다.
 import { chromium } from 'playwright-core';
 import { writeFileSync } from 'node:fs';
@@ -20,7 +20,7 @@ async function talk(pickLast) {
     await sleep(1500);
     const l = (await labels()).map((x) => x.trim());
     if (!l.length) { if (await page.locator('.kk-more').count()) break; continue; }
-    if (/아래에서 골라 보세요/.test(await text()) && l.includes('이제 됐어')) { await page.locator('.kc-pick', { hasText: '이제 됐어' }).first().click(); await sleep(1500); break; }
+    if (/아래에서 골라 보세요/.test(await text()) && l.includes('오늘은 여기까지 할게요')) { await page.locator('.kc-pick', { hasText: '오늘은 여기까지 할게요' }).first().click(); await sleep(1500); break; }
     const c = pickLast ? l[l.length - 1] : l[0];
     await page.locator('.kc-pick').filter({ hasText: c }).first().click();
   }

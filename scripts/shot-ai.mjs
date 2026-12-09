@@ -34,10 +34,10 @@ for (const [ci, oi, name] of CASES) {
   }
   // 칩 두 개 + 직접 질문 하나
   for (let k = 0; k < 2; k++) {
-    const c = (await labels()).find((x) => !/이제 됐어|2번 더/.test(x));
+    const c = (await labels()).find((x) => !/오늘은 여기까지 할게요|2번 더/.test(x));
     if (!c) break;
     await page.locator('.kc-pick', { hasText: c }).first().click();
-    await page.locator('.kc-pick', { hasText: /이제 됐어/ }).first().waitFor({ timeout: 30000 });
+    await page.locator('.kc-pick', { hasText: /오늘은 여기까지 할게요/ }).first().waitFor({ timeout: 30000 });
   }
   if ((await labels()).includes('직접 물어볼래')) {
     await page.locator('.kc-pick', { hasText: '직접 물어볼래' }).click();
@@ -53,7 +53,7 @@ for (const [ci, oi, name] of CASES) {
     await sleep(800);
     if (await page.locator('.kk-more').count()) break;
     const l = await labels();
-    if (l.includes('이제 됐어')) { await page.locator('.kc-pick', { hasText: '이제 됐어' }).first().click(); continue; }
+    if (l.includes('오늘은 여기까지 할게요')) { await page.locator('.kc-pick', { hasText: '오늘은 여기까지 할게요' }).first().click(); continue; }
     const p = page.locator('.kc-pick').filter({ hasNotText: /직접 물어볼래|2번 더 물어보기/ });
     if (await p.count()) await p.first().click();
   }

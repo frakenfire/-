@@ -18,8 +18,8 @@ await page.locator('.note-grid > *').first().click({ force: true });
 for (let n = 0; n < 60; n++) {
   await sleep(800);
   if (await page.locator('.kk-more').count()) break;
-  const p = page.locator('.kc-pick').filter({ hasNotText: /이제 됐어|직접 물어볼래|2번 더 물어보기/ });
-  if (await p.count()) await p.first().tap(); else if (await page.locator('.kc-pick', { hasText: '이제 됐어' }).count()) await page.locator('.kc-pick', { hasText: '이제 됐어' }).first().tap();
+  const p = page.locator('.kc-pick').filter({ hasNotText: /오늘은 여기까지 할게요|직접 물어볼래|2번 더 물어보기/ });
+  if (await p.count()) await p.first().tap(); else if (await page.locator('.kc-pick', { hasText: '오늘은 여기까지 할게요' }).count()) await page.locator('.kc-pick', { hasText: '오늘은 여기까지 할게요' }).first().tap();
 }
 // 하루 앞으로
 await page.evaluate(() => {
@@ -38,7 +38,7 @@ for (let n = 0; n < 60; n++) {
   const picks = page.locator('.kc-pick');
   if (!(await picks.count())) continue;
   const labels = await picks.allInnerTexts();
-  const target = labels.includes('이제 됐어') ? picks.filter({ hasText: '이제 됐어' }).first() : picks.first();
+  const target = labels.includes('오늘은 여기까지 할게요') ? picks.filter({ hasText: '오늘은 여기까지 할게요' }).first() : picks.first();
   const before = await meCount();
   await target.tap(); taps++;
   await sleep(4000);

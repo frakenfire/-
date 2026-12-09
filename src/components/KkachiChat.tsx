@@ -146,7 +146,16 @@ const STOP_LABEL = '다른 고민 이야기할래';
 const GO_TALK = '고민 이야기할래';
 // 첫 쪽지 대화의 AI 질문. 무료 수는 고민 대화보다 적게 둔다(AI 값이 영업이익 40% 안에 들게)
 const NONE_FREE = 2;
-const NONE_SEED = ['타고난 내 성격은 어때요?', '오늘 할 일 중 하나만 고르면요?'];
+const NONE_SEED = ['타고난 내 성격은 어때요?', '오늘 할 일 중 하나만 고르면요?', '오늘 기분 전환은 뭘로 하면 좋아요?', '오늘 누구한테 먼저 연락하면 좋아요?', '이번 주에 신경 쓸 일이 있을까요?'];
+// 질문이 남았는데 버튼이 '끝내기' 하나만 남지 않게, 분야마다 물어볼 거리를 채워 둔다(12-09 사장님: 남은 질문 3번인데 이제 됐어밖에 없다)
+const FIELD_SEED: Record<string, string[]> = {
+  work: ['오늘 상사한테 말 꺼내도 될까요?', '오늘 지원서 넣어도 될까요?', '오늘 일하면서 조심할 사람이 있을까요?', '일이 안 풀릴 때 오늘 뭐부터 하면 좋아요?'],
+  money: ['오늘 큰 물건 사도 될까요?', '요즘 돈이 새는 곳은 어디일까요?', '오늘 돈 빌려 달라는 말을 들으면요?', '저축은 어떻게 시작하면 좋아요?'],
+  love: ['오늘 먼저 연락해도 될까요?', '요즘 그 사람 마음은 어떨까요?', '오늘 소개팅 나가도 될까요?', '다투면 오늘 어떻게 풀면 좋아요?'],
+  people: ['오늘 불편한 사람을 만나면요?', '먼저 사과해도 될까요?', '오늘 부탁을 거절해도 될까요?', '멀어진 사람한테 연락해도 될까요?'],
+  health: ['오늘 운동해도 될까요?', '요즘 잠이 안 오는 건 왜일까요?', '오늘 뭘 먹으면 좋아요?', '피곤할 때 오늘 뭐부터 줄이면 좋아요?'],
+  mind: ['요즘 왜 이렇게 마음이 무거울까요?', '오늘 기분 전환은 뭘로 하면 좋아요?', '걱정이 많을 때 오늘 뭘 하면 좋아요?', '혼자 있고 싶은 마음은 괜찮은 걸까요?'],
+};
 const SELF_Q = NONE_SEED[0];
 const NOTI_YES = '응, 알려 줘';
 const NOTI_NO = '괜찮아';
@@ -489,7 +498,7 @@ export function KkachiChat(p: Props) {
     // 앞날이 궁금할 때: 내일 점수와 내일 쪽지 예고(11-25 사장님: 앞으로가 더 궁금하면)
     ...(p.tomorrowScore ? [{ k: 'tomorrow', btn: '내일은 어때?', say: <Lines text={`내일 ${luckName}은 ${p.tomorrowScore}점으로 ${p.tomorrowScore > p.score + 4 ? `오늘보다 ${p.tomorrowScore - p.score}점 높아요. 오늘 미룬 일이 있으면 내일 하세요.` : p.tomorrowScore < p.score - 4 ? `오늘보다 ${p.score - p.tomorrowScore}점 낮아요. 꼭 할 일은 내일 말고 오늘 해 두세요.` : '오늘이랑 비슷해요. 오늘 하던 대로 내일도 하면 돼요.'} 자세한 건 내일 쪽지에 적어 올게요.`} /> }] : []),
   ];
-  const DONE = '이제 됐어';
+  const DONE = '오늘은 여기까지 할게요';
 
   // 1) 쪽지부터: 질문, 답, 점수, 하면 좋은 것과 주의할 것, 행운의 아이템
   note(<>
@@ -770,7 +779,10 @@ export function KkachiChat(p: Props) {
   // 보여 줄 질문: AI 가 제안한 것 + 앞의 질문 + '내일은 어때?'
   const fut = left.find((x) => x.k === 'tomorrow');
   // '내일은 어때?' 버튼이 있으면 내일 묻는 제안은 겹치니 뺀다
-  const aiNext = [...(failQ ? [failQ] : []), ...nexts.filter((q) => q !== failQ && !frees.includes(q) && !turns.some((x) => x.btn === q) && !(fut && /내일/.test(q)))].slice(0, 2);
+  const fixedN = left.filter((x) => x.k !== 'tomorrow').length + (fut ? 1 : 0);
+  const aiNext = [...(failQ ? [failQ] : []), ...nexts, ...(FIELD_SEED[p.concernKey] ?? [])]
+    .filter((q, i, a) => a.indexOf(q) === i && (q === failQ || (!frees.includes(q) && !turns.some((x) => x.btn === q) && !(fut && /내일/.test(q)))))
+    .slice(0, Math.max(2, 3 - fixedN));
   const offer = [...left.filter((x) => x.k !== 'tomorrow').slice(0, Math.max(0, (fut ? 2 : 3) - aiNext.length)), ...(fut ? [fut] : [])];
   const askFree = (q: string) => {
     acted.current = true;
