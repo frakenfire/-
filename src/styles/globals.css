@@ -3912,10 +3912,10 @@ strong {
 
 /* 12-08 사장님 A-2 홈: 흰 바탕, 큰 연회색 점수 앞에 까치, 아래 회색 판에 비스듬한 쪽지. 색은 무채색에 파랑 한 방울 */
 .wh { position: relative; margin: 0 calc(-1 * var(--space-6)) 20px; text-align: left; }
-.wh-stage { position: relative; height: 250px; overflow: hidden; }
+.wh-stage { position: relative; height: 170px; overflow: hidden; }
 .wh-big { position: absolute; top: -18px; right: -30px; font-size: 220px; line-height: 1; font-weight: 700; letter-spacing: -12px; color: var(--gray-200); animation: ih-pop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
 .wh-big--q { right: 16px; }
-.wh-bird { position: absolute; left: 6px; bottom: 0; width: 240px; height: 240px; object-fit: contain; animation: ih-fly 0.7s cubic-bezier(0.22, 1.2, 0.36, 1) both, ih-bob 2.8s ease-in-out 0.7s infinite; }
+.wh-bird { position: absolute; left: 14px; bottom: 0; width: 150px; height: 150px; object-fit: contain; animation: ih-fly 0.7s cubic-bezier(0.22, 1.2, 0.36, 1) both, ih-bob 2.8s ease-in-out 0.7s infinite; }
 .wh-copy { padding: 8px var(--space-6) 24px; }
 .wh-copy small { display: block; font-size: 13px; line-height: 19.5px; font-weight: 600; color: var(--gray-500); }
 .wh-text { display: block; min-height: 66px; margin-top: 4px; font-size: 24px; line-height: 33px; font-weight: 700; color: var(--gray-900); word-break: keep-all; }
@@ -3954,7 +3954,6 @@ strong {
 .hd-tip { margin: 8px 0 0; padding: 10px 12px; border-radius: 12px; background: var(--white); font-size: 13px; line-height: 19.5px; font-weight: 600; color: var(--gray-700); text-align: center; animation: hd-in 0.2s ease-out; }
 .hd-main { display: flex; align-items: flex-end; justify-content: space-between; margin: 12px 0 8px; }
 .hd-n { font-size: 56px; line-height: 64px; font-weight: 700; letter-spacing: -2px; color: var(--gray-900); }
-.hd-bird { width: 88px; height: 88px; object-fit: contain; animation: ih-fly 0.7s cubic-bezier(0.22, 1.2, 0.36, 1) both, ih-bob 2.8s ease-in-out 0.7s infinite; }
 .hd .wh-text { margin-top: 4px; }
 
 /* 까치에게 물어보기(12-09): 칩을 누르면 까치 말풍선이 톡 바뀌고 아래 버튼으로 이어 간다 */
@@ -3992,3 +3991,7 @@ strong {
 .hs-b b { font-size: 32px; line-height: 42px; font-weight: 700; color: var(--brand-strong); }
 .hs-b b i { font-style: normal; font-size: 15px; margin-left: 2px; }
 @keyframes hs-deal { 0% { opacity: 0; transform: translateY(16px) rotate(0deg); } 100% { opacity: 1; transform: translateY(0) rotate(var(--r)); } }
+
+/* 12-09 사장님: 까치가 너무 많다. 까치 말이 이어지면 얼굴은 첫 줄에만(메신저처럼) */
+.kc-row:not(.kc-row--me) + .kc-row:not(.kc-row--me) > .kc-face { visibility: hidden; }
+div:has(> .kc-row:not(.kc-row--me)) + div > .kc-row:not(.kc-row--me) > .kc-face { visibility: hidden; }

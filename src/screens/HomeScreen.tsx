@@ -107,7 +107,6 @@ function DaySummary({ days, score, line, label }: { days: number[]; score: numbe
       {tmr ? <p className="hd-tip">내일 오전 10시에 까치가 새 쪽지를 물어 와요.</p> : null}
       <div className="hd-main">
         <b className="hd-n num" aria-label={`${score}점`}>{shown}</b>
-        <img className="hd-bird" src={score >= 73 ? KKACHI.happy : KKACHI.base} alt="" width={88} height={88} />
       </div>
       <small className="hd-k">{todayLabel()} {label}</small>
       <Typed text={line} />
@@ -221,7 +220,7 @@ export function HomeScreen({
         <section className="wh">
           <div className="wh-stage" aria-hidden>
             <b className="wh-big wh-big--q">?</b>
-            <img className="wh-bird" src={KKACHI.happy} alt="" width={240} height={240} />
+            <img className="wh-bird" src={KKACHI.happy} alt="" width={150} height={150} />
           </div>
           <div className="wh-copy">
             <small>{todayLabel()} {zodiac && saju ? `${zodiac.label} 운세` : '까치의 한마디'}</small>
