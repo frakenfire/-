@@ -342,13 +342,17 @@ export default function App() {
     return () => window.removeEventListener('hashchange', onHash);
   }, []);
 
+  const keepScroll = useRef(false);
   useEffect(() => {
     logEvent('screen_view', { screen });
     // 화면이 바뀌면 항상 맨 위에서 시작한다.
     // 스크롤 컨테이너는 환경에 따라 달라진다(콘텐츠가 길면 window, 웹뷰처럼 높이가
     // 고정되면 .app__body). 둘 다 초기화하지 않으면, 앞 화면에서 내려둔 스크롤이
     // 그대로 남아 새 화면이 중간부터 보이고 '빈 화면'처럼 느껴진다.
-    if (typeof window !== 'undefined') {
+    // 12-09: 오늘 대화를 다시 열 때는 대화창이 그리기 전에 스스로 끝으로 내려간다. 여기서 맨 위로 올리면 툭 튄다
+    const keep = keepScroll.current;
+    keepScroll.current = false;
+    if (!keep && typeof window !== 'undefined') {
       try {
         window.scrollTo(0, 0);
         document.querySelector('.app__body')?.scrollTo(0, 0);
@@ -678,7 +682,7 @@ export default function App() {
     setResult(generateFortune({ fortuneType: ft, note: n, mood: md, dateKey, zodiac: zodiac?.id ?? null, star: starSign?.id ?? null, birth: birthInput }));
     logEvent('result_reopened', { fortuneType: ft });
     // 대화 중에 아까 본 분야를 다시 고르면 같은 화면에서 바꾼다. 뒤로가기에 같은 화면이 쌓이지 않게
-    if (screenRef.current !== 'result') setScreen('result');
+    if (screenRef.current !== 'result') { keepScroll.current = true; setScreen('result'); }
   }
 
   // 홈의 '오늘 쪽지 열기' 와 같은 길. 보관함이 비었을 때 '오늘 쪽지 받기' 도 이 길로 간다(12-03 점검: 홈으로만 돌아갔다)

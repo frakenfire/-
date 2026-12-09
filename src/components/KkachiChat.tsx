@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useLayoutEffect, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Mascot, KKACHI } from './Mascot.tsx';
 import type { DeepRead } from '../lib/deepRead.ts';
 import type { TodayAnswer } from '../data/todayAnswer.ts';
@@ -145,7 +145,7 @@ const STOP_LABEL = '다른 고민 이야기할래';
 const GO_TALK = '고민 이야기할래';
 // 첫 쪽지 대화의 AI 질문. 무료 수는 고민 대화보다 적게 둔다(AI 값이 영업이익 40% 안에 들게)
 const NONE_FREE = 2;
-const NONE_SEED = ['나는 원래 어떤 사람이에요?', '오늘 할 일 중 하나만 고르면요?'];
+const NONE_SEED = ['타고난 내 성격은 어때요?', '오늘 할 일 중 하나만 고르면요?'];
 const SELF_Q = NONE_SEED[0];
 const NOTI_YES = '응, 알려 줘';
 const NOTI_NO = '괜찮아';
@@ -925,11 +925,19 @@ export function NextChat({ card, talk, ctx = '', dateKey, drawn, adNext, onNext,
   const [bonus, setBonus] = useState(() => Number(loadTalk(`aibonus:${dateKey}:none`) ?? '0') || 0);
   const [pending, setPending] = useState<string | null>(null);
   const [adFail, setAdFail] = useState(false);
+  const [fail, setFail] = useState<string | null>(null);
+  const acted = useRef(selfAsk);
   const isFixed = (q: string) => q === GO_TALK || talk.some((x) => x.q === q);
   const askAI = async (q: string, hist: string[]) => {
     setPending(q);
     const history: AiTurn[] = hist.filter((x) => ai[x]).map((x) => ({ q: x, a: ai[x] }));
-    const [r] = await Promise.all([askKkachi(q, ctx, history), new Promise((res) => window.setTimeout(res, 1200))]);
+    setFail(null);
+    let [r] = await Promise.all([askKkachi(q, ctx, history), new Promise((res) => window.setTimeout(res, 1200))]);
+    if (!r) r = await askKkachi(q, ctx, history);
+    if (!r) {
+      setAsked((a) => { const nx = a.filter((x) => x !== q); saveTalk(askKey, JSON.stringify(nx)); return nx; });
+      setFail(q);
+    }
     if (r) {
       setAi((m) => { const nx = { ...m, [q]: r.a }; saveTalk(`noneAi:${dateKey}`, JSON.stringify(nx)); return nx; });
       saveTalk(`noneAiNext:${dateKey}`, JSON.stringify(r.next));
@@ -945,6 +953,7 @@ export function NextChat({ card, talk, ctx = '', dateKey, drawn, adNext, onNext,
       });
       return;
     }
+    acted.current = true;
     const next = [...asked, q]; setAsked(next); saveTalk(askKey, JSON.stringify(next));
     if (!isFixed(q)) void askAI(q, asked);
   };
@@ -954,7 +963,8 @@ export function NextChat({ card, talk, ctx = '', dateKey, drawn, adNext, onNext,
     if (next !== asked) { setAsked(next); saveTalk(askKey, JSON.stringify(next)); }
     void askAI(SELF_Q, asked);
   }, [selfAsk]); // eslint-disable-line react-hooks/exhaustive-deps
-  const selfTurn = (): ReactNode[] => [<Me text={SELF_Q} />, pending === SELF_Q ? <Typing /> : <Bot face={KKACHI.base}>{ai[SELF_Q] ? <Lines text={ai[SELF_Q]} /> : '답을 못 가져왔어요. 조금 있다가 다시 물어봐 주세요.'}</Bot>];
+  const failBot = <Bot face={KKACHI.base}><span className="kc-s">지금은 답을 못 가져왔어요.</span><span className="kc-s">같은 질문을 한 번 더 눌러 주세요.</span></Bot>;
+  const selfTurn = (): ReactNode[] => (fail === SELF_Q ? [failBot, <Pick options={[SELF_Q]} onStop={null} onPick={ask} />] : [<div data-self><Me text={SELF_Q} /></div>, pending === SELF_Q ? <Typing /> : <Bot face={KKACHI.base}><Lines text={ai[SELF_Q] ?? ''} /></Bot>]);
   const go = more || asked.includes(GO_TALK);
   const items: ReactNode[] = more
     ? [...(selfAsk ? selfTurn() : []), <Bot face={KKACHI.base}>다른 분야도 이야기해 볼까요?</Bot>]
@@ -967,16 +977,19 @@ export function NextChat({ card, talk, ctx = '', dateKey, drawn, adNext, onNext,
     let waiting = false;
     for (const q of asked) {
       if (q === GO_TALK) continue;
-      items.push(<Me text={q} />);
       const t = talk.find((x) => x.q === q);
+      // 예전에 답을 못 받은 질문은 대화에 남기지 않는다(다시 누를 수 있게 버튼으로 돌아간다)
+      if (!t && pending !== q && !ai[q]) continue;
+      items.push(q === SELF_Q ? <div data-self><Me text={q} /></div> : <Me text={q} />);
       if (t) items.push(...t.a.map((a) => <Bot face={KKACHI.base}><Lines text={a} /></Bot>));
       else if (pending === q) { items.push(<Typing />); waiting = true; break; }
-      else items.push(<Bot face={KKACHI.base}>{ai[q] ? <Lines text={ai[q]} /> : '답을 못 가져왔어요. 조금 있다가 다시 물어봐 주세요.'}</Bot>);
+      else items.push(<Bot face={KKACHI.base}><Lines text={ai[q]} /></Bot>);
     }
+    if (fail && fail !== SELF_Q && !waiting) items.push(failBot);
     const used = asked.filter((q) => !isFixed(q) && ai[q] && !(selfAsk && q === SELF_Q)).length;
     const limit = NONE_FREE + bonus * AI_PER_AD;
     const fixedLeft = talk.map((x) => x.q).filter((q) => !asked.includes(q));
-    const aiLeft = [...nexts, ...NONE_SEED].filter((q) => !asked.includes(q) && !talk.some((x) => x.q === q)).slice(0, Math.max(0, 3 - fixedLeft.length));
+    const aiLeft = [...(fail ? [fail] : []), ...nexts, ...NONE_SEED].filter((q, i, a) => a.indexOf(q) === i && !asked.includes(q) && !talk.some((x) => x.q === q)).slice(0, Math.max(0, 3 - fixedLeft.length));
     if (waiting) { /* 까치가 쓰는 중 */ } else if (!go) {
       if (used < limit) {
         if (used && ctx) items.push(<p className="kc-left">남은 질문 <b className="num">{limit - used}</b>번</p>);
@@ -990,13 +1003,13 @@ export function NextChat({ card, talk, ctx = '', dateKey, drawn, adNext, onNext,
       }
     } else items.push(<Bot face={KKACHI.base}>어떤 분야부터 이야기해 볼까요?</Bot>);
   }
-  if (!go) { /* 궁금한 것을 묻는 중 */ } else if (!c) items.push(<Pick options={CONCERNS.map((x) => x.label)} onStop={null} onPick={(v) => setKey(CONCERNS.find((x) => x.label === v)!.key)} />);
+  if (!go) { /* 궁금한 것을 묻는 중 */ } else if (!c) items.push(<Pick options={CONCERNS.map((x) => x.label)} onStop={null} onPick={(v) => { acted.current = true; setKey(CONCERNS.find((x) => x.label === v)!.key); }} />);
   else {
     items.push(<Me text={c.label} />);
     if (again) items.push(<Bot face={KKACHI.happy}>아까 나눈 {c.label} 이야기를 다시 꺼낼게요.</Bot>);
     else {
       items.push(<Bot face={KKACHI.base}>{c.question}</Bot>);
-      if (!opt) items.push(<Pick options={c.options.map((o) => o.label)} onStop={null} onPick={setOpt} />);
+      if (!opt) items.push(<Pick options={c.options.map((o) => o.label)} onStop={null} onPick={(v) => { acted.current = true; setOpt(v); }} />);
       else items.push(<Me text={opt} />, <Bot face={KKACHI.happy}><GoOn label={c.label} ad={adNext} /></Bot>);
     }
   }
@@ -1017,19 +1030,34 @@ export function NextChat({ card, talk, ctx = '', dateKey, drawn, adNext, onNext,
     return () => window.clearTimeout(t);
   }, [key, opt]); // eslint-disable-line react-hooks/exhaustive-deps
   const endRef = useRef<HTMLDivElement>(null);
-  useEffect(() => { if (key) endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }); }, [shown, key]);
-  // 다시 열었으면 메신저처럼 대화 끝(고를 버튼)으로 내려 준다
-  useEffect(() => {
-    if (shown < total) return;
-    const t = window.setTimeout(() => endRef.current?.scrollIntoView({ block: 'end' }), 300);
-    return () => window.clearTimeout(t);
+  const [still] = useState(() => (shown >= total ? total : 0));
+  const reading = useRef(false);
+  useLayoutEffect(() => {
+    if (!still) return;
+    const self = selfAsk ? [...(boxRef.current?.querySelectorAll('[data-self]') ?? [])].pop() : null;
+    if (self) self.scrollIntoView({ block: 'start' });
+    else endRef.current?.scrollIntoView({ block: 'end' });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (still && !acted.current) return;
+    // 막 생긴 칸(쓰는 중 점은 빼고)이 쪽지처럼 길면 머리부터 읽게 맞추고, 누르기 전까지는 더 끌고 가지 않는다
+    const items = boxRef.current?.querySelectorAll<HTMLElement>(':scope > .kc-item:not(.kc-wait)');
+    const last = items?.[items.length - 1];
+    if (last && last.getBoundingClientRect().height > window.innerHeight * 0.55 && !acted.current) {
+      if (!reading.current) last.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      reading.current = true;
+      return;
+    }
+    if (reading.current && !acted.current) return;
+    const el = endRef.current?.previousElementSibling as HTMLElement | null;
+    if (el && el.getBoundingClientRect().bottom > window.innerHeight - 120) el.scrollIntoView({ behavior: 'smooth', block: 'end' });
+  }, [shown, pending, fail, key, opt, asked.length, ai]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <>
       {past.map((t) => <section key={t.ck} className="kc kc--past" aria-label="앞에서 본 쪽지 대화" dangerouslySetInnerHTML={{ __html: t.html }} />)}
-      <section ref={boxRef} className="kc kc--next" aria-label="까치가 전하는 오늘 쪽지">
-        {items.slice(0, shown).map((node, k) => <div key={k}>{node}</div>)}
-        {shown < total ? <Typing /> : null}
+      <section ref={boxRef} className={shown < total && !still ? 'kc kc--next kc--growing' : 'kc kc--next'} aria-label="까치가 전하는 오늘 쪽지">
+        {items.slice(0, shown).map((node, k) => <div key={k} className={k < still ? 'kc-item kc-still' : 'kc-item'}>{node}</div>)}
+        {shown < total ? <div className="kc-item kc-wait"><Typing /></div> : null}
         <div ref={endRef} className="kc-end" />
       </section>
     </>

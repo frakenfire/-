@@ -25,9 +25,9 @@ await page.locator('.kc--next .kc-pick').first().waitFor({ timeout: 40000 }); aw
 console.log(await page.evaluate(() => [...document.querySelectorAll('.kc-note')].map((e) => e.innerText).join(' / ')));
 // 쪽지를 받은 뒤 궁금한 걸 하나씩 물어본다(12-08 티키타카)
 // 정해 둔 답 둘, AI 답 하나(12-08: 첫 쪽지에도 AI 질문, 무료 2번), 그다음 고민 이야기
-for (const q of [/어떤 날이에요/, /점이에요/, /원래 어떤 사람/, /고민 이야기할래/]) {
+for (const q of [/어떤 날이에요/, /점이에요/, /타고난 내 성격/, /고민 이야기할래/]) {
   const b = page.locator('.kc--next .kc-pick', { hasText: q });
-  if (await b.count()) { await b.first().click(); await sleep(q.source.includes('원래') ? 9000 : 4500); }
+  if (await b.count()) { await b.first().click(); await sleep(q.source.includes("타고난") ? 9000 : 4500); }
   else console.log('버튼 없음', q);
 }
 await page.locator('.kc--next').screenshot({ path: `${dir}/chat-full.png` });
