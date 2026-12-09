@@ -3899,7 +3899,6 @@ strong {
 .rn-ptinfo p { margin: 0 0 4px; font-size: 13px; line-height: 19.5px; color: var(--gray-500); word-break: keep-all; }
 /* 홈 포인트 카드와 더 보기 카드도 출석 카드와 같은 테두리, 같은 간격(12-03 점검: 위 간격만 넓었다) */
 .hm-more.sec-card { margin-top: 0; margin-bottom: 20px; border: 0; border-radius: 24px; background: var(--gray-50); box-shadow: none; }
-.hm-more__g { display: block; padding: 12px 20px 0; font-size: 13px; line-height: 19.5px; font-weight: 600; color: var(--gray-500); }
 /* 오늘 앞에서 본 분야 대화(12-07). 떠 둔 그대로 보여 주되 누를 수는 없다 */
 /* 오늘 앞에서 나눈 대화. 다음 대화와 한 줄로 이어 보이게 사이를 말풍선 간격만큼만 둔다(12-07: 76px 이 비어 대화가 끊겨 보였다) */
 .kc--past { pointer-events: none; padding-bottom: 0; }
@@ -3958,6 +3957,38 @@ strong {
 .hd-bird { width: 88px; height: 88px; object-fit: contain; animation: ih-fly 0.7s cubic-bezier(0.22, 1.2, 0.36, 1) both, ih-bob 2.8s ease-in-out 0.7s infinite; }
 .hd .wh-text { margin-top: 4px; }
 
-/* 까치랑 이야기하기 버튼 하나(12-08). 분야는 대화에서 고른다 */
-.hq-cta { width: 100%; margin: 0 0 20px; border: 0; border-radius: 16px; background: var(--brand); color: var(--white); font-size: 17px; line-height: 25.5px; cursor: pointer; }
+/* 까치에게 물어보기(12-09): 칩을 누르면 까치 말풍선이 톡 바뀌고 아래 버튼으로 이어 간다 */
+.hq { margin: 0 0 12px; padding: 20px 0; border-radius: 24px; background: var(--gray-50); }
+.hq-t { margin: 0; padding: 0 20px; font-size: 17px; line-height: 25.5px; font-weight: 700; color: var(--gray-900); }
+.hq-chips { display: flex; gap: 8px; overflow-x: auto; padding: 12px 20px 4px; scrollbar-width: none; }
+.hq-chips::-webkit-scrollbar { display: none; }
+.hq-chip { flex: none; min-height: 40px; padding: 0 16px; border: 1px solid var(--gray-200); border-radius: 999px; background: var(--white); font-family: inherit; font-size: 15px; line-height: 22.5px; font-weight: 600; color: var(--gray-700); cursor: pointer; transition: transform 0.12s ease, background 0.15s ease, color 0.15s ease; }
+.hq-chip:active { transform: scale(0.95); }
+.hq-chip--on { border-color: var(--gray-900); background: var(--gray-900); color: var(--white); }
+.hq-talk { display: flex; align-items: flex-start; gap: 8px; padding: 12px 20px 16px; }
+.hq-bird { flex: none; width: 40px; height: 40px; object-fit: contain; animation: ih-bob 2.8s ease-in-out infinite; }
+.hq-bub { margin: 0; padding: 12px 16px; border-radius: 4px 18px 18px 18px; background: var(--white); font-size: 15px; line-height: 22.5px; font-weight: 500; color: var(--gray-900); word-break: keep-all; transform-origin: 0 0; animation: ih-pop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.hq-bub .sent { display: block; }
+.hq-cta { width: calc(100% - 40px); margin: 0 20px; border: 0; border-radius: 16px; background: var(--brand); color: var(--white); font-size: 17px; line-height: 25.5px; cursor: pointer; }
 .hq-cta:active { background: var(--brand-strong); }
+
+/* 까치 '…' 말하는 중과 지난 쪽지 종이(12-09 사장님: 밑에도 재미있게). 쪽지는 부채꼴로 깔리고, 누르면 뒤집혀 그날 점수 */
+.hq-dots { display: inline-flex; gap: 4px; align-items: center; min-height: 46px; }
+.hq-dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--gray-400); animation: hq-dot 0.9s ease-in-out infinite; }
+.hq-dots i:nth-child(2) { animation-delay: 0.15s; }
+.hq-dots i:nth-child(3) { animation-delay: 0.3s; }
+@keyframes hq-dot { 0%, 100% { transform: translateY(0); opacity: 0.4; } 50% { transform: translateY(-3px); opacity: 1; } }
+.hs { display: flex; gap: 10px; overflow-x: auto; padding: 4px 20px 18px; scrollbar-width: none; }
+.hs::-webkit-scrollbar { display: none; }
+.hs-note { flex: none; width: 112px; height: 120px; padding: 0; border: 0; background: none; font-family: inherit; cursor: pointer; perspective: 600px; transform: rotate(var(--r)); animation: hs-deal 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+.hs-in { position: relative; display: block; width: 100%; height: 100%; transition: transform 0.45s cubic-bezier(0.34, 1.3, 0.64, 1); transform-style: preserve-3d; }
+.hs-note--on .hs-in { transform: rotateY(180deg); }
+.hs-f, .hs-b { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: space-between; padding: 12px; border-radius: 14px; backface-visibility: hidden; text-align: left; }
+.hs-f { background: var(--white); border: 1px solid var(--gray-200); }
+.hs-f::after { content: ''; position: absolute; right: -1px; top: -1px; width: 20px; height: 20px; border-radius: 0 14px 0 8px; background: var(--gray-100); }
+.hs-b { background: var(--brand-soft); transform: rotateY(180deg); }
+.hs-f small, .hs-b small { font-size: 13px; line-height: 19.5px; font-weight: 600; color: var(--gray-500); }
+.hs-f b { font-size: 15px; line-height: 22.5px; font-weight: 700; color: var(--gray-900); word-break: keep-all; }
+.hs-b b { font-size: 32px; line-height: 42px; font-weight: 700; color: var(--brand-strong); }
+.hs-b b i { font-style: normal; font-size: 15px; margin-left: 2px; }
+@keyframes hs-deal { 0% { opacity: 0; transform: translateY(16px) rotate(0deg); } 100% { opacity: 1; transform: translateY(0) rotate(var(--r)); } }

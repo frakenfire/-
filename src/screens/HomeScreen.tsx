@@ -8,7 +8,7 @@ import { sajuToday } from '../lib/saju.ts';
 import type { Zodiac } from '../data/zodiac.ts';
 import { findConcern, type ConcernKey } from '../data/concerns.ts';
 import { personaKeyword } from '../data/todayPersona.ts';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 
 // 앞말에 붙어야 하는 말(대로, 것, 수, 때 ...) 앞의 띄어쓰기를 줄이 안 바뀌는 칸으로 바꾼다.
 // 글자 폭으로 줄을 나누니 '오늘은 늘 하던 / 대로 할수록' 처럼 갈라졌다.
@@ -41,6 +41,8 @@ type Props = {
   /** 쪽지 보관함과 궁합 입구(12-03) */
   onArchive?: () => void;
   archiveCount?: number;
+  /** 최근 쪽지 몇 장(지난 쪽지 칩에 종이 쪽지로 깐다) */
+  recent?: { date: string; name: string; score: number | null; field: string }[];
   onCompat?: () => void;
   /** 오늘 이미 뽑은 쪽지 이름. 있으면 광고 없이 다시 여는 버튼을 단다 */
   todayNoteName?: string | null;
@@ -123,6 +125,7 @@ export function HomeScreen({
   onEditBirth,
   onArchive,
   archiveCount = 0,
+  recent = [],
   onCompat,
   todayNoteName = null,
   onReopen,
@@ -141,6 +144,20 @@ export function HomeScreen({
   // 12-08 사장님: 홈 맨 위는 늘 오늘 전체 쪽지. 분야 한 줄은 대화 밖에서 읽으면 뜻이 안 선다
   const today = todays.find((t) => (t.key ?? null) === null) ?? lastCard;
   const todayKw = personaKeyword(today?.persona);
+  // 까치에게 물어보기 칩(12-09). 말은 문장마다 한 줄
+  const asks = [
+    { k: 'talk', chip: '오늘 더 듣기', say: ['오늘 쪽지에서 궁금한 걸 물어보세요.', '사주로 풀어 드릴게요.'], cta: '까치랑 이야기하기', go: () => onReopen?.(lastCard?.key ?? null) },
+    ...(onAskSelf ? [{ k: 'self', chip: '나에 대해', say: ['타고난 성향을 사주로 풀어 드릴게요.', '나도 몰랐던 내 모습이 나올 수 있어요.'], cta: '까치랑 나에 대해 이야기하기', go: onAskSelf }] : []),
+    ...(onCompat ? [{ k: 'compat', chip: '우리 궁합', say: ['연인, 썸, 친구, 가족 누구든 괜찮아요.', '상대 띠만 알려 주면 오늘 잘 맞는지 봐 드릴게요.'], cta: '궁합 보러 가기', go: onCompat }] : []),
+    ...(onArchive ? [{ k: 'archive', chip: '지난 쪽지', say: archiveCount ? [`지금까지 물어 온 쪽지 ${archiveCount}장을 모아 뒀어요.`, '그날 정한 일도 같이 볼 수 있어요.'] : ['받은 쪽지가 날짜별로 여기에 모여요.'], cta: '쪽지 보관함 보기', go: onArchive }] : []),
+  ];
+  const [askK, setAsk] = useState('talk');
+  const pick = asks.find((a) => a.k === askK) ?? asks[0];
+  // 칩을 바꾸면 까치가 잠깐 '…' 하고 말한다(12-09 사장님: 밑에도 재미있게)
+  const [typing, setTyping] = useState(false);
+  useEffect(() => { setTyping(true); const t = window.setTimeout(() => setTyping(false), 450); return () => window.clearTimeout(t); }, [askK]);
+  // 지난 쪽지: 누른 쪽지는 뒤집혀 그날 점수가 보인다
+  const [flip, setFlip] = useState<string | null>(null);
 
 
   return (
@@ -167,10 +184,37 @@ export function HomeScreen({
         // 12-08 사장님: 점신 하루 요약(날짜별 점수 선+큰 점수+한 줄)과 사주핑 주제 칩을 참고. 전체 쪽지가 먼저, 분야는 대화에서
         <>
           <DaySummary days={days} score={today.score} line={today.q ?? (todayKw && today.persona ? today.persona : '오늘 운세를 봤어요')} label={today.key ? `${findConcern(today.key).shortName} 쪽지` : '전체 쪽지'} />
-          {/* 12-08 사장님: 분야 칩·예시 말풍선 없이 까치랑 이야기하기 하나. 분야는 대화에서 고른다 */}
-          {onReopen ? (
-            <button type="button" className="btn hq-cta" onClick={() => onReopen(lastCard?.key ?? null)}>까치랑 이야기하기</button>
-          ) : null}
+          {/* 12-09 사장님: 글 목록은 밋밋하다. 아까처럼 칩을 누르면 까치 말풍선이 바로 바뀌고, 버튼으로 이어 간다.
+              칩은 분야가 아니라 오늘 더 듣기, 나에 대해, 우리 궁합, 지난 쪽지. 분야는 대화 안에서 고른다 */}
+          <section className="hq">
+            <h2 className="hq-t">까치에게 물어보기</h2>
+            <div className="hq-chips" role="group" aria-label="까치에게 물어볼 것">
+              {asks.map((a) => (
+                <button key={a.k} type="button" className={`hq-chip${a.k === pick.k ? ' hq-chip--on' : ''}`} aria-pressed={a.k === pick.k} onClick={() => setAsk(a.k)}>{a.chip}</button>
+              ))}
+            </div>
+            <div className="hq-talk">
+              <img className="hq-bird" src={KKACHI.base} alt="" width={40} height={40} />
+              {typing ? <p className="hq-bub hq-dots" aria-hidden><i /><i /><i /></p> : <p key={pick.k} className="hq-bub">{pick.say.map((t) => <span key={t} className="sent">{t}</span>)}</p>}
+            </div>
+            {pick.k === 'archive' && recent.length > 0 && !typing ? (
+              <div className="hs" role="group" aria-label="최근 쪽지">
+                {recent.map((r, i) => {
+                  const id = `${r.date}${r.field}${i}`;
+                  const [, m, d] = r.date.split('-');
+                  return (
+                    <button key={id} type="button" className={`hs-note${flip === id ? ' hs-note--on' : ''}`} style={{ '--r': `${i % 2 ? 3 : -3}deg`, animationDelay: `${i * 0.08}s` } as CSSProperties} aria-pressed={flip === id} onClick={() => setFlip(flip === id ? null : id)}>
+                      <span className="hs-in">
+                        <span className="hs-f"><small>{Number(m)}월 {Number(d)}일</small><b>{r.name}</b></span>
+                        <span className="hs-b"><small>{r.field}</small><b className="num">{r.score ?? '-'}<i>점</i></b></span>
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            ) : null}
+            <button type="button" className="btn hq-cta" onClick={pick.go}>{pick.cta}</button>
+          </section>
         </>
       ) : (
         // 첫 화면도 A-2 화이트톤(12-08). 점수 자리에 큰 물음표, 그 앞에 까치. 쪽지를 열면 이 자리가 점수가 된다
@@ -195,19 +239,8 @@ export function HomeScreen({
 
 
       {/* 모아 둔 쪽지와 친구 궁합. 매일 쌓이는 걸 보러, 친구를 부르러 들어오는 길(12-03) */}
-      {onArchive || onCompat ? (
+      {!today && (onArchive || onCompat) ? (
         <section className="sec-card hm-more">
-          {onArchive || (today && onAskSelf) ? <span className="hm-more__g">나에 대해</span> : null}
-          {/* 12-08 사장님: 까치에게 나에 대해 물어보기. 오늘 대화를 열고 타고난 성향을 바로 묻는다 */}
-          {today && onAskSelf ? (
-            <button type="button" className="hm-more__row" onClick={onAskSelf}>
-              <span className="hm-more__body">
-                <span className="hm-more__t">까치에게 나에 대해 물어보기</span>
-                <span className="hm-more__s">타고난 성향을 사주로 풀어 줘요.</span>
-              </span>
-              <span className="hm-more__c" aria-hidden>›</span>
-            </button>
-          ) : null}
           {onArchive ? (
             <button type="button" className="hm-more__row" onClick={onArchive}>
               <span className="hm-more__body">
@@ -217,7 +250,6 @@ export function HomeScreen({
               <span className="hm-more__c" aria-hidden>›</span>
             </button>
           ) : null}
-          {onCompat ? <span className="hm-more__g">관계에 대해</span> : null}
           {onCompat ? (
             <button type="button" className="hm-more__row" onClick={onCompat}>
               <span className="hm-more__body">

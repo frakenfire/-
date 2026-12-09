@@ -852,6 +852,7 @@ export default function App() {
         <HomeScreen
           onArchive={() => setScreen('archive')}
           archiveCount={loadHistory().length}
+          recent={loadHistory().slice(-4).reverse().map((h) => ({ date: h.date, name: NOTES.find((x) => x.id === h.noteId)?.name ?? '쪽지', score: h.summary?.score ?? null, field: h.concernKey ? findConcern(h.concernKey as ConcernKey).shortName : '전체' }))}
           onCompat={() => setScreen('compat')}
           todayNoteName={todayDraw ? NOTES.find((x) => x.id === todayDraw.noteId)?.name ?? null : null}
           onReopen={(k) => { setSelfAsk(false); reopenToday(k); }}
