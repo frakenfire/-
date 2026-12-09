@@ -3894,20 +3894,9 @@ strong {
 
 
 /* 12-08 사장님 A-2 홈: 흰 바탕, 큰 연회색 점수 앞에 까치, 아래 회색 판에 비스듬한 쪽지. 색은 무채색에 파랑 한 방울 */
-.wh { position: relative; margin: 0 calc(-1 * var(--space-6)) 20px; text-align: left; }
-.wh-stage { position: relative; height: 170px; overflow: hidden; }
-.wh-big { position: absolute; top: -18px; right: -30px; font-size: 220px; line-height: 1; font-weight: 700; letter-spacing: -12px; color: var(--gray-200); animation: ih-pop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
-.wh-big--q { right: 16px; }
-.wh-bird { position: absolute; left: 14px; bottom: 0; width: 150px; height: 150px; object-fit: contain; animation: ih-fly 0.7s cubic-bezier(0.22, 1.2, 0.36, 1) both, ih-bob 2.8s ease-in-out 0.7s infinite; }
-.wh-copy { padding: 8px var(--space-6) 24px; }
-.wh-copy small { display: block; font-size: 13px; line-height: 19.5px; font-weight: 600; color: var(--gray-500); }
 .wh-text { display: block; min-height: 66px; margin-top: 4px; font-size: 24px; line-height: 33px; font-weight: 700; color: var(--gray-900); word-break: keep-all; }
-.wh-text--one { min-height: 0; }
 .wh-caret { display: inline-block; width: 2px; height: 26px; margin-left: 2px; vertical-align: -4px; background: var(--gray-900); animation: wh-blink 0.8s steps(1) infinite; }
 @keyframes wh-blink { 50% { opacity: 0; } }
-.wh-hint { margin: 10px 0 0; font-size: 15px; line-height: 22.5px; font-weight: 500; color: var(--gray-600); word-break: keep-all; }
-.wh-hint .sent { display: block; }
-.wh-cta { width: calc(100% - 2 * var(--space-4)); margin: 0 var(--space-4); border: 0; border-radius: 16px; background: var(--brand); color: var(--white); font-size: 17px; line-height: 25.5px; cursor: pointer; }
 
 /* 12-08 하루 요약(점신 참고): 그제·어제·오늘 점수 선이 그려지고, 오늘 점이 튀고, 큰 점수가 올라간다. 내일은 물음표 */
 .hd { margin: 0 0 12px; padding: 20px 20px 24px; border-radius: 24px; background: var(--gray-50); }
@@ -3941,7 +3930,7 @@ strong {
 
 /* 까치에게 물어보기(12-09): 칩을 누르면 까치 말풍선이 톡 바뀌고 아래 버튼으로 이어 간다 */
 .hq { margin: 0 0 12px; padding: 20px 0; border-radius: 24px; background: var(--gray-50); }
-.hq-t { margin: 0; padding: 0 20px; font-size: 17px; line-height: 25.5px; font-weight: 700; color: var(--gray-900); }
+.hq-t { margin: 0; padding: 0 20px; font-size: 20px; line-height: 29px; font-weight: 700; color: var(--gray-900); }
 .hq-chips { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 12px 20px 4px; }
 .hq-chip { min-height: 44px; padding: 0 12px; border: 1px solid var(--gray-200); border-radius: 999px; background: var(--white); font-family: inherit; font-size: 15px; line-height: 22.5px; font-weight: 600; color: var(--gray-700); cursor: pointer; transition: transform 0.12s ease, background 0.15s ease, color 0.15s ease; }
 .hq-chip:active { transform: scale(0.95); }
@@ -3995,3 +3984,11 @@ div:has(> .kc-row:not(.kc-row--me)) + div > .kc-row:not(.kc-row--me) > .kc-face 
 .stk-s--today.stk-s--on .stk-dot { animation: rn-stampin 0.6s var(--ease-spring) 0.5s both; }
 .stk-d { font-size: 13px; line-height: 19.5px; font-weight: 500; color: var(--gray-600); }
 .stk-s--today .stk-d { font-weight: 700; color: var(--gray-900); }
+
+/* 하루 요약 카드 제목은 다른 카드(출석체크·까치에게 물어보기)와 같은 20(12-09 사장님: 폰트 사이즈 한번 더) */
+.hd-t { margin: 0; font-size: 20px; line-height: 29px; font-weight: 700; color: var(--gray-900); }
+.hd .wh-text { font-size: 20px; line-height: 29px; }
+.hd-n--q { color: var(--gray-300); }
+.hd-bird { width: 88px; height: 88px; object-fit: contain; animation: ih-bob 2.8s ease-in-out infinite; }
+.hd-cta { width: 100%; margin-top: 20px; border: 0; border-radius: 16px; background: var(--brand); color: var(--white); font-size: 17px; line-height: 25.5px; cursor: pointer; }
+.hd-cta:active { background: var(--brand-strong); }

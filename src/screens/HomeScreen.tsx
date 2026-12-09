@@ -8,7 +8,7 @@ import { sajuToday } from '../lib/saju.ts';
 import type { Zodiac } from '../data/zodiac.ts';
 import { findConcern, type ConcernKey } from '../data/concerns.ts';
 import { personaKeyword } from '../data/todayPersona.ts';
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 
 // 앞말에 붙어야 하는 말(대로, 것, 수, 때 ...) 앞의 띄어쓰기를 줄이 안 바뀌는 칸으로 바꾼다.
 // 글자 폭으로 줄을 나누니 '오늘은 늘 하던 / 대로 할수록' 처럼 갈라졌다.
@@ -75,20 +75,23 @@ function Typed({ text }: { text: string }) {
 }
 
 // 하루 요약(12-08 점신 참고). 그제·어제·오늘 점수를 선으로 잇고, 내일은 물음표(미래 점수는 말하지 않는다. 내일 쪽지가 열리는 때만)
-function DaySummary({ days, score, line, label }: { days: number[]; score: number; line: string; label: string }) {
-  const shown = useCountUp(score);
+function DaySummary({ days, score, line, label, children }: { days: number[]; score: number | null; line: string; label: string; children?: ReactNode }) {
+  const shown = useCountUp(score ?? 0);
+  // 12-09 사장님: 첫 화면도 같은 틀. 쪽지 열기 전엔 오늘 점수 자리가 물음표
+  const sv = score ?? (days.length ? days[days.length - 1] : 50);
   const [tmr, setTmr] = useState(false);
-  const pts = [...days, score];
+  const pts = [...days, sv];
   const X = [36, 116, 196, 276];
   // 점수 폭에 맞춰 세로를 늘린다(62~76 처럼 좁으면 선이 납작했다)
-  const lo = Math.min(...days, score) - 6, hi = Math.max(...days, score) + 6;
+  const lo = Math.min(...pts) - 6, hi = Math.max(...pts) + 6;
   const y = (v: number) => 96 - ((v - lo) / (hi - lo)) * 56;
   const P = pts.map((v, i) => [X[i + 3 - pts.length], y(v)] as const);
   const d = P.map(([px, py], i) => (i ? `C${P[i - 1][0] + 40},${P[i - 1][1]} ${px - 40},${py} ${px},${py}` : `M${px},${py}`)).join(' ');
   const last = P[P.length - 1];
   return (
     <section className="hd">
-      <small className="hd-k">하루 요약</small>
+      <h2 className="hd-t">하루 요약</h2>
+      {days.length ? <>
       <svg className="hd-g" viewBox="0 0 312 112" aria-hidden>
         <path className="hd-line" d={d} pathLength={1} />
         <path className="hd-next" d={`M${last[0]},${last[1]} L276,${y((lo + hi) / 2)}`} />
@@ -97,7 +100,7 @@ function DaySummary({ days, score, line, label }: { days: number[]; score: numbe
         <g className="hd-now" style={{ transformOrigin: `${last[0]}px ${last[1]}px` }}>
           <circle cx={last[0]} cy={last[1]} r={7} />
           <rect x={last[0] - 22} y={last[1] - 38} width={44} height={24} rx={12} />
-          <text x={last[0]} y={last[1] - 21}>{score}</text>
+          <text x={last[0]} y={last[1] - 21}>{score ?? '?'}</text>
         </g>
       </svg>
       <div className="hd-x">
@@ -105,11 +108,14 @@ function DaySummary({ days, score, line, label }: { days: number[]; score: numbe
         <button type="button" className="hd-q" aria-expanded={tmr} onClick={() => setTmr((v) => !v)}><b>?</b>내일</button>
       </div>
       {tmr ? <p className="hd-tip">내일 오전 10시에 까치가 새 쪽지를 물어 와요.</p> : null}
+      </> : null}
       <div className="hd-main">
-        <b className="hd-n num" aria-label={`${score}점`}>{shown}</b>
+        {score === null ? <b className="hd-n num hd-n--q" aria-label="아직 모름">?</b> : <b className="hd-n num" aria-label={`${score}점`}>{shown}</b>}
+        {score === null ? <img className="hd-bird" src={KKACHI.happy} alt="" width={88} height={88} /> : null}
       </div>
       <small className="hd-k">{todayLabel()} {label}</small>
       <Typed text={line} />
+      {children}
     </section>
   );
 }
@@ -220,23 +226,13 @@ export function HomeScreen({
           </section>
         </>
       ) : (
-        // 첫 화면도 A-2 화이트톤(12-08). 점수 자리에 큰 물음표, 그 앞에 까치. 쪽지를 열면 이 자리가 점수가 된다
-        <section className="wh">
-          <div className="wh-stage" aria-hidden>
-            <b className="wh-big wh-big--q">?</b>
-            <img className="wh-bird" src={KKACHI.happy} alt="" width={150} height={150} />
-          </div>
-          <div className="wh-copy">
-            <small>{todayLabel()} {zodiac && saju ? `${zodiac.label} 운세` : '까치의 한마디'}</small>
-            <span className="wh-text wh-text--one">{glue(zodiac && saju ? saju.title : vibe.head)}</span>
-            {/* 어제 정한 일은 대화에서 그 분야를 고르면 까치가 묻는다. 홈에서 약속하지 않는다(12-08: 전체 쪽지가 먼저) */}
-            <p className="wh-hint">{glue(zodiac && saju ? saju.headline.split(/(?<=\.)\s+/)[0] : vibe.line)}</p>
-          </div>
-          {/* 첫 입구는 하나. 쪽지를 뽑으면 오늘 전체부터 보고 까치와 분야를 고른다(12-07). 어제 정한 일이 있으면 그 고민 대화로 */}
-          <button type="button" className="btn wh-cta" onClick={() => onStart(todayNoteName ? undefined : 'none')}>
+        // 12-09 사장님: 첫 화면도 쪽지 연 뒤와 같은 하루 요약 틀. 오늘 점수 자리만 물음표, 쪽지를 열면 숫자가 된다
+        <DaySummary days={days} score={null} line={glue(zodiac && saju ? saju.title : vibe.head)} label={zodiac && saju ? `${zodiac.label} 운세` : '까치의 한마디'}>
+          {/* 첫 입구는 하나. 쪽지를 뽑으면 오늘 전체부터 보고 까치와 분야를 고른다(12-07) */}
+          <button type="button" className="btn hd-cta" onClick={() => onStart(todayNoteName ? undefined : 'none')}>
             {todayNoteName ? '오늘 대화 이어가기' : '오늘 쪽지 열기'}
           </button>
-        </section>
+        </DaySummary>
       )}
 
 
