@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { Mascot, KKACHI } from './Mascot.tsx';
 import type { DeepRead } from '../lib/deepRead.ts';
 import type { TodayAnswer } from '../data/todayAnswer.ts';
-import { dayLabel, readLog, writeLog, weekAgo } from '../lib/kkachiTalk.ts';
+import { dayLabel, readLog, writeLog, weekAgo, recentPlan } from '../lib/kkachiTalk.ts';
 import { loadTalk, saveTalk } from '../lib/storage.ts';
 import { hasBatchim, withJosa } from '../lib/josa.ts';
 import { CONCERNS, findConcern, type ConcernKey } from '../data/concerns.ts';
@@ -438,7 +438,9 @@ export function KkachiChat(p: Props) {
   } as const;
   // 쪽지 세 덩이(사장님 11-24 선택: 오늘 생길 일 → 왜 → 오늘 할 일)
   // 상황에 따로 쓴 문장이 있으면 그걸 먼저(혼자인 사람에게 '그 사람', 쉬는 사람에게 '회의' 가 나가던 문제, 11-25 점검)
-  const optScene = SCENE_BY_OPTION[`${p.concernKey}/${opt}`]?.[p.read.todayGroup];
+  const sceneKey = p.concernKey === 'love' && (opt === 'married' || opt === 'wedding') ? 'love/couple' : `${p.concernKey}/${opt}`;
+  const optScene0 = SCENE_BY_OPTION[sceneKey]?.[p.read.todayGroup];
+  const optScene = optScene0 && opt === 'married' ? { ...optScene0, head: optScene0.head?.replace(/연인/g, '배우자') ?? null, scene: optScene0.scene?.replace(/연인/g, '배우자') ?? null, act: optScene0.act?.replace(/연인/g, '배우자') ?? null } : optScene0;
   const base0 = CONCERN_TODAY[p.concernKey][p.read.todayGroup];
   const scene = { head: optScene?.head ?? base0.head, scene: optScene?.scene ?? base0.scene, act: optScene?.act ?? base0.act };
   const ansSents = splitSentences(pick.line);
@@ -511,6 +513,7 @@ export function KkachiChat(p: Props) {
   // 1) 쪽지부터: 질문, 답, 점수, 하면 좋은 것과 주의할 것, 행운의 아이템
   note(<>
     <p className="kc-note__top">{p.cont ? <span>{p.concernLabel} 풀이</span> : <span><span className={`rn-note__kind rn-note__kind--${p.note.kindClass}`}>{p.note.kind}</span> {p.note.name} 쪽지</span>}<span>{dayLabel(p.dateKey)}</span></p>
+    <p className="kc-note__score kc-note__score--top">{luckName} <b className="num">{p.score}점</b>{p.delta ? <span>어제보다 {Math.abs(p.delta)}점 {p.delta > 0 ? '상승' : '하락'}</span> : null}</p>
     <p className="kc-note__q">{p.answer.q.replace(/까\?$/, '까요?')}</p>
     <p className="kc-note__ans">{splitSentences(pick.line)[0]}</p>
     {p.note.msg ? (
@@ -530,14 +533,13 @@ export function KkachiChat(p: Props) {
     {/* 사장님 11-24: 오늘 할 일과 하지 말아야 할 일을 쪽지에서 말해 주고, 대화는 그다음 */}
     <div className="kc-note__sec">
       <p className="kc-note__k">오늘 할 일</p>
-      <ul className="kc-note__list">{doList.map((t) => <li key={t}>{t}</li>)}</ul>
+      <ul className="kc-note__list">{doItems.map((x) => <li key={x.action}>{x.action}{x.why ? <span className="kc-note__why">{splitSentences(x.why).map((s) => <span key={s} className="kc-s">{s}</span>)}</span> : null}</li>)}</ul>
     </div>
     <div className="kc-note__sec">
       <p className="kc-note__k">오늘 하지 말아야 할 일</p>
-      <ul className="kc-note__list kc-note__list--no">{dontList.map((t) => <li key={t}>{t}</li>)}</ul>
+      <ul className="kc-note__list kc-note__list--no">{dontItems.map((x) => <li key={x.action}>{x.action}{x.why ? <span className="kc-note__why">{splitSentences(x.why).map((s) => <span key={s} className="kc-s">{s}</span>)}</span> : null}</li>)}</ul>
     </div>
-    <p className="kc-note__score">{luckName} <b className="num">{p.score}점</b>{p.delta ? <span>어제보다 {Math.abs(p.delta)}점 {p.delta > 0 ? '상승' : '하락'}</span> : null}</p>
-    {p.goods ? <p className="kc-note__lucky">행운의 아이템 <b>{p.goods.color} 소품, {p.goods.direction === '가운데' ? '가운데 자리' : `${p.goods.direction} 방향의 자리`}</b>{p.goods.el ? <span className="kc-note__why">{`${p.goods.color}${hasBatchim(p.goods.color) ? '은' : '는'} 오행으로 ${p.goods.el}에 드는 색이에요. ${p.name ? `${p.name}님 ` : ''}사주에 꼭 필요한 게 ${p.goods.el}${hasBatchim(p.goods.el) ? '이라' : '라'} 곁에 두면 모자란 쪽을 채워 줘요.`}</span> : null}</p> : null}
+    {p.goods ? <p className="kc-note__lucky">행운의 아이템 <b>{p.goods.color} 소품, {p.goods.direction === '가운데' ? '가운데 자리' : `${p.goods.direction} 방향의 자리`}</b>{p.goods.el ? <span className="kc-note__why"><span className="kc-s">{`${p.goods.color}${hasBatchim(p.goods.color) ? '은' : '는'} 오행으로 ${p.goods.el}에 드는 색이에요.`}</span><span className="kc-s">{`${p.name ? `${p.name}님 ` : ''}사주에 꼭 필요한 게 ${p.goods.el}${hasBatchim(p.goods.el) ? '이라' : '라'} 곁에 두면 모자란 쪽을 채워 줘요.`}</span></span> : null}</p> : null}
   </>);
 
   // 하루 흐름(11-26 순서 바꿈): 쪽지 → 어제 정한 일 확인 → 까치 질문 하나 → 오늘 할 일 정하기 → 궁금한 것(AI) → '이제 됐어' 면 바로 끝인사.
@@ -603,7 +605,7 @@ export function KkachiChat(p: Props) {
 
   // 일주 소개는 맞히기 앞에 둔다(11-30 끝인사 바로 앞에 끼어 있어 흐름이 끊겼다)
   if (firstDay && pillar) {
-    bot(<>{p.name ? `${p.name}님은 ` : ''}{pillar.name}예요. {withJosa(p.read.chart.ilgan.gloss, '을를')} 닮아 {pillar.nick}이에요.</>, KKACHI.base);
+    bot(<><span className="kc-s">{p.name ? `${p.name}님은 ` : ''}{pillar.name}예요.</span><span className="kc-s">{withJosa(p.read.chart.ilgan.gloss, '을를')} 닮아 {pillar.nick}이에요.</span></>, KKACHI.base);
   }
 
   if (firstDay && p.clash && p.clash.past.length) {
@@ -891,7 +893,7 @@ export function KkachiChat(p: Props) {
   if (plan && steps.includes('done')) {
     bot(<Lines text={closing} />);
     // 내일 다시 올 이유(12-03 하루 첫 쪽지 토스 포인트). '쌓여요' 는 보장처럼 읽혀서 조건과 횟수를 같이 말한다
-    if (promoOn()) bot(PROMO_LINE, KKACHI.happy);
+    if (promoOn()) bot(<Lines text={PROMO_LINE} />, KKACHI.happy);
     notiTalk();
     nextTalk();
   }
@@ -988,7 +990,8 @@ export function KkachiChat(p: Props) {
 function GoOn({ label, ad }: { label: string; ad: boolean }) {
   return (
     <>
-      <span className="kc-s">좋아요. 오늘 쪽지를 {label} 쪽으로 풀어 볼게요.</span>
+      <span className="kc-s">좋아요.</span>
+      <span className="kc-s">오늘 쪽지를 {label} 쪽으로 풀어 볼게요.</span>
       {ad ? <span className="kc-s"><AdBadge label="광고" /> 짧은 광고를 보고 바로 이어서 이야기해요.</span> : null}
     </>
   );
@@ -1071,6 +1074,9 @@ export function NextChat({ card, talk, ctx = '', dateKey, drawn, adNext, onNext,
   const failBot = <Bot face={KKACHI.base}>{FAIL_LINES.map((t) => <span key={t} className="kc-s">{t}</span>)}</Bot>;
   const selfTurn = (): ReactNode[] => (fail === SELF_Q ? [failBot, <Pick options={[SELF_Q]} onStop={null} onPick={ask} />] : [<div data-self><Me text={SELF_Q} /></div>, pending === SELF_Q ? <Typing /> : <Bot face={KKACHI.base}><Lines text={ai[SELF_Q] ?? ''} /></Bot>]);
   const go = more || asked.includes(GO_TALK);
+  // 답하고 나면 recentPlan 이 비므로, 오늘 처음 꺼낸 걸 적어 두고 다시 열어도 같은 대화가 보이게 한다
+  const [follow] = useState(() => { const sv = readJson<ReturnType<typeof recentPlan>>(`follow:${dateKey}`, null); if (sv) return sv; const f = recentPlan(dateKey); if (f) saveTalk(`follow:${dateKey}`, JSON.stringify(f)); return f; });
+  const [followHow, setFollowHow] = useState(() => (follow ? loadTalk(`how:${follow.d}:${follow.c}`) : null));
   const items: ReactNode[] = more
     ? [...(selfAsk ? selfTurn() : []), <Bot face={KKACHI.base}>다른 분야도 이야기해 볼까요?</Bot>]
     : [
@@ -1078,7 +1084,21 @@ export function NextChat({ card, talk, ctx = '', dateKey, drawn, adNext, onNext,
         <Note>{card}</Note>,
         <Bot face={KKACHI.base}><span className="kc-s">{name ? `${name}님 ` : ''}사주랑 오늘 쪽지를 같이 보고 있어요.</span><span className="kc-s">궁금한 걸 고르면 제가 바로 풀어 드릴게요.</span>{ctx ? <span className="kc-s kc-hint">질문에는 AI가 답해요</span> : null}</Bot>,
       ];
-  if (!more) {
+  if (!more && follow) {
+    items.push(<Bot face={KKACHI.base}><span className="kc-s">{`${follow.when} ${findConcern(follow.concern).label} 이야기에서 ${follow.did} 했죠.`}</span><span className="kc-s">해 보니 어땠어요?</span></Bot>);
+    if (followHow) {
+      items.push(<Me text={followHow} />);
+      items.push(<Bot face={KKACHI.happy}>{followHow === '잘 됐어' ? <><span className="kc-s">잘했어요.</span><span className="kc-s">나의 기록에 잘 된 일로 남겨 둘게요.</span></> : <><span className="kc-s">그런 날도 있죠.</span><span className="kc-s">오늘 쪽지에서 할 만한 걸 하나 골라 다시 해 봐요.</span></>}</Bot>);
+    }
+  }
+  if (!more && follow && !followHow && !go) {
+    items.push(<Pick options={['잘 됐어', '별로였어']} onStop={null} onPick={(v) => {
+      acted.current = true;
+      saveTalk(`how:${follow.d}:${follow.c}`, v);
+      writeLog(readLog().map((r) => (r.d === follow.d && (r.c ?? '') === follow.c ? { ...r, how: v, hd: dateKey } : r)));
+      setFollowHow(v);
+    }} />);
+  } else if (!more) {
     let waiting = false;
     for (const q of asked) {
       if (q === GO_TALK) continue;

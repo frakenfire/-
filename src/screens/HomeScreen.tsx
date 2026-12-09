@@ -253,7 +253,7 @@ export function HomeScreen({
             <button type="button" className="hm-more__row" onClick={onCompat}>
               <span className="hm-more__body">
                 <span className="hm-more__t">오늘 우리 궁합 보기</span>
-                <span className="hm-more__s"><span className="sent">연인, 썸, 친구, 가족과 오늘 잘 맞는지 봐요.</span><span className="sent">상대 띠만 고르면 돼요.</span></span>
+                <span className="hm-more__s"><span className="sent">연인, 썸, 친구, 가족과 오늘 잘 맞는지 봐요.</span><span className="sent">누구인지랑 생일만 알려 주면 돼요.</span></span>
               </span>
               <span className="hm-more__c" aria-hidden>›</span>
             </button>

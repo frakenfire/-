@@ -6,6 +6,13 @@
   box-sizing: border-box;
   -webkit-tap-highlight-color: transparent;
 }
+/* 두 번 누르기 확대 대기를 없앤다(12-09 Vercel 웹 인터페이스 지침 점검: 버튼 누름이 반 박자 늦게 먹었다) */
+button,
+a,
+summary,
+[role='button'] {
+  touch-action: manipulation;
+}
 html,
 body,
 #root {
@@ -1745,7 +1752,6 @@ strong {
    @keyframes 는 뒤에 쓴 것이 앞의 것을 통째로 갈아치우므로, 여기 있던
    첫 정의는 한 프레임도 쓰인 적이 없었다. 지웠다. */
 
-
 /* 움직임을 눈에 보이게: 4px 는 안 보였다. 숨 쉬듯 8px + 살짝 기울기, 깜빡임은 3초마다 */
 @keyframes mascot-bob {
   0%, 100% { transform: translateY(0) rotate(0deg) scale(1); }
@@ -2092,22 +2098,7 @@ strong {
 .ask-hero__text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .ask-hero__text .h2 { margin: 0; }
 .ask-hero__text .lead { margin: 4px 0 0; }
-.ask-hero__tag {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  align-self: flex-start;
-  margin-bottom: 4px;
-  padding: 3px 9px;
-  border-radius: 999px;
-  background: var(--brand-soft);
-  font-size: 13px;
-  line-height: 19.5px;
-  font-weight: 600;
-  color: var(--brand-strong);
-}
 
-.concern-list { display: flex; flex-direction: column; gap: 10px; }
 .concern-row,
 .opt-row {
   display: flex;
@@ -2124,14 +2115,7 @@ strong {
 /* 둥근 모서리 사각형에 아이콘을 넣으면 앱 아이콘처럼 보여서 설계 점검이 막는다.
    홈의 '더 해보기' 줄과 같은 원형 틴트로 맞춘다. */
 
-.concern-row__body { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
-.concern-row__label { font-size: 17px; line-height: 25.5px; font-weight: 700; color: var(--gray-900); }
-.concern-row__hook { font-size: 15px; line-height: 22.5px; font-weight: 500; color: var(--gray-700); word-break: keep-all; }
 /* 까치와 정한 일이 남은 고민(12-02) */
-.concern-row__follow { font-size: 15px; line-height: 22.5px; font-weight: 600; color: var(--brand-strong); word-break: keep-all; }
-.concern-row__c,
-.opt-row__c { margin-left: auto; flex: none; font-size: 20px; line-height: 29px; color: var(--gray-500); }
-.opt-row__label { font-size: 17px; line-height: 25.5px; font-weight: 600; color: var(--gray-900); word-break: keep-all; }
 
 /* 성별 두 칸 */
 .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 6px; }
@@ -2926,21 +2910,6 @@ strong {
    결과 맨 끝, '내일 한 줄' 바로 밑. 카드로 세우지 않는다 - 또 하나의
    섹션이 되면 결과가 끝난 줄 모른다. 바탕 위에 놓인 한 줄짜리 제안이다. */
 
-/* ── 상황 고르기: 고를 것을 남는 자리 가운데로 ──
-   선택지가 네 개뿐인 화면은 아래가 40% 비었다. 이 화면의 일은 하나를
-   고르는 것이므로 고를 것이 화면 한가운데 있어야 한다.
-   안내 한 줄은 바닥에 붙여 위아래 균형을 잡는다. */
-/* 가운데 정렬로 두니 머리글과 목록 사이가 306px 벌어졌다. 고를 것은
-   질문 바로 밑에 있어야 하므로 위로 붙이고, 남는 자리는 바닥의 안내
-   한 줄이 받는다. 빈 자리가 끝에 몰려도 무언가가 닫아주면 구멍이 아니다. */
-.ask-body {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-start;
-  min-height: 0;
-  padding: var(--space-2) 0 0;
-}
 
 /* ── 오늘 어떻게 할까 ── */
 
@@ -3840,7 +3809,6 @@ strong {
 .ar-card__score { font-size: 13px; line-height: 19.5px; color: var(--gray-600); }
 .ar-card__score b { font-size: 17px; color: var(--gray-900); }
 .ar-card__note { font-size: 17px; line-height: 25.5px; font-weight: 700; color: inherit; }
-.ar-card__q { font-size: 15px; line-height: 22.5px; color: var(--gray-700); word-break: keep-all; }
 .ar-card__plan { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 4px; font-size: 15px; line-height: 22.5px; color: var(--gray-700); word-break: keep-all; }
 .ar-how { padding: 1px 8px; border-radius: 999px; font-size: 13px; line-height: 19.5px; font-weight: 700; }
 .ar-how--good { background: var(--brand-soft); color: var(--brand-strong); }
@@ -3864,7 +3832,6 @@ strong {
 .kc-mem__done { font-size: 13px; line-height: 19.5px; color: var(--gray-600); }
 
 /* 까치 저금통: 토스 포인트 모으기(12-03) */
-.opt-row__follow { flex: none; font-size: 13px; line-height: 19.5px; }
 .rn-gift__total { margin: 10px 0 0; font-size: 15px; line-height: 22.5px; font-weight: 600; color: var(--gray-700); }
 .rn-gift__total b { color: var(--brand-strong); }
 .rn-ptinfo { margin: 10px 0 0; }
@@ -3919,7 +3886,6 @@ strong {
 .rn-shield { display: flex; align-items: flex-start; gap: 6px; margin: 10px 0 0; font-size: 13px; line-height: 19.5px; font-weight: 600; color: var(--gray-600); word-break: keep-all; }
 .rn-shield svg { flex: none; margin-top: 2px; color: var(--brand-strong); }
 .rn-shield p { margin: 0; }
-
 
 /* 12-08 사장님 A-2 홈: 흰 바탕, 큰 연회색 점수 앞에 까치, 아래 회색 판에 비스듬한 쪽지. 색은 무채색에 파랑 한 방울 */
 .wh-text { display: block; min-height: 66px; margin-top: 4px; font-size: 24px; line-height: 33px; font-weight: 700; color: var(--gray-900); word-break: keep-all; }

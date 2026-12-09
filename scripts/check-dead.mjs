@@ -55,6 +55,7 @@ const ALLOW = new Map([
   ['lib/gradeWords.ts:isGradeWord', '사다리 검사'],
   ['lib/sajuDebug.ts:debugSaju', '사주 디버그 - 화면에 안 붙인다'],
   ['lib/sajuDebug.ts:formatDebug', '사주 디버그 - 화면에 안 붙인다'],
+  ['lib/kkachiAI.ts:tidyAnswer', 'AI 답 거르기 - 같은 파일 안에서만 쓰지만 걸러지는지 테스트가 직접 본다'],
   ['lib/concernScore.ts:WEIGHTS', '몫 표 - 바뀌면 테스트가 잡는다'],
   ['lib/generateFortune.ts:ENGINE_VERSION', '엔진 버전'],
   ['lib/ads.ts:AD_GROUPS', '콘솔 값 자리 - apply-console-values 가 이름으로 찾는다'],

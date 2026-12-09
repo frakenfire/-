@@ -15,8 +15,6 @@ import { CONCERNS } from './data/concerns.ts';
 import { noteTodayOf } from './data/noteToday/index.ts';
 import { shareBriefing, shareForUnlock } from './lib/share.ts';
 import { todayAnswerOf } from './data/todayAnswer.ts';
-import { ConcernScreen } from './screens/ConcernScreen.tsx';
-import { ConcernAskScreen } from './screens/ConcernAskScreen.tsx';
 import { computeTiming } from './lib/timing.ts';
 import { buildDeepRead } from './lib/deepRead.ts';
 import { clashYears, pickDays, weekReport } from './lib/kkachiTalk.ts';
@@ -30,7 +28,8 @@ import {
   updateStreak,
   peekStreak, loadSkipBirth } from './lib/storage.ts';
 import { loadHistory, clearAllData, saveTodayDraw, loadTodayDraw, drawnConcerns, type TodayDraw, loadTodayChecks, saveTodayChecks, checksOn, loadStamps, addStamp, shieldUsedOn } from './lib/storage.ts';
-import { personaOf, BAND_LABEL } from './data/todayPersona.ts';
+import { personaOf } from './data/todayPersona.ts';
+import { GRADE } from './lib/gradeWords.ts';
 import { LUCK_NAME } from './data/scoreWhyCopy.ts';
 import { GRADE_KO } from './lib/luck.ts';
 import { pointFor } from './lib/pointPolicy.ts';
@@ -56,7 +55,7 @@ import { hashSeed } from './lib/dateSeed.ts';
 
 type ScreenName =
   | 'home' | 'pick' | 'reveal' | 'result' | 'compat' | 'birth'
-  | 'concern' | 'concernAsk' | 'archive';
+  | 'archive';
 
 function isCompatLink(): boolean {
   if (typeof window === 'undefined') return false;
@@ -148,8 +147,6 @@ export default function App() {
   // 쪽지 광고를 한 번 더 붙이지 않는다.
   const paidAtEntry = useRef(false);
   const [askWho, setAskWho] = useState(false);
-  // 'none' 은 고민 없이 오늘 운세만 보는 길(12-03 지인 피드백: 카테고리 없이 보는 오늘의 운세가 없다)
-  const pendingConcern = useRef<ConcernKey | 'none' | null>(null);
 
   const [busy, setBusy] = useState(false);
   // 까치가 쪽지를 물어 오는 중(광고 앞). 결과 대화창에 그 말풍선만 띄운다
@@ -455,7 +452,7 @@ export default function App() {
         const d: TodayDraw = {
           date: dateKey, noteId: picked.id, fortuneType, mood, concernKey, option: concernOption,
           summary: deep && concernKey
-            ? { score: deep.read.score.parts.find((p) => p.k === '오늘')?.score ?? deep.read.score.total, grade: BAND_LABEL[deep.read.todayAsk.band], persona: personaOf(concernKey, deep.read.todayGroup), concern: LUCK_NAME[concernKey], total: 5, q: todayAnswerOf(concernKey, deep.read.optionKey).q }
+            ? { score: deep.read.score.parts.find((p) => p.k === '오늘')?.score ?? deep.read.score.total, grade: ({ good: GRADE.good, ok: GRADE.plain, hard: GRADE.care } as const)[deep.read.todayAsk.band], persona: personaOf(concernKey, deep.read.todayGroup), concern: LUCK_NAME[concernKey], total: 5, q: todayAnswerOf(concernKey, deep.read.optionKey).q }
             : { score: chartScores ? Math.round((chartScores.love + chartScores.work + chartScores.money) / 3) : generated.luck.total, grade: GRADE_KO[generated.luck.grade] ?? generated.luck.grade, persona: null, concern: null, total: 5 },
         };
         saveTodayDraw(d);
@@ -544,8 +541,6 @@ export default function App() {
   const [concernOption, setConcernOption] = useState<string | null>(null);
   // 생년월일을 받으러 갔다가 돌아올 곳
   const [birthNext, setBirthNext] = useState<'draw' | 'saju' | 'concern'>('saju');
-  // 쪽지 뽑기 흐름 안에서 고민을 묻는 중인가. 아니면 '더 해보기' 로 들어온 단독 상담인가.
-  const [concernInFlow, setConcernInFlow] = useState(false);
   // 날이 바뀌면 자동으로 비워진다 (저장할 때 날짜를 같이 적어둔다)
   const [notiAsked, setNotiAsked] = useState(() => hasAskedNoti());
   const [unlockedConcerns, setUnlockedConcerns] = useState<string[]>(() => loadUnlockedConcerns(todayKey()));
@@ -635,18 +630,6 @@ export default function App() {
     return { clash: clashYears(pillars.year.branch, pillars.day.branch, Number(dateKey.slice(0, 4))), days: pickDays(days), week, yGroup, tomorrowScore: days[1]?.score };
   }, [deep, concernKey, concernOption, pillars, dateKey, streak]);
 
-  function handleConcern(key: ConcernKey) {
-    setConcernKey(key);
-    setConcernOption(null);
-    setScreen('concernAsk');
-  }
-
-  function handleConcernOption(optionKey: string) {
-    setConcernOption(optionKey);
-    logEvent('concern_picked', { concern: concernKey ?? '', option: optionKey });
-    openWithTodayNote('arrive');
-  }
-
   // 쪽지는 하루 한 장이고 고르지 않는다. 까치가 물어 온다(12-07 사장님: 쪽지를 골라 주세요 없애자, 두 번 물어 오면 안 된다).
   // 오늘 이미 물어 온 쪽지가 있으면 그 쪽지를 그대로 쓰고, 없으면 오늘 내 앞에 놓인 첫 장을 쓴다.
   // 고민·기분 상태가 바뀐 다음 렌더에서 부르도록 효과로 미룬다(그래야 deep 이 새 고민으로 계산돼 있다)
@@ -690,7 +673,6 @@ export default function App() {
   function startFromHome(c?: ConcernKey | 'none') {
     // 오늘 쪽지를 이미 받았으면 그 대화창을 다시 연다. 거기서 까치가 분야를 묻는다(12-07: 다른 창으로 가지 않게)
     if (!c && loadTodayDraw(dateKey, null)) { setSelfAsk(false); reopenToday(null); return; }
-    pendingConcern.current = c ?? null;
     // 넣어둔 정보가 있으면 그걸로 볼지 새로 넣을지 먼저 묻는다
     if (birthReady) {
       setAskWho(true);
@@ -708,15 +690,8 @@ export default function App() {
     setMood((m) => m ?? 'soso');
     setConcernKey(null);
     setConcernOption(null);
-    setConcernInFlow(true);
-    // 홈에서 고민 칩을 눌러 들어왔으면 고민 고르기를 건너뛴다. 고민 없이 보는 길은 고민 화면을 쌓지 않는다
-    // (12-03 점검: 뒤로 가면 본 적 없는 고민 화면이 나왔다)
-    const c = pendingConcern.current;
-    pendingConcern.current = null;
     // 12-08 사장님: 쪽지를 열면 '어떤 고민이 있나요?' 없이 오늘 전체부터. 분야는 대화에서 고른다
-    if (!c || c === 'none') { openWithTodayNote('arrive'); return; }
-    setScreen('concern');
-    handleConcern(c);
+    openWithTodayNote('arrive');
   }
 
   function handleSaveBirth(b: StoredBirth) {
@@ -1025,23 +1000,6 @@ export default function App() {
         />
       )}
 
-      {screen === 'concern' && (
-        <ConcernScreen
-          userName={birth?.name ?? null}
-          onSelect={handleConcern}
-          onBack={() => goBack()}
-          inFlow={concernInFlow}
-        />
-      )}
-
-      {screen === 'concernAsk' && concernKey && (
-        <ConcernAskScreen
-          concernKey={concernKey}
-          onSelect={handleConcernOption}
-          onBack={() => goBack()}
-          inFlow={concernInFlow}
-        />
-      )}
 
 
       {toast && <div className="toast">{toast}</div>}

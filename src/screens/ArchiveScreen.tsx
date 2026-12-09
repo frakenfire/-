@@ -22,6 +22,8 @@ type Props = {
 };
 
 const WEEK = ['일', '월', '화', '수', '목', '금', '토'];
+// 예전에 '해볼 만한 날·무난한 날·조심할 날'로 저장된 등급을 앱 전체 사다리 말로 맞춰 보여 준다(12-09)
+const OLD_GRADE: Record<string, string> = { '해볼 만한 날': '좋아요', '무난한 날': '무난해요', '조심할 날': '조심할 때' };
 const labelOf = (c: string | null) => (c ? findConcern(c as ConcernKey).label : '오늘의 운세');
 
 export function ArchiveScreen({ history, today, onOpenToday, onStart, onBack, streak = 0 }: Props) {
@@ -42,10 +44,10 @@ export function ArchiveScreen({ history, today, onOpenToday, onStart, onBack, st
       {history.length ? (
         <p className="ar-sum">
           <span>지금까지 쪽지 <b className="num">{history.length}</b>장을 모았어요.</span>
-          {planned ? <span>까치와 할 일을 <b className="num">{planned}</b>번 정했고, <b className="num">{good}</b>번은 잘 됐다고 했어요.</span> : null}
+          {planned ? <span>까치와 할 일을 <b className="num">{planned}</b>번 정했어요.{good ? <> 그중 <b className="num">{good}</b>번은 잘 됐다고 했어요.</> : null}</span> : null}
           {streak > 0 ? <span>지금 <b className="num">{streak}</b>일째 이어서 오고 있어요.</span> : null}
           {promoOn() && pointTotal() > 0 ? <span>지금까지 받은 토스 포인트는 <b className="num">{pointTotal()}</b>원이에요.</span> : null}
-          {promoOn() && np.won ? <span>{np.inDays ? `${np.inDays}일 더 오면` : '오늘 오면'} 토스 포인트 <b className="num">{np.won}</b>원을 받아요.</span> : null}
+          {promoOn() && np.won ? <span>{!np.inDays ? '오늘 오면' : days0.has(today) ? `${np.inDays}일 더 오면` : `오늘부터 ${np.inDays + 1}일 이어서 오면`} 토스 포인트 <b className="num">{np.won}</b>원을 받아요.</span> : null}
         </p>
       ) : null}
 
@@ -84,10 +86,10 @@ export function ArchiveScreen({ history, today, onOpenToday, onStart, onBack, st
                 <>
                   <span className="ar-card__top">
                     <span className="ar-card__kind">{labelOf(h.concernKey)}</span>
-                    {h.summary ? <span className="ar-card__score"><b className="num">{h.summary.score}</b>점 {h.summary.grade}</span> : null}
+                    {h.summary ? <span className="ar-card__score"><b className="num">{h.summary.score}</b>점 {OLD_GRADE[h.summary.grade] ?? h.summary.grade}</span> : null}
                   </span>
-                  <span className="ar-card__note">{note ? `${note.name} 쪽지` : '오늘의 쪽지'}</span>
-                  {h.summary?.q ? <span className="ar-card__q">{h.summary.q}</span> : null}
+                  {/* 분야 카드는 물어본 질문이 제목이다. 같은 날 쪽지 이름이 카드마다 되풀이돼 다 똑같아 보였다(12-09 하네스) */}
+                  <span className="ar-card__note">{h.concernKey && h.summary?.q ? h.summary.q : note ? `${note.name} 쪽지` : '오늘의 쪽지'}</span>
                   {did ? (
                     <span className="ar-card__plan">
                       까치와 정한 일: {did.replace(/로$/, '로 했어요')}

@@ -40,7 +40,7 @@ export function StampCard({ stamps, streak, yesterdayDone = 0, id, note = true }
   // 선물 날: 연속 3일째, 7일째(7일마다). 토스 포인트를 주고, 7일째엔 한 주 정리를 준다.
   // 광고 판단(App stampBonusDue)과 포인트(pointPolicy)와 같은 기준이다(12-03 점검: 기준이 둘이라 문장이 서로 어긋났다)
   const np = nextPoint(streak, drawnToday);
-  const when = np.inDays === 0 ? `오늘 쪽지를 받으면 연속 ${np.day}일째예요.` : np.inDays === 1 ? `내일 오면 연속 ${np.day}일째예요.` : `${np.inDays}일 더 오면 연속 ${np.day}일째예요.`;
+  const when = np.inDays === 0 ? `오늘 쪽지를 받으면 연속 ${np.day}일째예요.` : !drawnToday ? `오늘부터 ${np.inDays + 1}일 이어서 오면 연속 ${np.day}일째예요.` : np.inDays === 1 ? `내일 오면 연속 ${np.day}일째예요.` : `${np.inDays}일 더 오면 연속 ${np.day}일째예요.`;
   // 광고 없이 여는 선물은 없앴다(12-03 영업이익 40%). 선물은 토스 포인트와 7일째 한 주 정리
   const gifts = [promoOn() ? `토스 포인트 ${np.won}원을 드려요.` : null, np.day % 7 === 0 ? '이번 주 운세 정리도 볼 수 있어요.' : null].filter(Boolean);
   const giftLine = gifts.length ? `${when} ${gifts.join(' ')}` : '';

@@ -10,12 +10,12 @@ export const weekAgo = (key: string) => { const d = new Date(`${key}T12:00:00`);
 
 /** 7일 안에 까치와 정했는데 아직 어땠는지 못 들은 일 가운데 가장 최근 것.
  *  홈과 고민 고르기에서 까치가 먼저 꺼내 그 고민으로 이어지게 한다(12-02 사장님: 까치를 화면 전체에) */
-export function recentPlan(today: string): { concern: ConcernKey; option: string; did: string; when: string } | null {
+export function recentPlan(today: string): { d: string; c: string; concern: ConcernKey; option: string; did: string; when: string } | null {
   const r = readLog().filter((x) => x.plan && !x.how && x.d < today && x.d >= weekAgo(today)).sort((a, b) => (a.d < b.d ? 1 : -1))[0];
   if (!r) return null;
   const y = new Date(`${today}T12:00:00`); y.setDate(y.getDate() - 1);
   const yKey = `${y.getFullYear()}-${String(y.getMonth() + 1).padStart(2, '0')}-${String(y.getDate()).padStart(2, '0')}`;
-  return { concern: (r.c ?? '').split('/')[0] as ConcernKey, option: (r.c ?? '').split('/')[1] ?? '', did: r.plan.split('|')[1] ?? `${r.plan} 쪽으로`, when: r.d === yKey ? '어제' : `${dayLabel(r.d)}에` };
+  return { d: r.d, c: r.c ?? '', concern: (r.c ?? '').split('/')[0] as ConcernKey, option: (r.c ?? '').split('/')[1] ?? '', did: r.plan.split('|')[1] ?? `${r.plan} 쪽으로`, when: r.d === yKey ? '어제' : `${dayLabel(r.d)}에` };
 }
 
 /** 연도의 지지(자=0 … 해=11). 서기 4년이 갑자년이다 */

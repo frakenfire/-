@@ -22,6 +22,16 @@ function deviceId(): string {
   return id;
 }
 
+// AI 답 다듬기(12-09 하네스: 지침에서 막은 틀 문장이 가끔 새고, 앞 답에서 한 문장을 그대로 되풀이했다).
+// 서버는 사장님이 말할 때만 고치니 앱에서 거른다: 틀 문장, 앞 답과 같은 문장, 점수를 억지로 끼운 문장을 뺀다. 두 문장 아래로는 줄이지 않는다
+const TEMPLATE = /메모장|메모를|한 줄 적어|출근길에|퇴근길에|점심시간에|\d+점인 \S+운/;
+export function tidyAnswer(a: string, before: string[]): string {
+  const sents = a.match(/[^.!?]+[.!?]+/g)?.map((x) => x.trim()) ?? [a];
+  const seen = new Set(before.flatMap((b) => b.match(/[^.!?]+[.!?]+/g)?.map((x) => x.trim()) ?? []));
+  const keep = sents.filter((x) => !TEMPLATE.test(x) && !seen.has(x));
+  return (keep.length >= 2 ? keep : sents).join(' ');
+}
+
 /** 답과, 까치가 제안하는 다음 질문 두 개 */
 /** mode 'reply': 까치가 물은 것에 버튼으로 답한 걸 받아 이어 말하기(무료 횟수에 안 셈) */
 export async function askKkachi(q: string, ctx: string, history: AiTurn[], mode: 'ask' | 'reply' = 'ask'): Promise<{ a: string; next: string[] } | null> {
@@ -38,7 +48,7 @@ export async function askKkachi(q: string, ctx: string, history: AiTurn[], mode:
     const j = (await r.json()) as { a?: string; next?: string[] };
     if (!j.a || j.a.trim().length <= 8) return null;
     const next = Array.isArray(j.next) ? j.next.filter((x) => typeof x === 'string' && x.length >= 4 && x.length <= 24).slice(0, 2) : [];
-    return { a: j.a.trim(), next };
+    return { a: tidyAnswer(j.a.trim(), history.map((h) => h.a)), next };
   } catch {
     return null;
   } finally {

@@ -12,6 +12,7 @@ import { TodayDecisionCard } from '../components/TodayDecisionCard.tsx';
 import { scoreWhyOf } from '../lib/scoreWhy.ts';
 import { todayVibe } from '../lib/dayVibe.ts';
 import { Sentences } from '../components/Sentences.tsx';
+import { splitSentences } from '../lib/sentences.ts';
 import type { FortuneResult, Note } from '../types/fortune.ts';
 import { CATEGORY_INTERP, band } from '../data/detailContent.ts';
 import { DeepSections } from '../components/DeepSections.tsx';
@@ -264,11 +265,11 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
       ) : null}
       <div className="kc-note__sec">
         <p className="kc-note__k">오늘 할 일</p>
-        <ul className="kc-note__list">{noteDos.map((t) => <li key={t}>{t}{whyOf(t, false) ? <span className="kc-note__why">{whyOf(t, false)}</span> : null}</li>)}</ul>
+        <ul className="kc-note__list">{noteDos.map((t) => <li key={t}>{t}{whyOf(t, false) ? <span className="kc-note__why">{splitSentences(whyOf(t, false)).map((s) => <span key={s} className="kc-s">{s}</span>)}</span> : null}</li>)}</ul>
       </div>
       <div className="kc-note__sec">
         <p className="kc-note__k">오늘 하지 말아야 할 일</p>
-        <ul className="kc-note__list kc-note__list--no">{noteDonts.map((t) => <li key={t}>{t}{whyOf(t, true) ? <span className="kc-note__why">{whyOf(t, true)}</span> : null}</li>)}</ul>
+        <ul className="kc-note__list kc-note__list--no">{noteDonts.map((t) => <li key={t}>{t}{whyOf(t, true) ? <span className="kc-note__why">{splitSentences(whyOf(t, true)).map((s) => <span key={s} className="kc-s">{s}</span>)}</span> : null}</li>)}</ul>
       </div>
     </>
   );
