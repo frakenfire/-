@@ -146,6 +146,10 @@ const STOP_LABEL = '다른 고민 이야기할래';
 const GO_TALK = '고민 이야기할래';
 // 첫 쪽지 대화의 AI 질문. 무료 수는 고민 대화보다 적게 둔다(AI 값이 영업이익 40% 안에 들게)
 const NONE_FREE = 2;
+// claude.ai 아티팩트 미리보기는 바깥 서버로 나가는 요청을 막는다. 거기서는 다시 눌러도 소용없으니 사실대로 말한다(12-09)
+const FAIL_LINES = (globalThis as { __TN_PREVIEW?: number }).__TN_PREVIEW
+  ? ['미리보기 화면에서는 AI 답을 받아 올 수 없어요.', '토스 앱에서 열면 바로 답해요.']
+  : ['지금은 답을 못 가져왔어요.', '같은 질문을 한 번 더 눌러 주세요.'];
 const NONE_SEED = ['타고난 내 성격은 어때요?', '오늘 할 일 중 하나만 고르면요?', '오늘 기분 전환은 뭘로 하면 좋아요?', '오늘 누구한테 먼저 연락하면 좋아요?', '이번 주에 신경 쓸 일이 있을까요?'];
 // 질문이 남았는데 버튼이 '끝내기' 하나만 남지 않게, 분야마다 물어볼 거리를 채워 둔다(12-09 사장님: 남은 질문 3번인데 이제 됐어밖에 없다)
 const FIELD_SEED: Record<string, string[]> = {
@@ -767,7 +771,7 @@ export function KkachiChat(p: Props) {
     if (ai[k]) bot(<Lines text={ai[k]} stagger={fresh.current.has(k)} />);
     else if (t && !names) bot(t.say);
   }
-  if (failQ && !pending) bot(<><span className="kc-s">지금은 답을 못 가져왔어요.</span><span className="kc-s">같은 질문을 한 번 더 눌러 주세요.</span></>);
+  if (failQ && !pending) bot(<>{FAIL_LINES.map((t) => <span key={t} className="kc-s">{t}</span>)}</>);
   if (steps.includes('done')) me(DONE);
   // 답을 못 받은 직접 질문은 횟수에서 뺀다(서버가 실패했는데 한도만 깎이지 않게)
   const usedHere = qSteps.filter((k) => k !== 'tomorrow' && (ai[k] || turns.some((x) => x.k === k))).length;
@@ -1057,7 +1061,7 @@ export function NextChat({ card, talk, ctx = '', dateKey, drawn, adNext, onNext,
     if (next !== asked) { setAsked(next); saveTalk(askKey, JSON.stringify(next)); }
     void askAI(SELF_Q, asked);
   }, [selfAsk]); // eslint-disable-line react-hooks/exhaustive-deps
-  const failBot = <Bot face={KKACHI.base}><span className="kc-s">지금은 답을 못 가져왔어요.</span><span className="kc-s">같은 질문을 한 번 더 눌러 주세요.</span></Bot>;
+  const failBot = <Bot face={KKACHI.base}>{FAIL_LINES.map((t) => <span key={t} className="kc-s">{t}</span>)}</Bot>;
   const selfTurn = (): ReactNode[] => (fail === SELF_Q ? [failBot, <Pick options={[SELF_Q]} onStop={null} onPick={ask} />] : [<div data-self><Me text={SELF_Q} /></div>, pending === SELF_Q ? <Typing /> : <Bot face={KKACHI.base}><Lines text={ai[SELF_Q] ?? ''} /></Bot>]);
   const go = more || asked.includes(GO_TALK);
   const items: ReactNode[] = more

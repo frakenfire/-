@@ -57,6 +57,7 @@ ${navCss}
 </style>
 ${nav}
 ${body}
+<script>window.__TN_PREVIEW = 1;</script>
 <script type="module">
 ${script}
 </script>
