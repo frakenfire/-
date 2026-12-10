@@ -41,7 +41,7 @@ async function toResultFromConcern(ci, oi) {
 async function finishChat() {
   for (let n = 0; n < 90; n++) {
     await sleep(700);
-    if (await page.getByText('오늘의 운세는 어땠나요?').count()) return;
+    if (await page.getByRole('button', { name: '친구한테 보내기' }).count()) return; // 평가 카드는 하루 한 번만 떠서(12-10) 끝 표시로 공유 버튼을 본다
     // AI 질문은 무료 5번에 제안 질문이 계속 붙어서(12-04) 오늘은 여기까지 할게요가 보이면 바로 누른다
     const done = page.locator('.kc:not(.kc--past) .kc-pick', { hasText: '오늘은 여기까지 할게요' });
     const p = page.locator('.kc:not(.kc--past) .kc-pick').filter({ hasNotText: /오늘은 여기까지 할게요|광고|물어보기/ });
@@ -143,7 +143,7 @@ await page.locator('.kc:not(.kc--past) .kc-pick').first().waitFor({ timeout: 200
 check((await page.locator('.kc:not(.kc--past) .kc-bub--me').count()) === 0, '새 고민에 미리 눌린 답이 없다');
 for (let n = 0; n < 90; n++) {
   await sleep(700);
-  if (await page.getByText('오늘의 운세는 어땠나요?').count()) break;
+  if (await page.getByRole('button', { name: '친구한테 보내기' }).count()) break;
   const before = await page.locator('.kc:not(.kc--past) .kc-bub--me').count();
   const done = page.locator('.kc:not(.kc--past) .kc-pick', { hasText: '오늘은 여기까지 할게요' });
   const p = (await done.count()) ? done : page.locator('.kc:not(.kc--past) .kc-pick').filter({ hasNotText: /오늘은 여기까지 할게요|광고|물어보기/ });

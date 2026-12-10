@@ -302,7 +302,7 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
   const feedback = (
     <FeedbackCard
       kind="result"
-      doneKey={`fb:${todayKey()}:${deep ? deep.concernKey : 'none'}`}
+      doneKey={`fb:${todayKey()}`}
       context={{
         concern: deep ? findConcern(deep.concernKey).label : '고민 없이',
         option: deep ? findConcern(deep.concernKey).options.find((o) => o.key === deep.read.optionKey)?.label ?? null : null,
@@ -426,7 +426,7 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
       {(chatMode && !chatDone) || arriving ? null : (
       <>
       {/* 대화가 끝나면 바로 '오늘의 운세는 어땠나요?'. 대화 화면엔 '더 자세히 보기' 접은 칸을 두지 않는다(12-09 사장님) */}
-      {chatMode || noneChat ? feedback : null}
+      {chatMode ? feedback : null}
       {chatMode || noneChat ? null : (
       <div className="kk-more">
         {/* 첫 쪽지는 카드에 할 일과 미룰 일을 다 보여 주니 접힌 칸을 또 두지 않는다 */}

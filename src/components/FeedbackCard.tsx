@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Star } from 'lucide-react';
 import { sendFeedback, type Feedback } from '../lib/feedback.ts';
 
@@ -21,6 +21,10 @@ export function FeedbackCard({ kind, context, doneKey }: Props) {
   const [open, setOpen] = useState(kind === 'general' ? false : undefined);
   const [text, setText] = useState('');
   const [sent, setSent] = useState(() => read(doneKey));
+  // 평가는 하루 한 번. 이미 남긴 날 다시 열면 고맙다는 말도 띄우지 않는다(12-10 사장님: 계속 떠 있다)
+  // 안 누르고 넘어가도 그날은 한 번 보여 준 걸로 친다. 분야를 바꿀 때마다 또 묻지 않는다
+  const [already] = useState(() => kind === 'result' && (read(doneKey) || read(doneKey && `${doneKey}:shown`)));
+  useEffect(() => { if (kind === 'result' && !already) mark(doneKey && `${doneKey}:shown`); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const [busy, setBusy] = useState(false);
 
   async function send(t = text) {
@@ -32,6 +36,7 @@ export function FeedbackCard({ kind, context, doneKey }: Props) {
     setSent(true);
   }
 
+  if (already) return null;
   if (sent) {
     return (
       <section className="sec-card rn-fb" aria-label="의견 보내기">
