@@ -168,6 +168,10 @@ const SELF_Q = NONE_SEED[0];
 const NOTI_YES = '응, 알려 줘';
 const NOTI_NO = '괜찮아';
 // '괜찮아' 는 토스 동의 창을 띄우기 전이라 한 번 더 묻는다. 사흘 뒤에 한 번만(두 번 거절하면 더 안 묻는다)
+const notiReply = (r: string) => (r === 'newAgreement' || r === 'alreadyAgreed' ? '좋아요. 내일 아침 10시에 새 쪽지 물고 갈게요.'
+  : r === 'agreementRejected' ? '알겠어요. 알림 없어도 내일 들어오면 새 쪽지가 와 있을 거예요.'
+    : r === 'no' ? '알겠어요. 내일 들어오면 새 쪽지가 와 있을 거예요.'
+      : '지금은 여기서 알림을 켤 수 없어요. 내일 들어오면 새 쪽지가 와 있을 거예요.');
 const notiNoOk = (today: string) => {
   const [d, n] = (loadTalk('notiNo') ?? '|0').split('|');
   return Number(n) < 2 && (!d || d <= shiftDay(today, -3));
@@ -853,12 +857,7 @@ export function KkachiChat(p: Props) {
     }
     me(notiPick === 'no' ? NOTI_NO : NOTI_YES);
     if (notiPick === 'wait') { items.push(<Typing />); stopped = true; return; }
-    bot(<Lines text={
-      notiPick === 'newAgreement' || notiPick === 'alreadyAgreed' ? '좋아요. 내일 아침 10시에 새 쪽지 물고 갈게요.'
-        : notiPick === 'agreementRejected' ? '알겠어요. 알림 없어도 내일 들어오면 새 쪽지가 와 있을 거예요.'
-          : notiPick === 'no' ? '알겠어요. 내일 들어오면 새 쪽지가 와 있을 거예요.'
-            : '지금은 여기서 알림을 켤 수 없어요. 내일 들어오면 새 쪽지가 와 있을 거예요.'
-    } />, KKACHI.happy);
+    bot(<Lines text={notiReply(notiPick)} />, KKACHI.happy);
   }
 
   // 끝인사 다음, 같은 대화창에서 다른 분야 쪽지로 잇는다(12-07). 고르기 버튼이 떠 있어도 이 쪽지 대화는 끝난 것으로 본다
@@ -1028,7 +1027,11 @@ function optionAsk(c: Concern, today: string): { text: ReactNode; options: strin
   };
 }
 
-export function NextChat({ card, talk, ctx = '', dateKey, drawn, adNext, onNext, name = null, selfAsk = false }: { card: ReactNode; talk: { q: string; a: string[] }[]; ctx?: string; dateKey: string; drawn: string[]; adNext: boolean; onNext: (key: ConcernKey, option: string | null) => void; name?: string | null; selfAsk?: boolean }) {
+export function NextChat({ card, talk, ctx = '', dateKey, drawn, adNext, onNext, name = null, selfAsk = false, onAskNoti }: { card: ReactNode; talk: { q: string; a: string[] }[]; ctx?: string; dateKey: string; drawn: string[]; adNext: boolean; onNext: (key: ConcernKey, option: string | null) => void; name?: string | null; selfAsk?: boolean; onAskNoti?: () => Promise<NotiAgreement> }) {
+  // 첫 쪽지에서 궁금한 걸 하나 물어 답을 받은 뒤에 내일 알림을 묻는다. 첫 쪽지만 보고 나가는 사람도 듣게(12-10 사장님).
+  // 하루 한 번. 분야 대화 끝에서 이미 물었으면 여기서는 안 묻고, 여기서 물었으면 분야 대화에서 안 묻는다(같은 noti 키)
+  const [notiPick, setNotiPick] = useState(() => loadTalk(`noti:${dateKey}`));
+  const notiHere = notiPick ? loadTalk(`notiCk:${dateKey}`) === 'none' : !!onAskNoti && notiNoOk(dateKey);
   const [key, setKey] = useState<ConcernKey | null>(null);
   const [opt, setOpt] = useState<string | null>(null);
   const boxRef = useRef<HTMLElement>(null);
@@ -1133,6 +1136,7 @@ export function NextChat({ card, talk, ctx = '', dateKey, drawn, adNext, onNext,
     }} />);
   } else if (!more && followGo !== 'talk') {
     let waiting = false;
+    let notiDone = false;
     for (const q of asked) {
       if (q === GO_TALK) continue;
       const t = talk.find((x) => x.q === q);
@@ -1142,6 +1146,27 @@ export function NextChat({ card, talk, ctx = '', dateKey, drawn, adNext, onNext,
       if (t) items.push(...t.a.map((a) => <Bot face={KKACHI.base}><Lines text={a} /></Bot>));
       else if (pending === q) { items.push(<Typing />); waiting = true; break; }
       else items.push(<Bot face={KKACHI.base}><Lines text={ai[q]} /></Bot>);
+      if (notiHere && !more && !notiDone) {
+        notiDone = true;
+        items.push(<Bot face={KKACHI.happy}>내일 아침 10시에 새 쪽지 물고 오면 알림 보내 드릴까요?</Bot>);
+        if (!notiPick) {
+          items.push(<Pick options={[NOTI_YES, NOTI_NO]} onStop={null} onPick={(v) => {
+            acted.current = true;
+            saveTalk(`notiCk:${dateKey}`, 'none');
+            if (v === NOTI_NO) {
+              const n = Number((loadTalk('notiNo') ?? '|0').split('|')[1]) + 1;
+              saveTalk('notiNo', `${dateKey}|${n}`); saveTalk(`noti:${dateKey}`, 'no'); setNotiPick('no');
+              return;
+            }
+            setNotiPick('wait');
+            void onAskNoti?.().then((r) => { saveTalk(`noti:${dateKey}`, r); setNotiPick(r); });
+          }} />);
+          waiting = true; break;
+        }
+        items.push(<Me text={notiPick === 'no' ? NOTI_NO : NOTI_YES} />);
+        if (notiPick === 'wait') { items.push(<Typing />); waiting = true; break; }
+        items.push(<Bot face={KKACHI.happy}><Lines text={notiReply(notiPick)} /></Bot>);
+      }
     }
     if (fail && fail !== SELF_Q && !waiting) items.push(failBot);
     const used = asked.filter((q) => !isFixed(q) && ai[q] && !(selfAsk && q === SELF_Q)).length;

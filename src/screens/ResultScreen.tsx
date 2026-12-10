@@ -357,7 +357,7 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
         />
         </>
       ) : noneChat && onNext ? (
-        <NextChat card={card} talk={overallTalk} ctx={noneCtx} dateKey={todayKey()} drawn={drawn ?? []} adNext={adNext} onNext={onNext} name={userName} selfAsk={selfAsk} />
+        <NextChat card={card} talk={overallTalk} ctx={noneCtx} dateKey={todayKey()} drawn={drawn ?? []} adNext={adNext} onNext={onNext} name={userName} selfAsk={selfAsk} onAskNoti={onAskNoti ? () => onAskNoti(true) : undefined} />
       ) : (
       <>
       {/* 첫 화면은 눈 갈 곳 하나. 코스타처럼 큰 한 줄, 해볼 것과 참을 것은 상자 없이 두 칸.
