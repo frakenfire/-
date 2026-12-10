@@ -112,7 +112,7 @@ export const SCENE_BY_OPTION: Record<string, Record<GodGroup, OptionScene>> = {
       ]
     },
     "authority": {
-      "head": "오늘은 연인에게 신뢰받는 연인으로서 책임감이 커지는 날이에요.",
+      "head": "오늘은 연인에게 믿음을 주고 싶은 마음이 커지는 날이에요.",
       "scene": "약속 시간을 철저히 지키고 상대방을 먼저 배려하며 행동하게 돼요.",
       "act": "연인에게 작은 약속이라도 잊지 않고 챙기는 모습을 보여 보세요.",
       "up": [

@@ -895,7 +895,9 @@ export function KkachiChat(p: Props) {
   if (plan && steps.includes('done')) {
     bot(<Lines text={closing} />);
     // 내일 다시 올 이유(12-03 하루 첫 쪽지 토스 포인트). '쌓여요' 는 보장처럼 읽혀서 조건과 횟수를 같이 말한다
-    if (promoOn()) bot(<Lines text={PROMO_LINE} />, KKACHI.happy);
+    // 포인트 안내는 하루 처음 끝낸 대화에서만. 분야마다 붙어 한 화면에 여섯 번 쌓였다(12-10 퍼널 점검)
+    const promoAt = loadTalk(`promo:${p.dateKey}`);
+    if (promoOn() && (!promoAt || promoAt === ck)) { if (!promoAt) saveTalk(`promo:${p.dateKey}`, ck); bot(<Lines text={PROMO_LINE} />, KKACHI.happy); }
     notiTalk();
     nextTalk();
   }
