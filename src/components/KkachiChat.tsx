@@ -1077,18 +1077,28 @@ export function NextChat({ card, talk, ctx = '', dateKey, drawn, adNext, onNext,
   // 답하고 나면 recentPlan 이 비므로, 오늘 처음 꺼낸 걸 적어 두고 다시 열어도 같은 대화가 보이게 한다
   const [follow] = useState(() => { const sv = readJson<ReturnType<typeof recentPlan>>(`follow:${dateKey}`, null); if (sv) return sv; const f = recentPlan(dateKey); if (f) saveTalk(`follow:${dateKey}`, JSON.stringify(f)); return f; });
   const [followHow, setFollowHow] = useState(() => (follow ? loadTalk(`how:${follow.d}:${follow.c}`) : null));
+  // 어땠는지 들은 뒤에 그 이야기를 오늘도 이어 갈지 묻는다. 'talk' 면 그 분야로 바로, 'note' 면 오늘 쪽지 질문으로(12-10 사장님: 돈 얘기하다 갑자기 다른 걸 고르라고 해서 주제가 들락날락)
+  const [followGo, setFollowGo] = useState<string | null>(() => loadTalk(`followGo:${dateKey}`));
+  const followLabel = follow ? findConcern(follow.concern).label : '';
+  const followOpt = follow ? findConcern(follow.concern).options.find((o) => o.key === follow.option)?.label ?? null : null;
+  const intro = <Bot face={KKACHI.base}><span className="kc-s">{name ? `${name}님 ` : ''}사주랑 오늘 쪽지를 같이 보고 있어요.</span><span className="kc-s">궁금한 걸 고르면 제가 바로 풀어 드릴게요.</span>{ctx ? <span className="kc-s kc-hint">질문에는 AI가 답해요</span> : null}</Bot>;
   const items: ReactNode[] = more
     ? [...(selfAsk ? selfTurn() : []), <Bot face={KKACHI.base}>다른 분야도 이야기해 볼까요?</Bot>]
     : [
         <Bot face={KKACHI.happy}>오늘 쪽지 물어 왔어요!</Bot>,
         <Note>{card}</Note>,
-        <Bot face={KKACHI.base}><span className="kc-s">{name ? `${name}님 ` : ''}사주랑 오늘 쪽지를 같이 보고 있어요.</span><span className="kc-s">궁금한 걸 고르면 제가 바로 풀어 드릴게요.</span>{ctx ? <span className="kc-s kc-hint">질문에는 AI가 답해요</span> : null}</Bot>,
+        ...(follow ? [] : [intro]),
       ];
   if (!more && follow) {
     items.push(<Bot face={KKACHI.base}><span className="kc-s">{`${follow.when} ${findConcern(follow.concern).label} 이야기에서 ${follow.did} 했죠.`}</span><span className="kc-s">해 보니 어땠어요?</span></Bot>);
     if (followHow) {
       items.push(<Me text={followHow} />);
-      items.push(<Bot face={KKACHI.happy}>{followHow === '잘 됐어' ? <><span className="kc-s">잘했어요.</span><span className="kc-s">나의 기록에 잘 된 일로 남겨 둘게요.</span></> : <><span className="kc-s">그런 날도 있죠.</span><span className="kc-s">오늘 쪽지에서 할 만한 걸 하나 골라 다시 해 봐요.</span></>}</Bot>);
+      items.push(<Bot face={KKACHI.happy}>{followHow === '잘 됐어' ? <><span className="kc-s">잘했어요.</span><span className="kc-s">나의 기록에 잘 된 일로 남겨 둘게요.</span></> : <><span className="kc-s">그런 날도 있죠.</span><span className="kc-s">나의 기록에 그대로 남겨 둘게요.</span></>}</Bot>);
+      items.push(<Bot face={KKACHI.base}>{`오늘도 ${followLabel} 이야기 이어서 해 볼까요?`}</Bot>);
+    }
+    if (followGo) {
+      items.push(<Me text={followGo === 'talk' ? `${followLabel} 이야기 이어서 할래` : '오늘 쪽지 먼저 볼래'} />);
+      if (followGo === 'note') items.push(intro);
     }
   }
   if (!more && follow && !followHow && !go) {
@@ -1098,7 +1108,14 @@ export function NextChat({ card, talk, ctx = '', dateKey, drawn, adNext, onNext,
       writeLog(readLog().map((r) => (r.d === follow.d && (r.c ?? '') === follow.c ? { ...r, how: v, hd: dateKey } : r)));
       setFollowHow(v);
     }} />);
-  } else if (!more) {
+  } else if (!more && follow && !followGo && !go) {
+    items.push(<Pick options={[`${followLabel} 이야기 이어서 할래`, '오늘 쪽지 먼저 볼래']} onStop={null} onPick={(v) => {
+      acted.current = true;
+      const g = v === '오늘 쪽지 먼저 볼래' ? 'note' : 'talk';
+      saveTalk(`followGo:${dateKey}`, g); setFollowGo(g);
+      if (g === 'talk') { const next = [...asked, GO_TALK]; setAsked(next); saveTalk(askKey, JSON.stringify(next)); setKey(follow.concern); if (followOpt) setOpt(followOpt); }
+    }} />);
+  } else if (!more && followGo !== 'talk') {
     let waiting = false;
     for (const q of asked) {
       if (q === GO_TALK) continue;
@@ -1129,7 +1146,11 @@ export function NextChat({ card, talk, ctx = '', dateKey, drawn, adNext, onNext,
     } else items.push(<Bot face={KKACHI.base}>어떤 분야부터 이야기해 볼까요?</Bot>);
   }
   if (!go) { /* 궁금한 것을 묻는 중 */ } else if (!c) items.push(<Pick options={CONCERNS.map((x) => x.label)} onStop={null} onPick={(v) => { acted.current = true; setKey(CONCERNS.find((x) => x.label === v)!.key); }} />);
-  else {
+  else if (followGo === 'talk' && !more) {
+    // 이어 가기를 골랐으면 분야 이름을 다시 말하지 않는다. 지난번 상황이 남아 있으면 그대로 잇는다
+    if (!opt) items.push(<Bot face={KKACHI.base}>{c.question}</Bot>, <Pick options={c.options.map((o) => o.label)} onStop={null} onPick={(v) => { acted.current = true; setOpt(v); }} />);
+    else items.push(<Bot face={KKACHI.happy}><GoOn label={c.label} ad={adNext} /></Bot>);
+  } else {
     items.push(<Me text={c.label} />);
     if (again) items.push(<Bot face={KKACHI.happy}>아까 나눈 {c.label} 이야기를 다시 꺼낼게요.</Bot>);
     else {

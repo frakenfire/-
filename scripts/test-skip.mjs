@@ -14,6 +14,8 @@ const answerFollow = async () => {
   const t = await page.locator('.kc--next').first().innerText();
   followLine = t.split('\n').filter((l) => /이야기에서 .+ 했죠\.$/.test(l))[0] ?? followLine;
   await f.first().click(); await page.waitForTimeout(900);
+  // 12-10: 답한 뒤 그 이야기를 이어 갈지 묻는다. 이 시험은 분야를 직접 고르는 길을 보므로 쪽지 먼저 볼래를 누른다
+  const n = page.locator('.kc--next .kc-pick', { hasText: '오늘 쪽지 먼저 볼래' }); await n.first().waitFor({ timeout: 8000 }).catch(() => {}); if (await n.count()) { await n.first().click(); await page.waitForTimeout(900); }
 };
 const goTalk = async () => { await answerFollow(); const g = page.locator('.kc--next .kc-pick', { hasText: '고민 이야기할래' }); await g.first().waitFor({ timeout: 8000 }).catch(() => {}); if (await g.count()) { await g.first().click(); await page.waitForTimeout(900); } };
 async function open(ci, oi) {
@@ -80,6 +82,43 @@ const t2 = await page.evaluate(() => document.querySelector('.kc:not(.kc--past)'
 const line2 = t2.split('\n').find((l) => /해 보니 어땠어요/.test(l)) ?? '(없음)';
 // 12-03 사장님 결정: 지난 이야기는 같은 고민+같은 상황일 때만 잇는다
 check(line2 === '(없음)', `상황이 다르면 지난번 정한 일을 잇지 않는다: ${line2}`);
+// 12-10 사장님: 어제 일을 물으면 답을 받고 그 이야기에 답한 뒤 '오늘도 이어서 할까요?' 를 묻는다. 중간에 다른 걸 고르라고 끼어들면 안 된다
+// 하루 더 넘겨 첫 대화를 새로 열고, 잘 됐어 → 이어서 할래 로 간다
+// 오늘 정한 일 하나를 기록에 넣어 둔다(앞의 두 시험에서 정한 일은 이미 답을 들었다)
+await page.evaluate((pre) => {
+  const k = pre + 'log'; const log = JSON.parse(localStorage.getItem(k) ?? '[]'); const last = log[log.length - 1];
+  const d = new Date(); const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  if (last) { log.push({ d: today, c: last.c, plan: last.plan }); localStorage.setItem(k, JSON.stringify(log)); }
+}, 'tomorrowNoteTalk:');
+await page.evaluate(() => {
+  const back = (k) => { const d = new Date(`${k}T12:00:00`); d.setDate(d.getDate() - 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+  const fix = (x) => x.replace(/\d{4}-\d{2}-\d{2}/g, back);
+  const rows = Object.keys(localStorage).map((k) => [k, localStorage.getItem(k)]);
+  for (const [k] of rows) localStorage.removeItem(k);
+  for (const [k, v] of rows) localStorage.setItem(fix(k), fix(v));
+});
+await page.goto('http://localhost:5173/'); await sleep(1500);
+await page.getByRole('button', { name: /쪽지 열기|오늘 대화 이어가기/ }).first().click(); await sleep(800);
+if (await page.getByRole('button', { name: /정보로 볼게요/ }).count()) { await page.getByRole('button', { name: /정보로 볼게요/ }).first().click(); await sleep(800); }
+const good = page.locator('.kc--next .kc-pick', { hasText: '잘 됐어' });
+await good.first().waitFor({ timeout: 40000 }).catch(() => {});
+const hadFollow = (await good.count()) > 0;
+check(hadFollow, '다음 날 첫 대화에서 지난번 정한 일을 묻는다');
+if (hadFollow) {
+  await good.first().click(); await sleep(1500);
+  const go = page.locator('.kc--next .kc-pick', { hasText: '이어서 할래' });
+  await go.first().waitFor({ timeout: 10000 }).catch(() => {});
+  check((await go.count()) > 0, '답한 뒤 그 이야기를 이어 갈지 묻는다');
+  const tf = await page.evaluate(() => [...document.querySelectorAll('.kc--next')].map((x) => x.innerText).join('\n'));
+  if (await go.count()) { await go.first().click(); await sleep(4000); }
+  const after = await page.evaluate(() => document.querySelector(".kc:not(.kc--past)")?.innerText ?? "");
+  console.log(after.split(String.fromCharCode(10)).filter(Boolean).slice(0, 3).map((l) => "    > " + l).join(String.fromCharCode(10)));
+  check(!after.includes('해 보니 어땠어요'), '이어 간 분야 대화에서 같은 걸 또 묻지 않는다');
+  const tail = tf.slice(tf.indexOf('해 보니 어땠어요?'));
+  console.log(tail.split('\n').slice(0, 10).map((l) => '    | ' + l).join('\n'));
+  check(!/궁금한 걸 고르면|할 만한 걸 하나 골라/.test(tail.split('이어서 할래')[0] ?? ''), '답과 이어 가기 사이에 다른 걸 고르라는 말이 끼지 않는다');
+  check(/오늘도 .+ 이야기 이어서 해 볼까요\?/.test(tail), "'오늘도 이어서 할까요' 를 묻는다");
+}
 console.log(fails ? `실패 ${fails}개` : '모두 통과');
 await b.close();
 process.exit(fails ? 1 : 0);
