@@ -1,5 +1,5 @@
 // 까치 대화형 결과(11-24)에 쓰는 계산. 화면 글은 KkachiChat 이 짓고, 여기는 숫자만 낸다.
-import { loadTalk, saveTalk } from './storage.ts';
+import { loadTalk, saveTalk, loadHistory } from './storage.ts';
 import type { ConcernKey } from '../data/concerns.ts';
 
 // 까치랑 정한 날의 기록. 다음 날 결과까지 붙는다. '기억하고 있어요' 에 쓴다
@@ -7,6 +7,15 @@ export type LogRow = { d: string; c?: string; plan: string; how?: string; hd?: s
 export const readLog = (): LogRow[] => { try { return JSON.parse(loadTalk('log') ?? '[]') as LogRow[]; } catch { return []; } };
 export const writeLog = (rows: LogRow[]) => saveTalk('log', JSON.stringify(rows.slice(-60)));
 export const weekAgo = (key: string) => { const d = new Date(`${key}T12:00:00`); d.setDate(d.getDate() - 6); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+
+/** 7일 안에 이 분야에서 고른 가장 최근 상황(오늘 것은 빼고). 또 그 분야를 고르면 '어제는 이거였죠' 로 먼저 꺼낸다(12-10 사장님) */
+export function lastOption(key: string, today: string): { option: string; when: string } | null {
+  const h = loadHistory().filter((x) => x.concernKey === key && x.option && x.date < today && x.date >= weekAgo(today)).sort((a, b) => (a.date < b.date ? 1 : -1))[0];
+  if (!h?.option) return null;
+  const y = new Date(`${today}T12:00:00`); y.setDate(y.getDate() - 1);
+  const yKey = `${y.getFullYear()}-${String(y.getMonth() + 1).padStart(2, '0')}-${String(y.getDate()).padStart(2, '0')}`;
+  return { option: h.option, when: h.date === yKey ? '어제' : `${dayLabel(h.date)}에` };
+}
 
 /** 7일 안에 까치와 정했는데 아직 어땠는지 못 들은 일 가운데 가장 최근 것.
  *  홈과 고민 고르기에서 까치가 먼저 꺼내 그 고민으로 이어지게 한다(12-02 사장님: 까치를 화면 전체에) */

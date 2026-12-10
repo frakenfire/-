@@ -3,10 +3,10 @@ import { createPortal } from 'react-dom';
 import { Mascot, KKACHI } from './Mascot.tsx';
 import type { DeepRead } from '../lib/deepRead.ts';
 import type { TodayAnswer } from '../data/todayAnswer.ts';
-import { dayLabel, readLog, writeLog, weekAgo, recentPlan } from '../lib/kkachiTalk.ts';
+import { dayLabel, readLog, writeLog, weekAgo, recentPlan, lastOption } from '../lib/kkachiTalk.ts';
 import { loadTalk, saveTalk } from '../lib/storage.ts';
 import { hasBatchim, withJosa } from '../lib/josa.ts';
-import { CONCERNS, findConcern, type ConcernKey } from '../data/concerns.ts';
+import { CONCERNS, findConcern, type ConcernKey, type Concern } from '../data/concerns.ts';
 import { BIG_MOVE, QUIET_DO } from '../lib/todayDecision.ts';
 import { clashes, fitOptions } from '../data/situationClash.ts';
 import { KKACHI_ASK } from '../data/kkachiAsk.ts';
@@ -883,9 +883,10 @@ export function KkachiChat(p: Props) {
       stopped = true; waitingNext = true;
       return;
     }
-    bot(c.question, KKACHI.base);
+    const oa = optionAsk(c, p.dateKey);
+    bot(oa.text, KKACHI.base);
     if (leaving) { me(leaving); bot(<GoOn label={c.label} ad={!!p.adNext} />, KKACHI.happy); stopped = true; waitingNext = true; return; }
-    items.push(<Pick options={c.options.map((o) => o.label)} onPick={(v) => { acted.current = true; setLeaving(v); }} onStop={null} />);
+    items.push(<Pick options={oa.options} onPick={(v) => { acted.current = true; setLeaving(v); }} onStop={null} />);
     stopped = true; waitingNext = true;
   }
 
@@ -1012,6 +1013,18 @@ export function Arriving({ name, ad }: { name: string | null; ad: boolean }) {
 
 // 하루 첫 대화. 까치가 물어 온 쪽지를 건네고, 오늘 전체 운이 왜 그런지 말한 뒤, 분야를 물어 같은 창에서 잇는다
 // (12-07 사장님: 쪽지 고르기 없이 까치가 물어 오고, 전체 운은 무슨 기운인지 더 이야기하고, 대화창 위주로)
+// 분야를 고르면 상황을 묻는다. 지난 7일 안에 같은 분야를 봤으면 그때 고른 걸 먼저 꺼내고 맨 앞에 둔다.
+// 같으면 이어서, 새로운 거면 새로 고르면 된다(12-10 사장님)
+function optionAsk(c: Concern, today: string): { text: ReactNode; options: string[] } {
+  const last = lastOption(c.key, today);
+  const label = last ? c.options.find((o) => o.key === last.option)?.label : undefined;
+  if (!last || !label) return { text: c.question, options: c.options.map((o) => o.label) };
+  return {
+    text: <><span className="kc-s">{`${last.when}는 ${c.label} 이야기에서 '${label}' 쪽이었죠.`}</span><span className="kc-s">오늘도 그 얘기인가요?</span><span className="kc-s">새로운 고민이면 다른 걸 골라도 돼요.</span></>,
+    options: [label, ...c.options.filter((o) => o.label !== label).map((o) => o.label)],
+  };
+}
+
 export function NextChat({ card, talk, ctx = '', dateKey, drawn, adNext, onNext, name = null, selfAsk = false }: { card: ReactNode; talk: { q: string; a: string[] }[]; ctx?: string; dateKey: string; drawn: string[]; adNext: boolean; onNext: (key: ConcernKey, option: string | null) => void; name?: string | null; selfAsk?: boolean }) {
   const [key, setKey] = useState<ConcernKey | null>(null);
   const [opt, setOpt] = useState<string | null>(null);
@@ -1148,14 +1161,15 @@ export function NextChat({ card, talk, ctx = '', dateKey, drawn, adNext, onNext,
   if (!go) { /* 궁금한 것을 묻는 중 */ } else if (!c) items.push(<Pick options={CONCERNS.map((x) => x.label)} onStop={null} onPick={(v) => { acted.current = true; setKey(CONCERNS.find((x) => x.label === v)!.key); }} />);
   else if (followGo === 'talk' && !more) {
     // 이어 가기를 골랐으면 분야 이름을 다시 말하지 않는다. 지난번 상황이 남아 있으면 그대로 잇는다
-    if (!opt) items.push(<Bot face={KKACHI.base}>{c.question}</Bot>, <Pick options={c.options.map((o) => o.label)} onStop={null} onPick={(v) => { acted.current = true; setOpt(v); }} />);
+    if (!opt) items.push(<Bot face={KKACHI.base}>{optionAsk(c, dateKey).text}</Bot>, <Pick options={optionAsk(c, dateKey).options} onStop={null} onPick={(v) => { acted.current = true; setOpt(v); }} />);
     else items.push(<Bot face={KKACHI.happy}><GoOn label={c.label} ad={adNext} /></Bot>);
   } else {
     items.push(<Me text={c.label} />);
     if (again) items.push(<Bot face={KKACHI.happy}>아까 나눈 {c.label} 이야기를 다시 꺼낼게요.</Bot>);
     else {
-      items.push(<Bot face={KKACHI.base}>{c.question}</Bot>);
-      if (!opt) items.push(<Pick options={c.options.map((o) => o.label)} onStop={null} onPick={(v) => { acted.current = true; setOpt(v); }} />);
+      const oa = optionAsk(c, dateKey);
+      items.push(<Bot face={KKACHI.base}>{oa.text}</Bot>);
+      if (!opt) items.push(<Pick options={oa.options} onStop={null} onPick={(v) => { acted.current = true; setOpt(v); }} />);
       else items.push(<Me text={opt} />, <Bot face={KKACHI.happy}><GoOn label={c.label} ad={adNext} /></Bot>);
     }
   }

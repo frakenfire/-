@@ -8,6 +8,7 @@ let fails = 0;
 const check = (ok, msg) => { console.log(ok ? '  통과' : '  실패', msg); if (!ok) fails++; };
 // 12-09: 다음 날 첫 대화에서 오늘 쪽지 다음에 지난번 정한 일이 어땠는지 먼저 묻는다. 그 줄을 적어 두고 답한다
 let followLine = '(없음)';
+let lastAsk = '';
 const answerFollow = async () => {
   const f = page.locator('.kc--next .kc-pick', { hasText: '별로였어' });
   if (!(await f.count())) return;
@@ -30,6 +31,7 @@ async function open(ci, oi) {
     await page.locator('.kc--next .kc-pick').first().waitFor({ timeout: 40000 });
     await goTalk();
     await page.locator('.kc--next .kc-pick').nth(ci).click(); await sleep(1200);
+    lastAsk = await page.locator('.kc--next').last().innerText();
     await page.locator('.kc--next .kc-pick').nth(oi).click();
   }
   await page.locator('.kc:not(.kc--past) .kc-note__q').waitFor({ timeout: 30000 });
@@ -81,6 +83,8 @@ await page.locator('.kc:not(.kc--past) .kc-pick').first().waitFor({ timeout: 200
 const t2 = await page.evaluate(() => document.querySelector('.kc:not(.kc--past)')?.innerText ?? '');
 const line2 = t2.split('\n').find((l) => /해 보니 어땠어요/.test(l)) ?? '(없음)';
 // 12-03 사장님 결정: 지난 이야기는 같은 고민+같은 상황일 때만 잇는다
+// 12-10 사장님: 며칠 안에 같은 분야를 또 고르면 그때 고른 상황을 먼저 꺼내 묻는다
+check(/이야기에서 '.+' 쪽이었죠\./.test(lastAsk) && /오늘도 그 얘기인가요\?/.test(lastAsk), `같은 분야를 또 고르면 지난번 상황을 꺼내 묻는다: ${(lastAsk.split(String.fromCharCode(10)).find((l) => /쪽이었죠/.test(l)) ?? '(없음)')}`);
 check(line2 === '(없음)', `상황이 다르면 지난번 정한 일을 잇지 않는다: ${line2}`);
 // 12-10 사장님: 어제 일을 물으면 답을 받고 그 이야기에 답한 뒤 '오늘도 이어서 할까요?' 를 묻는다. 중간에 다른 걸 고르라고 끼어들면 안 된다
 // 하루 더 넘겨 첫 대화를 새로 열고, 잘 됐어 → 이어서 할래 로 간다
