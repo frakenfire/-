@@ -440,7 +440,8 @@ export function KkachiChat(p: Props) {
   // 상황에 따로 쓴 문장이 있으면 그걸 먼저(혼자인 사람에게 '그 사람', 쉬는 사람에게 '회의' 가 나가던 문제, 11-25 점검)
   const sceneKey = p.concernKey === 'love' && (opt === 'married' || opt === 'wedding') ? 'love/couple' : `${p.concernKey}/${opt}`;
   const optScene0 = SCENE_BY_OPTION[sceneKey]?.[p.read.todayGroup];
-  const optScene = optScene0 && opt === 'married' ? { ...optScene0, head: optScene0.head?.replace(/연인/g, '배우자') ?? null, scene: optScene0.scene?.replace(/연인/g, '배우자') ?? null, act: optScene0.act?.replace(/연인/g, '배우자') ?? null } : optScene0;
+  const toSpouse = (t?: string | null) => t?.replace(/연인(으로|과|을|은)/g, (_m, j: string) => `배우자${({ 으로: '로', 과: '와', 을: '를', 은: '는' } as Record<string, string>)[j]}`).replace(/연인이(?=\s)/g, '배우자가').replace(/연인/g, '배우자') ?? null;
+  const optScene = optScene0 && opt === 'married' ? { ...optScene0, head: toSpouse(optScene0.head), scene: toSpouse(optScene0.scene), act: toSpouse(optScene0.act) } : optScene0;
   const base0 = CONCERN_TODAY[p.concernKey][p.read.todayGroup];
   const scene = { head: optScene?.head ?? base0.head, scene: optScene?.scene ?? base0.scene, act: optScene?.act ?? base0.act };
   const ansSents = splitSentences(pick.line);
@@ -514,14 +515,14 @@ export function KkachiChat(p: Props) {
   note(<>
     <p className="kc-note__top">{p.cont ? <span>{p.concernLabel} 풀이</span> : <span><span className={`rn-note__kind rn-note__kind--${p.note.kindClass}`}>{p.note.kind}</span> {p.note.name} 쪽지</span>}<span>{dayLabel(p.dateKey)}</span></p>
     <p className="kc-note__score kc-note__score--top">{luckName} <b className="num">{p.score}점</b>{p.delta ? <span>어제보다 {Math.abs(p.delta)}점 {p.delta > 0 ? '상승' : '하락'}</span> : null}</p>
-    <p className="kc-note__q">{p.answer.q.replace(/까\?$/, '까요?')}</p>
-    <p className="kc-note__ans">{splitSentences(pick.line)[0]}</p>
-    {p.note.msg ? (
-      <div className="kc-note__sec">
-        <p className="kc-note__k">쪽지 한마디</p>
-        <p className="kc-note__v"><Lines text={p.note.msg} /></p>
-      </div>
-    ) : null}
+    <div className="kc-note__sec">
+      <p className="kc-note__k">물어본 것</p>
+      <p className="kc-note__q">{p.answer.q.replace(/까\?$/, '까요?')}</p>
+    </div>
+    <div className="kc-note__sec">
+      <p className="kc-note__k">까치의 답</p>
+      <p className="kc-note__ans"><Lines text={splitSentences(pick.line).slice(0, 2).join(' ')} /></p>
+    </div>
     <div className="kc-note__sec">
       <p className="kc-note__k">오늘 생길 일</p>
       <p className="kc-note__v"><Lines text={`${scene.head} ${scene.scene}`} /></p>
