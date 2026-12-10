@@ -520,7 +520,7 @@ export function KkachiChat(p: Props) {
     <p className="kc-note__top">{p.cont ? <span>{p.concernLabel} 풀이</span> : <span><span className={`rn-note__kind rn-note__kind--${p.note.kindClass}`}>{p.note.kind}</span> {p.note.name} 쪽지</span>}<span>{dayLabel(p.dateKey)}</span></p>
     <p className="kc-note__score kc-note__score--top">{luckName} <b className="num">{p.score}점</b>{p.delta ? <span>어제보다 {Math.abs(p.delta)}점 {p.delta > 0 ? '상승' : '하락'}</span> : null}</p>
     <div className="kc-note__sec">
-      <p className="kc-note__k">물어본 것</p>
+      <p className="kc-note__k">오늘의 질문</p>
       <p className="kc-note__q">{p.answer.q.replace(/까\?$/, '까요?')}</p>
     </div>
     <div className="kc-note__sec">
