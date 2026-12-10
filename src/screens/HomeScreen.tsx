@@ -4,7 +4,6 @@ import { FeedbackCard } from '../components/FeedbackCard.tsx';
 import { KKACHI } from '../components/Mascot.tsx';
 import { todayVibe } from '../lib/dayVibe.ts';
 import { todayKey } from '../lib/dateSeed.ts';
-import { sajuToday } from '../lib/saju.ts';
 import type { Zodiac } from '../data/zodiac.ts';
 import { findConcern, type ConcernKey } from '../data/concerns.ts';
 import { personaKeyword } from '../data/todayPersona.ts';
@@ -145,7 +144,6 @@ export function HomeScreen({
   // 주간 캘린더는 띠가 있어야 계산된다. 잠금 상태에서도 미리 계산해두면
   // 해금 순간 바로 그려져 '열었는데 빈 화면' 이 없다.
   const vibe = todayVibe(todayKey());
-  const saju = zodiac ? sajuToday(todayKey(), zodiac.id) : null;
   // 12-08 사장님: 홈 맨 위는 늘 오늘 전체 쪽지. 분야 한 줄은 대화 밖에서 읽으면 뜻이 안 선다
   const today = todays.find((t) => (t.key ?? null) === null) ?? lastCard;
   const todayKw = personaKeyword(today?.persona);
@@ -226,8 +224,9 @@ export function HomeScreen({
           </section>
         </>
       ) : (
+        // 12-10: 생일을 넣은 사람에게 띠 운세 한 줄('무난한 하루예요')을 미리 보여 주니 열어 본 쪽지(85점 행운)와 말이 달랐다. 내용은 열어서 보게 한다
         // 12-09 사장님: 첫 화면도 쪽지 연 뒤와 같은 하루 요약 틀. 오늘 점수 자리만 물음표, 쪽지를 열면 숫자가 된다
-        <DaySummary days={days} score={null} line={glue(zodiac && saju ? saju.title : vibe.head)} label={zodiac && saju ? `${zodiac.label} 운세` : '까치의 한마디'}>
+        <DaySummary days={days} score={null} line={zodiac ? '까치가 새 쪽지를 물고 왔어요' : glue(vibe.head)} label={zodiac ? '오늘 쪽지' : '까치의 한마디'}>
           {/* 첫 입구는 하나. 쪽지를 뽑으면 오늘 전체부터 보고 까치와 분야를 고른다(12-07) */}
           <button type="button" className="btn hd-cta" onClick={() => onStart(todayNoteName ? undefined : 'none')}>
             {todayNoteName ? '오늘 대화 이어가기' : '오늘 쪽지 열기'}

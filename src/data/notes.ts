@@ -1,4 +1,4 @@
-import type { Note, NoteColor } from '../types/fortune.ts';
+import type { Note } from '../types/fortune.ts';
 
 // 쪽지 36장. 뽑는 재미를 위한 이름·아이콘·색상. 이름은 아이도 아는 말로.
 export const NOTES: Note[] = [
@@ -39,11 +39,3 @@ export const NOTES: Note[] = [
   { id: 'lockIn', name: '마음 다잡기', keyword: '안정', icon: 'lock', color: 'cream' },
   { id: 'tinyJoy', name: '작은 기쁨', keyword: '행복', icon: 'bowl', color: 'softYellow' },
 ];
-
-export const NOTE_COLOR_CLASS: Record<NoteColor, string> = {
-  softGreen: 'note--green',
-  cream: 'note--cream',
-  softYellow: 'note--yellow',
-  softPink: 'note--pink',
-};
-

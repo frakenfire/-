@@ -125,10 +125,9 @@ test('콘솔 광고 그룹이 없으면 운영에서는 광고를 안 부르고 
 
 // 11-18 검토 반려: "유저가 예상하기 어려운 시점에 광고가 노출돼요".
 // 로딩 화면에만 예고를 두고 쪽지 고르기 화면 안내를 지웠던 게 원인이다.
-// 쪽지를 누르기 전 화면에 [광고] 배지와 안내가 있어야 한다.
-test('쪽지를 누르기 전 화면에 광고 안내가 있다', () => {
-  const src = readFileSync('src/screens/NotePickScreen.tsx', 'utf-8');
-  assert.match(src, /adNext \? \(\s*<p className="pick-ad">\s*<AdBadge/);
-  assert.match(src, /광고 뒤에 열려요/);
-  assert.match(readFileSync('src/styles/globals.css', 'utf-8'), /\.pick-ad \{/);
+// 12-10 쪽지 고르기 화면은 없앴다. 이제 광고는 대화창에서만 뜨니, 까치가 광고 전에 [광고] 배지와 함께 미리 말해야 한다.
+test('광고가 뜨기 전에 까치가 광고라고 미리 말한다', () => {
+  const src = readFileSync('src/components/KkachiChat.tsx', 'utf-8');
+  assert.match(src, /ad \? <span className="kc-s"><AdBadge label="광고" \/> 짧은 광고가 끝나면 쪽지를 건네 드려요/);
+  assert.match(src, /ad \? <span className="kc-s"><AdBadge label="광고" \/> 짧은 광고를 보고 바로 이어서 이야기해요/);
 });

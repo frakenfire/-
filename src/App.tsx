@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { FortuneResult, FortuneType, Mood, Note } from './types/fortune.ts';
 import { NOTES } from './data/notes.ts';
-import { FORTUNE_LABEL } from './data/fortuneTypes.ts';
 import { todayKey } from './lib/dateSeed.ts';
 import { pickNotesFor } from './lib/pickNotes.ts';
 import { generateFortune } from './lib/generateFortune.ts';
@@ -42,8 +41,6 @@ import { loadMyZodiac, saveMyZodiac, loadMyStarSign, saveMyStarSign, hasAskedRev
   type StoredBirth } from './lib/storage.ts';
 
 import { HomeScreen } from './screens/HomeScreen.tsx';
-import { NotePickScreen } from './screens/NotePickScreen.tsx';
-import { RevealScreen } from './screens/RevealScreen.tsx';
 import { ResultScreen } from './screens/ResultScreen.tsx';
 import { CompatScreen } from './screens/CompatScreen.tsx';
 import { BirthScreen } from './screens/BirthScreen.tsx';
@@ -54,7 +51,7 @@ import { tap } from './lib/haptic.ts';
 import { hashSeed } from './lib/dateSeed.ts';
 
 type ScreenName =
-  | 'home' | 'pick' | 'reveal' | 'result' | 'compat' | 'birth'
+  | 'home' | 'result' | 'compat' | 'birth'
   | 'archive';
 
 function isCompatLink(): boolean {
@@ -92,7 +89,7 @@ export default function App() {
   // 그래서 지나온 길을 쌓아두고 그대로 되짚는다.
   const backStack = useRef<ScreenName[]>([]);
   // 거쳐 가기만 하는 화면은 쌓지 않는다. 되돌아가면 곧바로 다시 앞으로 가버린다.
-  const PASS_THROUGH: ScreenName[] = ['reveal'];
+  const PASS_THROUGH: ScreenName[] = [];
 
   function setScreen(next: ScreenName) {
     setScreenRaw((cur) => {
@@ -138,7 +135,7 @@ export default function App() {
   // 기다리게 된다 - 문서가 '나쁜 예' 로 든 모양이 정확히 그거다.
   useEffect(() => {
     // 쪽지 광고는 대화창 안에서 뜬다(12-07). 홈과 결과에서 미리 불러 둔다
-    if (screen === 'pick' || screen === 'home' || screen === 'birth') preloadAd('note');
+    if (screen === 'home' || screen === 'birth') preloadAd('note');
     else if (screen === 'result') { preloadAd('concern'); preloadAd('note'); }
     else if (screen === 'compat') preloadAd('compat');
   }, [screen]);
@@ -318,7 +315,7 @@ export default function App() {
     setNote(null);
     // 날이 바뀌었으니 지나온 길도 의미가 없다
     setScreenRaw((cur) => {
-      if (cur === 'result' || cur === 'reveal') {
+      if (cur === 'result') {
         backStack.current = [];
         return 'home';
       }
@@ -408,9 +405,9 @@ export default function App() {
     }
   }
 
-  // mode: pick 은 예전 쪽지 고르기 화면, arrive 는 까치가 대화창에서 물어 오는 길(광고도 대화창에서),
+  // mode: arrive 는 까치가 대화창에서 물어 오는 길(광고도 대화창에서),
   // switch 는 대화 중에 분야만 바꾸는 길(광고는 nextFromChat 이 먼저 띄웠다)
-  async function handlePick(pickedAll: Note[], mode: 'pick' | 'arrive' | 'switch' = 'pick') {
+  async function handlePick(pickedAll: Note[], mode: 'arrive' | 'switch' = 'arrive') {
     // 한 장만 고른다. 배열로 받는 건 화면 쪽 신호 모양을 그대로 쓰기 위해서다.
     const picked = pickedAll[0];
     if (!picked || busy || !fortuneType || !mood) return;
@@ -427,14 +424,7 @@ export default function App() {
         birth: birthInput,
       });
       setResult(generated);
-      if (mode === 'pick') {
-        // 쪽지 오픈 모션(0.5s)을 보여준 뒤 몽글 로딩 연출로 전환.
-        await wait(550);
-        setScreen('reveal');
-        await wait(1400);
-        // 로딩 멘트 마지막을 읽을 틈을 주고 광고를 띄운다 - 예고 없이 뜨면 이상하다는 실기기 지적.
-        await noteAd(1200);
-      } else if (mode === 'arrive') {
+      if (mode === 'arrive') {
         // 쪽지 고르기·로딩 화면 없이 결과 대화창이 바로 열리고, 까치가 '물어 올게요' 와 광고 예고를 말한 뒤 광고(12-07 사장님)
         setArriving(true);
         backStack.current = [];
@@ -483,8 +473,9 @@ export default function App() {
       }
     } catch (e) {
       reportError('handlePick', e);
-      flash('쪽지를 열지 못했어요. 다시 골라 주세요');
-      setScreen('pick');
+      // 옛 쪽지 고르기 화면으로 보내던 자리. 그 화면은 없앴다(12-10). 홈에서 다시 연다
+      flash('쪽지를 열지 못했어요. 다시 열어 주세요');
+      goHome();
     } finally {
       setArriving(false);
       setBusy(false);
@@ -889,24 +880,6 @@ export default function App() {
         />
       ) : null}
 
-      {screen === 'reveal' && fortuneType && (
-        <RevealScreen fortuneType={fortuneType} special={result?.rarity.special} adNext={noteAdNext} />
-      )}
-
-      {screen === 'pick' && (
-        <NotePickScreen
-          notes={shownNotes}
-          spin={spin + drawNonce * 13}
-          busy={busy}
-          openingId={busy ? note?.id : undefined}
-          fortuneLabel={fortuneType ? FORTUNE_LABEL[fortuneType] : ''}
-          personal={notePick.personal}
-          adNext={noteAdNext}
-          onPick={handlePick}
-          onBack={() => goBack()}
-        />
-      )}
-
       {screen === 'result' && result && note && (
         <ResultScreen
           result={result}
@@ -957,7 +930,7 @@ export default function App() {
         <AppLayout onBack={() => goBack()} title="오늘의 쪽지">
           <div className="empty-state">
             <p className="empty-state__title">쪽지를 불러오지 못했어요</p>
-            <p className="empty-state__desc">처음 화면에서 쪽지를 다시 뽑아 주세요.</p>
+            <p className="empty-state__desc">처음 화면에서 오늘 쪽지를 다시 열어 주세요.</p>
             <button
               type="button"
               className="btn btn--primary"
