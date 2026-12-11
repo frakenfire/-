@@ -16,7 +16,7 @@ const answerFollow = async () => {
   followLine = t.split('\n').filter((l) => /이야기에서 .+ 했죠\.$/.test(l))[0] ?? followLine;
   await f.first().click(); await page.waitForTimeout(900);
   // 12-10: 답한 뒤 그 이야기를 이어 갈지 묻는다. 이 시험은 분야를 직접 고르는 길을 보므로 쪽지 먼저 볼래를 누른다
-  const n = page.locator('.kc--next .kc-pick', { hasText: '오늘 쪽지 먼저 볼래' }); await n.first().waitFor({ timeout: 8000 }).catch(() => {}); if (await n.count()) { await n.first().click(); await page.waitForTimeout(900); }
+  const n = page.locator('.kc--next .kc-pick', { hasText: '다른 거 물어볼래' }); await n.first().waitFor({ timeout: 8000 }).catch(() => {}); if (await n.count()) { await n.first().click(); await page.waitForTimeout(900); }
 };
 const goTalk = async () => { await answerFollow(); const g = page.locator('.kc--next .kc-pick', { hasText: '고민 이야기할래' }); await g.first().waitFor({ timeout: 8000 }).catch(() => {}); if (await g.count()) { await g.first().click(); await page.waitForTimeout(900); } };
 async function open(ci, oi) {

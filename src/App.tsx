@@ -664,9 +664,10 @@ export default function App() {
   function startFromHome(c?: ConcernKey | 'none') {
     // 오늘 쪽지를 이미 받았으면 그 대화창을 다시 연다. 거기서 까치가 분야를 묻는다(12-07: 다른 창으로 가지 않게)
     if (!c && loadTodayDraw(dateKey, null)) { setSelfAsk(false); reopenToday(null); return; }
-    // 넣어둔 정보가 있으면 그걸로 볼지 새로 넣을지 먼저 묻는다
+    // 넣어둔 정보가 있으면 그걸로 볼지 새로 넣을지 먼저 묻는다.
+    // 12-11 사장님: 홈 위에 '지금은 OO님 정보로 보고 있어요 / 변경' 이 이미 있는데 열 때 또 물었다. 이름이 있으면 바로 연다
     if (birthReady) {
-      setAskWho(true);
+      if (birth?.name) startDraw(); else setAskWho(true);
       return;
     }
     setNewPerson(false);

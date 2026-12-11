@@ -274,7 +274,7 @@ export function BirthScreen({ initial, onSave, onClear, onBack, inFlow = false, 
           </span>
         ) : (
           <span className="field__hint" id="birth-name-hint">
-            입력한 이름으로 이름 풀이도 함께 볼 수 있어요.
+            까치가 이 이름을 부르며 이야기해요.
           </span>
         )}
       </label>

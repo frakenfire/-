@@ -353,6 +353,7 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
           onNext={onNext}
           drawn={drawn}
           cont={past.length > 0}
+          seen={past.some((t) => t.ck.includes('/'))}
           adNext={adNext}
         />
         </>
@@ -522,7 +523,8 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
         <p className="rn-left">
           <Icon name="lock" size={16} /> <b className="num">{Math.floor(leftMin / 60)}</b>시간 <b className="num">{leftMin % 60}</b>분 뒤에 열려요
         </p>
-        {onAskNoti ? (
+        {/* 12-11: 대화 안에서 까치가 알림을 따로 묻는다. 아래에 같은 버튼을 또 두지 않는다 */}
+        {onAskNoti && !chatMode && !noneChat ? (
           <button type="button" className="btn btn--weak tmr__btn" onClick={() => void onAskNoti()}>
             매일 오전 10시, 새 쪽지 알림 받기
           </button>

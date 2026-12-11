@@ -48,7 +48,7 @@ test('알림 줄은 템플릿이 채워져야 뜬다', () => {
 
   const screen = readFileSync(new URL('../screens/ResultScreen.tsx', import.meta.url), 'utf8');
   // 줄을 그리는 조건이 onAskNoti 에 달려 있어야 한다 (App 이 canAskNotification 으로 준다)
-  assert.match(screen, /\{onAskNoti \? \(/);
+  assert.match(screen, /\{onAskNoti(?: && !chatMode && !noneChat)? \? \(/);
   // 무엇을 묻는지 문구로 분명해야 한다. 그냥 '알림 받기' 면 왜 받는지가 없다.
   assert.match(screen, /매일 오전 10시, 새 쪽지 알림 받기/);
 });

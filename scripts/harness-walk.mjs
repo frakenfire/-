@@ -175,7 +175,7 @@ await snap('다음 날 홈');
 await press(page.getByRole('button', { name: /까치랑 이야기하기|쪽지 열기/ }), '다음 날 쪽지');
 await page.getByRole('button', { name: /정보로 볼게요/ }).click().catch(() => {});
 await sleep(3000);
-for (let n = 0; n < 4; n++) { const p = page.locator('.kc-pick').first(); if (await p.count()) { await snap(`다음 날 대화 ${n + 1}`); await p.click().catch(() => {}); await sleep(6000); } }
+for (let n = 0; n < 4; n++) { const p = page.locator('.kc-pick').first(); await p.waitFor({ timeout: 15000 }).catch(() => {}); if (await p.count()) { await snap(`다음 날 대화 ${n + 1}`); await p.click().catch(() => {}); await sleep(6000); } }
 await page.locator('.kc-pick').first().waitFor({ timeout: 40000 }).catch(() => {});
 await sleep(4000);
 await snap('다음 날 첫 대화');
