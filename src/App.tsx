@@ -834,6 +834,7 @@ export default function App() {
           archiveCount={loadHistory().length}
           recent={recentNotes().map((h) => ({ date: h.date, name: NOTES.find((x) => x.id === h.noteId)?.name ?? '쪽지', score: h.summary?.score ?? null, field: h.concernKey ? findConcern(h.concernKey as ConcernKey).shortName : '전체' }))}
           onCompat={() => setScreen('compat')}
+          adNext={noteAdNext}
           todayNoteName={todayDraw ? NOTES.find((x) => x.id === todayDraw.noteId)?.name ?? null : null}
           onReopen={(k) => { setSelfAsk(false); reopenToday(k); }}
           onAskSelf={() => { setSelfAsk(true); logEvent('self_asked', {}); reopenToday(null); }}

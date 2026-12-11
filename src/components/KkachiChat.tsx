@@ -296,16 +296,17 @@ export function Me({ text }: { text: string }) {
 }
 
 // 고를 버튼과, 언제든 대화를 끝낼 수 있는 '오늘은 그만할래'(사장님 11-25: 그만하고 싶을 때 중단할 수 있어야)
-// 이 글자로 시작하는 버튼은 광고를 보는 버튼이다(버튼에 '광고' 표시를 단다)
+// 이 글자로 시작하는 버튼은 광고를 보는 버튼이다(버튼에 '광고' 표시를 단다).
+// ad: 누르면 쪽지 광고가 이어지는 버튼에도 같은 표시를 단다. true 면 전부, 글자면 그 버튼만(12-11 반려: 예상 못 한 때 광고)
 const AD_MARK = '광고 보고 ';
 const NONE_MORE = `${AD_MARK}${AI_PER_AD}번 더 물어보기`;
 
-export function Pick({ options, onPick, onStop }: { options: string[]; onPick: (v: string) => void; onStop: (() => void) | null }) {
+export function Pick({ options, onPick, onStop, ad }: { options: string[]; onPick: (v: string) => void; onStop: (() => void) | null; ad?: boolean | string }) {
   return (
     <div className="kc-picks">
       {options.map((o) => (
         <button key={o} type="button" className="kc-pick" onClick={() => onPick(o)}>
-          {o.startsWith(AD_MARK) ? <><AdBadge label="광고" /> {o.slice(AD_MARK.length)}</> : o}
+          {o.startsWith(AD_MARK) ? <><AdBadge label="광고" /> {o.slice(AD_MARK.length)}</> : ad === true || ad === o ? <><AdBadge label="광고" /> {o}</> : o}
         </button>
       ))}
       {/* 대화 중에 다른 고민으로 가는 길(12-07 사장님: 다른 내용 하려면 어떻게 하냐). 그만두기보다 넘어가기가 하고 싶은 일이다 */}
@@ -889,7 +890,7 @@ export function KkachiChat(p: Props) {
     const oa = optionAsk(c, p.dateKey);
     bot(oa.text, KKACHI.base);
     if (leaving) { me(leaving); bot(<GoOn label={c.label} ad={!!p.adNext} />, KKACHI.happy); stopped = true; waitingNext = true; return; }
-    items.push(<Pick options={oa.options} onPick={(v) => { acted.current = true; setLeaving(v); }} onStop={null} />);
+    items.push(<Pick options={oa.options} ad={!!p.adNext} onPick={(v) => { acted.current = true; setLeaving(v); }} onStop={null} />);
     stopped = true; waitingNext = true;
   }
 
@@ -1132,7 +1133,7 @@ export function NextChat({ card, talk, ctx = '', dateKey, drawn, adNext, onNext,
       setFollowHow(v);
     }} />);
   } else if (!more && follow && !followGo && !go) {
-    items.push(<Pick options={[`${followLabel} 이야기 이어서 할래`, '다른 거 물어볼래']} onStop={null} onPick={(v) => {
+    items.push(<Pick options={[`${followLabel} 이야기 이어서 할래`, '다른 거 물어볼래']} ad={adNext && followOpt ? `${followLabel} 이야기 이어서 할래` : undefined} onStop={null} onPick={(v) => {
       acted.current = true;
       const g = v === '다른 거 물어볼래' ? 'note' : 'talk';
       saveTalk(`followGo:${dateKey}`, g); setFollowGo(g);
@@ -1193,7 +1194,7 @@ export function NextChat({ card, talk, ctx = '', dateKey, drawn, adNext, onNext,
   if (!go) { /* 궁금한 것을 묻는 중 */ } else if (!c) items.push(<Pick options={CONCERNS.map((x) => x.label)} onStop={null} onPick={(v) => { acted.current = true; setKey(CONCERNS.find((x) => x.label === v)!.key); }} />);
   else if (followGo === 'talk' && !more) {
     // 이어 가기를 골랐으면 분야 이름을 다시 말하지 않는다. 지난번 상황이 남아 있으면 그대로 잇는다
-    if (!opt) items.push(<Bot face={KKACHI.base}>{optionAsk(c, dateKey).text}</Bot>, <Pick options={optionAsk(c, dateKey).options} onStop={null} onPick={(v) => { acted.current = true; setOpt(v); }} />);
+    if (!opt) items.push(<Bot face={KKACHI.base}>{optionAsk(c, dateKey).text}</Bot>, <Pick options={optionAsk(c, dateKey).options} ad={adNext} onStop={null} onPick={(v) => { acted.current = true; setOpt(v); }} />);
     else items.push(<Bot face={KKACHI.happy}><GoOn label={c.label} ad={adNext} /></Bot>);
   } else {
     items.push(<Me text={c.label} />);
@@ -1201,7 +1202,7 @@ export function NextChat({ card, talk, ctx = '', dateKey, drawn, adNext, onNext,
     else {
       const oa = optionAsk(c, dateKey);
       items.push(<Bot face={KKACHI.base}>{oa.text}</Bot>);
-      if (!opt) items.push(<Pick options={oa.options} onStop={null} onPick={(v) => { acted.current = true; setOpt(v); }} />);
+      if (!opt) items.push(<Pick options={oa.options} ad={adNext} onStop={null} onPick={(v) => { acted.current = true; setOpt(v); }} />);
       else items.push(<Me text={opt} />, <Bot face={KKACHI.happy}><GoOn label={c.label} ad={adNext} /></Bot>);
     }
   }

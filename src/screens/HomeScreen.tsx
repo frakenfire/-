@@ -1,3 +1,4 @@
+import { AdBadge } from '../components/AdNotice.tsx';
 import { AppLayout } from '../components/AppLayout.tsx';
 import { StampCard, useCountUp } from '../components/StampCard.tsx';
 import { FeedbackCard } from '../components/FeedbackCard.tsx';
@@ -29,6 +30,8 @@ type Props = {
   zodiac: Zodiac | null;
   /** 쪽지 뽑기 시작 — 주제 고르기(1단계)로 간다 */
   onStart: (concern?: ConcernKey | 'none') => void;
+  /** 쪽지를 새로 열면 광고가 나오는 날이면 버튼에 광고 표시(12-11 반려: 예상 못 한 때 광고) */
+  adNext?: boolean;
   /** 저장된 이름·생년월일·성별 한 줄. 없으면 아직 안 넣은 것 */
   savedBirth?: string | null;
   /** 넣어 둔 이름. 있으면 맨 위 인사에 부른다(사주핑처럼 '○○님, 반가워요') */
@@ -125,6 +128,7 @@ export function HomeScreen({
   streak,
   zodiac,
   onStart,
+  adNext = false,
   savedBirth = null,
   onEditBirth,
   onArchive,
@@ -229,7 +233,7 @@ export function HomeScreen({
         <DaySummary days={days} score={null} line={zodiac ? '까치가 새 쪽지를 물고 왔어요' : glue(vibe.head)} label={zodiac ? '오늘 쪽지' : '까치의 한마디'}>
           {/* 첫 입구는 하나. 쪽지를 뽑으면 오늘 전체부터 보고 까치와 분야를 고른다(12-07) */}
           <button type="button" className="btn hd-cta" onClick={() => onStart(todayNoteName ? undefined : 'none')}>
-            {todayNoteName ? '오늘 대화 이어가기' : '오늘 쪽지 열기'}
+            {todayNoteName ? '오늘 대화 이어가기' : adNext ? <><AdBadge label="광고" /> 오늘 쪽지 열기</> : '오늘 쪽지 열기'}
           </button>
         </DaySummary>
       )}
