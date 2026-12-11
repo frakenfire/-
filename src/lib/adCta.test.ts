@@ -16,6 +16,11 @@ test('바로 광고로 가는 이어서 할래 버튼에 광고 표시', () => {
   assert.match(chat, /ad=\{adNext && followOpt \? `\$\{followLabel\} 이야기 이어서 할래`/);
 });
 
+test('처음 온 사람: 입력 화면 버튼과 정보 확인 시트에 광고 표시(74 반려)', () => {
+  assert.match(app, /ctaLabel=\{birthNext === 'concern' \|\| birthFromFlow \? \(noteAdNext \? <><AdBadge label="광고" \/> 오늘 쪽지 열기<\/>/);
+  assert.match(app, /<WhoSheet\s+ad=\{noteAdNext\}/);
+});
+
 test('홈 오늘 쪽지 열기 버튼에 광고 표시', () => {
   assert.match(home, /adNext \? <><AdBadge label="광고" \/> 오늘 쪽지 열기<\/>/);
   assert.match(app, /adNext=\{noteAdNext\}\n?\s*[\s\S]*<HomeScreen|<HomeScreen[\s\S]*?adNext=\{noteAdNext\}/);

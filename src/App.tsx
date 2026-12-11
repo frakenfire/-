@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { AdBadge } from './components/AdNotice.tsx';
 import type { FortuneResult, FortuneType, Mood, Note } from './types/fortune.ts';
 import { NOTES } from './data/notes.ts';
 import { todayKey } from './lib/dateSeed.ts';
@@ -868,6 +869,7 @@ export default function App() {
 
       {screen === 'home' && askWho && birth ? (
         <WhoSheet
+          ad={noteAdNext}
           name={birth.name ?? ''}
           detail={(birthSummary ?? '').replace(`${birth.name}, `, '')}
           onUseSaved={() => {
@@ -916,7 +918,7 @@ export default function App() {
           initial={newPerson ? null : birth}
           spin={spin}
           inFlow={birthFromFlow || birthNext === 'concern'}
-          ctaLabel={birthNext === 'concern' || birthFromFlow ? '다음' : '저장'}
+          ctaLabel={birthNext === 'concern' || birthFromFlow ? (noteAdNext ? <><AdBadge label="광고" /> 오늘 쪽지 열기</> : '다음') : '저장'}
           onSave={handleSaveBirth}
           onClear={birth && !newPerson ? handleDeleteBirth : undefined}
           onBack={() => {

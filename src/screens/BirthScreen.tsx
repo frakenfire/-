@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { AppLayout } from '../components/AppLayout.tsx';
 import { WheelPicker, type WheelItem } from '../components/WheelPicker.tsx';
 import { boundaryNotice } from '../lib/fourPillars.ts';
@@ -18,7 +18,7 @@ type Props = {
   /** 뽑기 흐름 중이면 건너뛰기를 제공하고 단계 표시를 붙인다 */
   inFlow?: boolean;
   /** 아래 버튼 문구. 흐름마다 다음에 볼 게 다르다 */
-  ctaLabel?: string;
+  ctaLabel?: ReactNode;
   spin?: number;
 };
 
