@@ -3614,7 +3614,8 @@ strong {
 @keyframes wh-blink { 50% { opacity: 0; } }
 
 /* 12-08 하루 요약(점신 참고): 그제·어제·오늘 점수 선이 그려지고, 오늘 점이 튀고, 큰 점수가 올라간다. 내일은 물음표 */
-.hd { margin: 0 0 12px; padding: 20px 20px 24px; border-radius: 24px; background: var(--gray-50); }
+/* 12-11 사장님: 홈이 온통 회색. 맨 위 하루 요약 카드만 연한 파랑, 나머지 카드는 회색 그대로 */
+.hd { margin: 0 0 12px; padding: 20px 20px 24px; border-radius: 24px; background: var(--brand-soft); }
 .hd-k { display: block; font-size: 13px; line-height: 19.5px; font-weight: 600; color: var(--gray-500); }
 .hd-g { display: block; width: 100%; height: auto; margin-top: 8px; overflow: visible; }
 .hd-line { fill: none; stroke: var(--brand); stroke-width: 3; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; animation: hd-draw 0.9s ease-out 0.1s forwards; }
@@ -3633,11 +3634,11 @@ strong {
 @keyframes hd-in { to { opacity: 1; } }
 .hd-x { display: grid; grid-template-columns: repeat(4, 1fr); margin-top: 4px; text-align: center; }
 .hd-x span, .hd-q { justify-self: center; min-height: 28px; padding: 3px 10px; border-radius: 999px; font-size: 13px; line-height: 19.5px; font-weight: 600; color: var(--gray-500); }
-.hd-x .hd-x--on { color: var(--brand-strong); background: var(--brand-soft); }
+.hd-x .hd-x--on { color: var(--brand-strong); background: var(--white); }
 .hd-x span:first-child:nth-last-child(2) { grid-column: 3; }
 .hd-x span:first-child:nth-last-child(3) { grid-column: 2; }
 .hd-q { display: inline-flex; align-items: center; gap: 4px; border: 0; background: none; font-family: inherit; cursor: pointer; }
-.hd-q b { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--gray-200); color: var(--gray-600); font-size: 13px; line-height: 1; }
+.hd-q b { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--white); color: var(--gray-600); font-size: 13px; line-height: 1; }
 .hd-tip { margin: 8px 0 0; padding: 10px 12px; border-radius: 12px; background: var(--white); font-size: 13px; line-height: 19.5px; font-weight: 600; color: var(--gray-700); text-align: center; animation: hd-in 0.2s ease-out; }
 .hd-main { display: flex; align-items: flex-end; justify-content: space-between; margin: 12px 0 8px; }
 .hd-n { font-size: 56px; line-height: 64px; font-weight: 700; letter-spacing: -2px; color: var(--gray-900); }
@@ -3703,7 +3704,7 @@ div:has(> .kc-row:not(.kc-row--me)) + div > .kc-row:not(.kc-row--me) > .kc-face 
 /* 하루 요약 카드 제목은 다른 카드(출석체크·까치에게 물어보기)와 같은 20(12-09 사장님: 폰트 사이즈 한번 더) */
 .hd-t { margin: 0; font-size: 20px; line-height: 29px; font-weight: 700; color: var(--gray-900); }
 .hd .wh-text { font-size: 20px; line-height: 29px; }
-.hd-n--q { color: var(--gray-300); }
+.hd-n--q { color: var(--brand); opacity: 0.4; }
 .hd-bird { width: 88px; height: 88px; object-fit: contain; animation: ih-bob 2.8s ease-in-out infinite; }
 .hd-cta { width: 100%; margin-top: 20px; border: 0; border-radius: 16px; background: var(--brand); color: var(--white); font-size: 17px; line-height: 25.5px; cursor: pointer; }
 .hd-cta:active { background: var(--brand-strong); }
