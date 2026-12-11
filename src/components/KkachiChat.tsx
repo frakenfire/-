@@ -492,7 +492,9 @@ export function KkachiChat(p: Props) {
     const spot = same ? sameWhy(dir) : '';
     const scenePool = optPool.length ? optPool : WHY_CHANGE[p.concernKey]?.[g]?.[dir] ?? [];
     const sceneLine = scenePool.length ? scenePool[Number(p.dateKey.replace(/-/g, '')) % scenePool.length] : line;
-    return spot ? `${head} ${spot} ${sceneLine}` : `${head} ${line}`;
+    // 같은 날 두 번째 분야부터는 날 이야기(head)를 빼고 이 분야 이유만. 분야마다 같은 첫 줄이 되풀이됐다(12-11)
+    const h = p.seen ? '' : `${head} `;
+    return spot ? `${h}${spot} ${sceneLine}` : `${h}${line}`;
   };
 
   // 쪽지 아래 '이어서 물어보기 좋은 질문'. 사주핑처럼 답 내용에 붙은 구체적인 질문을 띄우고,
@@ -781,7 +783,8 @@ export function KkachiChat(p: Props) {
     me(qOf(k));
     const t = turns.find((x) => x.k === k);
     const names = k === 'do' ? doList : k === 'dont' ? dontList : null;
-    if (t && names) bot(ai[k] || pending === k ? <><span className="kc-s">{k === 'do' ? '오늘 할 일은 이거예요.' : '오늘 하지 말아야 할 일은 이거예요.'}</span><ul className={k === 'do' ? 'kc-note__list' : 'kc-note__list kc-note__list--no'}>{names.map((n) => <li key={n}>{n}</li>)}</ul></> : t.say);
+    // 할 일 목록은 바로 위 쪽지에 있고 AI 답이 항목마다 이름을 짚어 설명한다. 목록을 다시 늘어놓지 않는다(12-11 사장님: 본 걸 또 보여 준다)
+    if (t && names && !ai[k] && pending !== k) bot(t.say);
     if (pending === k) { if (!stopped) { items.push(<Typing />); stopped = true; } break; }
     if (ai[k]) bot(<Lines text={ai[k]} stagger={fresh.current.has(k)} />);
     else if (t && !names) bot(t.say);
