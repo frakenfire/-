@@ -195,29 +195,32 @@ export function reportError(where: string, error: unknown): void {
 const PROMO_CODE: string = '01M8WVDQ6YC8D5Z4PCX468MQ60';
 export const promoOn = (): boolean => PROMO_CODE !== '';
 
-/** 오늘 몫의 토스 포인트를 준다(amount 가 0 이면 안 준다). 오늘 이미 받았으면 다시 부르지 않는다. 받은 합계는 기기에 적어 홈에 보여 준다 */
-export async function givePointToday(dateKey: string, amount: number): Promise<{ ok: boolean; tried: boolean; total: number }> {
+/** 오늘 몫의 토스 포인트를 준다(amount 가 0 이면 안 준다). 오늘 이미 받았으면 다시 부르지 않는다. 받은 합계는 기기에 적어 홈에 보여 준다.
+ *  why: 실패하면 토스가 돌려준 이유(errorCode, message). 부른 쪽이 의견 시트에 남긴다(12-14 사장님: 실패 기록도 남게) */
+export async function givePointToday(dateKey: string, amount: number): Promise<{ ok: boolean; tried: boolean; total: number; why: string }> {
   const total = Number(safeLoad('pointTotal') ?? 0);
-  if (!promoOn() || amount <= 0 || safeLoad('pointDay') === dateKey) return { ok: false, tried: false, total };
-  const r = await grantPoints(amount);
-  if (r !== 'ok') return { ok: false, tried: r === 'fail', total };
+  if (!promoOn() || amount <= 0 || safeLoad('pointDay') === dateKey) return { ok: false, tried: false, total, why: '' };
+  const g = await grantPoints(amount);
+  logEvent('point_grant', { result: g.r, amount, why: g.why.slice(0, 200) });
+  if (g.r !== 'ok') return { ok: false, tried: g.r === 'fail', total, why: g.why };
   safeSave('pointDay', dateKey);
   safeSave('pointTotal', String(total + amount));
-  return { ok: true, tried: true, total: total + amount };
+  return { ok: true, tried: true, total: total + amount, why: '' };
 }
 export const pointTotal = (): number => Number(safeLoad('pointTotal') ?? 0);
 const safeLoad = (k: string) => { try { return window.localStorage.getItem(`kkachiPoint:${k}`); } catch { return null; } };
 const safeSave = (k: string, v: string) => { try { window.localStorage.setItem(`kkachiPoint:${k}`, v); } catch { /* 저장이 막혀도 지급은 됐다 */ } };
 
-/** 토스 포인트를 준다. 성공이면 'ok'. 실패는 반환값으로 온다(throw 하지 않는다) */
-async function grantPoints(amount: number): Promise<'ok' | 'fail' | 'unsupported'> {
-  if (!promoOn() || !supported(tossGrantPromotionReward)) return 'unsupported';
+/** 토스 포인트를 준다. 성공이면 'ok'. 실패는 반환값으로 온다(throw 하지 않는다). why 는 실패 이유 */
+async function grantPoints(amount: number): Promise<{ r: 'ok' | 'fail' | 'unsupported'; why: string }> {
+  if (!promoOn() || !supported(tossGrantPromotionReward)) return { r: 'unsupported', why: '' };
   try {
     const r = await tossGrantPromotionReward({ params: { promotionCode: PROMO_CODE, amount } });
-    if (r === undefined) return 'unsupported';
-    return typeof r === 'object' && 'key' in r ? 'ok' : 'fail';
-  } catch {
-    return 'fail';
+    if (r === undefined) return { r: 'unsupported', why: '토스 앱 버전이 낮음' };
+    if (typeof r === 'object' && 'key' in r) return { r: 'ok', why: '' };
+    return { r: 'fail', why: typeof r === 'object' ? JSON.stringify(r) : String(r) };
+  } catch (e) {
+    return { r: 'fail', why: `throw: ${e instanceof Error ? e.message : String(e)}` };
   }
 }
 

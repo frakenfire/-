@@ -34,6 +34,7 @@ import { LUCK_NAME } from './data/scoreWhyCopy.ts';
 import { GRADE_KO } from './lib/luck.ts';
 import { pointFor, nextPoint } from './lib/pointPolicy.ts';
 import { KKACHI } from './components/Mascot.tsx';
+import { sendFeedback } from './lib/feedback.ts';
 import { givePointToday, getTrustedDateKey, subscribeSafeArea, subscribeBackEvent, closeAppView, logEvent, reportError, askReview, canAskNotification, askNotificationAgreement } from './lib/toss.ts';
 import { findZodiac, ZODIACS } from './data/zodiac.ts';
 import type { Zodiac, ZodiacId } from './data/zodiac.ts';
@@ -457,7 +458,9 @@ export default function App() {
         // 그날 첫 쪽지에서 실패하면 같은 날 다음 쪽지에서 다시 보낸다(성공한 날만 기록해 하루 두 번은 안 나간다)
         if (pointFor(streakNow)) void givePointToday(dateKey, pointFor(streakNow)).then((r) => {
           if (r.ok) setReward({ won: pointFor(streakNow), streak: streakNow, total: r.total });
-          else if (r.tried) flash('토스 포인트 지급이 늦어지고 있어요. 오늘 쪽지를 한 번 더 받으면 다시 보내 드려요');
+          // 실패는 사장님 의견 시트에 한 줄 남긴다(토스가 돌려준 이유 그대로, 토스 앱 버전이 낮아 못 준 것도). 브라우저는 이유가 비어 안 남는다
+          if (!r.ok && r.why) void sendFeedback({ kind: 'point', text: `포인트 지급 실패: ${r.why}`, note: `연속 ${streakNow}일째 ${pointFor(streakNow)}원` });
+          if (r.tried && !r.ok) flash('토스 포인트 지급이 늦어지고 있어요. 오늘 쪽지를 한 번 더 받으면 다시 보내 드려요');
         });
         const fresh = { date: dateKey, done: [], total: 5, concern: concernKey };
         saveTodayChecks(fresh);

@@ -6,7 +6,7 @@ import { logEvent } from './toss.ts';
 const FEEDBACK_URL = 'https://script.google.com/macros/s/AKfycbxz9MZyB28DrkXJGwXxG5oxkvfMOmHle5wCcp3iDcelvLhgU17aKhYYxOSDJWu4ZL4n/exec';
 
 export type Feedback = {
-  kind: 'result' | 'general';
+  kind: 'result' | 'general' | 'point';
   /** 결과 화면 평가. 별점 '1점'~'5점'(12-01부터. 예전 값 good/bad 는 시트 스크립트가 글로 바꾼다) */
   vote?: string;
   text?: string;
