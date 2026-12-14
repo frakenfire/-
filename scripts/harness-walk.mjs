@@ -151,7 +151,7 @@ await page.locator('button.btn--primary').click();
 await page.locator('.kc--next .kc-pick').first().waitFor({ timeout: 40000 });
 await snap('첫 쪽지 대화');
 for (let n = 0; n < 3; n++) {
-  const p = page.locator('.kc--next .kc-pick').filter({ hasNotText: /고민 이야기할래|광고|오늘은 여기까지/ });
+  const p = page.locator('.kc--next .kc-pick').filter({ hasNotText: /고민 이야기할래|더 볼래|다른 분야 볼래|광고|오늘은 여기까지/ });
   if (!(await p.count())) break;
   await p.first().click(); await sleep(10000);
 }
@@ -160,7 +160,7 @@ await snap('첫 쪽지 질문 누른 뒤');
 // 2) 여섯 분야를 대화에서 차례로. 끝인사 뒤 '다른 분야도' 고르기 → 상황 하나 → 새 쪽지
 const FIELDS = ['연애와 결혼', '돈', '일과 이직', '사람 관계', '건강과 컨디션', '마음'];
 const countText = (t) => page.evaluate((x) => document.body.innerText.split(x).length - 1, t);
-await press(page.locator('.kc--next .kc-pick', { hasText: '고민 이야기할래' }), '고민 이야기할래');
+await press(page.locator('.kc--next .kc-pick', { hasText: '다른 분야 볼래' }), '다른 분야 볼래');
 for (const f of FIELDS) {
   const notes0 = await page.locator('.kc-note__q').count();
   const fp = page.locator('.kc-pick', { hasText: new RegExp(`^${f}$`) }).last();
@@ -238,7 +238,7 @@ writeFileSync(`${out}/flags.txt`, [...new Set(flags), ...errors].join('\n') || '
 const FUNNEL = [
   ['1 첫 홈', /홈\(처음|^쪽지 열기$/],
   ['2 생일 입력', /생년월일/],
-  ['3 첫 쪽지 대화', /첫 쪽지|고민 이야기할래/],
+  ['3 첫 쪽지 대화', /첫 쪽지|다른 분야 볼래/],
   ['4 분야 대화', /연애|돈|일과|사람 관계|건강|마음|분야/],
   ['5 홈 칩', /홈 칩/],
   ['6 궁합', /궁합/],

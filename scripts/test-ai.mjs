@@ -4,7 +4,7 @@ import { chromium } from 'playwright-core';
 const b = await chromium.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe' });
 const page = await b.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 const sleep = (ms) => page.waitForTimeout(ms);
-const goTalk = async () => { const g = page.locator('.kc--next .kc-pick', { hasText: '고민 이야기할래' }); await g.first().waitFor({ timeout: 8000 }).catch(() => {}); if (await g.count()) { await g.first().click(); await page.waitForTimeout(900); } };
+const goTalk = async () => { const g = page.locator('.kc--next .kc-pick', { hasText: '다른 분야 볼래' }); await g.first().waitFor({ timeout: 8000 }).catch(() => {}); if (await g.count()) { await g.first().click(); await page.waitForTimeout(900); } };
 const errs = [];
 page.on('pageerror', (e) => errs.push(String(e)));
 let fails = 0;

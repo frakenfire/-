@@ -24,7 +24,7 @@ await page.getByLabel('생년월일', { exact: true }).fill('19950101');
 await page.getByRole('button', { name: /태어난 시각을 몰라요/ }).click();
 await page.locator('button.btn--primary').click();
 await page.locator('.kc--next .kc-pick').first().waitFor({ timeout: 40000 }); await sleep(800);
-await page.locator('.kc--next .kc-pick', { hasText: '고민 이야기할래' }).click(); await sleep(1500);
+await page.locator('.kc--next .kc-pick', { hasText: '다른 분야 볼래' }).click(); await sleep(1500);
 await page.locator('.kc--next .kc-pick', { hasText: '일과 이직' }).click(); await sleep(1500);
 await page.locator('.kc--next .kc-pick').first().click();
 await film('go', 22, 400);

@@ -9,7 +9,7 @@ page.on('pageerror', (e) => errors.push(e.message.slice(0, 120)));
 const sleep = (ms) => page.waitForTimeout(ms);
 let fails = 0;
 const check = (ok, msg) => { console.log(ok ? '  통과' : '  실패', msg); if (!ok) fails++; };
-const goTalk = async () => { const g = page.locator('.kc--next .kc-pick', { hasText: '고민 이야기할래' }); await g.first().waitFor({ timeout: 8000 }).catch(() => {}); if (await g.count()) { await g.first().click(); await page.waitForTimeout(900); } };
+const goTalk = async () => { const g = page.locator('.kc--next .kc-pick', { hasText: '다른 분야 볼래' }); await g.first().waitFor({ timeout: 8000 }).catch(() => {}); if (await g.count()) { await g.first().click(); await page.waitForTimeout(900); } };
 const noteQ = () => page.evaluate(() => document.querySelector('.kc:not(.kc--past) .kc-note__q')?.textContent ?? '');
 const chatText = () => page.evaluate(() => document.querySelector('.kc:not(.kc--past)')?.innerText ?? '');
 const pickCount = () => page.locator('.kc:not(.kc--past) .kc-pick').count();
