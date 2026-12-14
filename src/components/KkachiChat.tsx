@@ -152,8 +152,8 @@ const GO_TALK = '고민 이야기할래';
 // 첫 대화 버튼은 쪽지에서 짚은 가장 높은·낮은 분야를 바로 꺼낸다. '고민 이야기할래' 뒤에 숨어 분야별 이야기를 못 찾았다(12-14 사장님)
 const OTHER_FIELD = '다른 분야 볼래';
 const fieldBtn = (k: ConcernKey) => `${LUCK_NAME[k]} 더 볼래`;
-// 첫 쪽지 대화의 AI 질문. 무료 수는 고민 대화보다 적게 둔다(AI 값이 영업이익 40% 안에 들게)
-const NONE_FREE = 2;
+// 첫 쪽지 대화의 AI 질문 무료 수. 원래 2번(AI 값이 영업이익 40% 안에 들게)이었다
+const NONE_FREE = 5; // 3번 묻고 바로 광고는 너무 짧다(12-14 사장님): 분야 대화와 같은 5번
 // claude.ai 아티팩트 미리보기는 바깥 서버로 나가는 요청을 막는다. 거기서는 다시 눌러도 소용없으니 사실대로 말한다(12-09)
 const FAIL_LINES = (globalThis as { __TN_PREVIEW?: number }).__TN_PREVIEW
   ? ['미리보기 화면에서는 AI 답을 받아 올 수 없어요.', '토스 앱에서 열면 바로 답해요.']
