@@ -32,7 +32,8 @@ import { personaOf } from './data/todayPersona.ts';
 import { GRADE } from './lib/gradeWords.ts';
 import { LUCK_NAME } from './data/scoreWhyCopy.ts';
 import { GRADE_KO } from './lib/luck.ts';
-import { pointFor } from './lib/pointPolicy.ts';
+import { pointFor, nextPoint } from './lib/pointPolicy.ts';
+import { KKACHI } from './components/Mascot.tsx';
 import { givePointToday, getTrustedDateKey, subscribeSafeArea, subscribeBackEvent, closeAppView, logEvent, reportError, askReview, canAskNotification, askNotificationAgreement } from './lib/toss.ts';
 import { findZodiac, ZODIACS } from './data/zodiac.ts';
 import type { Zodiac, ZodiacId } from './data/zodiac.ts';
@@ -150,6 +151,8 @@ export default function App() {
   // 까치가 쪽지를 물어 오는 중(광고 앞). 결과 대화창에 그 말풍선만 띄운다
   const [arriving, setArriving] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+  // 포인트 받은 순간은 토스트 대신 아래 시트로(12-14 사장님: 1.8초 검은 말풍선은 줄바꿈도 토스 느낌도 없다)
+  const [reward, setReward] = useState<{ won: number; streak: number; total: number } | null>(null);
 
   const [fortuneType, setFortuneType] = useState<FortuneType | null>(null);
   const [mood, setMood] = useState<Mood | null>(null);
@@ -453,7 +456,7 @@ export default function App() {
         // 연속 출석 3일째, 7일째면 토스 포인트를 준다(12-03, pointPolicy). 실패해도 쪽지는 그대로 열린다.
         // 그날 첫 쪽지에서 실패하면 같은 날 다음 쪽지에서 다시 보낸다(성공한 날만 기록해 하루 두 번은 안 나간다)
         if (pointFor(streakNow)) void givePointToday(dateKey, pointFor(streakNow)).then((r) => {
-          if (r.ok) flash(`연속 ${streakNow}일째라 토스 포인트 ${pointFor(streakNow)}원을 받았어요. 지금까지 받은 토스 포인트는 ${r.total}원이에요`);
+          if (r.ok) setReward({ won: pointFor(streakNow), streak: streakNow, total: r.total });
           else if (r.tried) flash('토스 포인트 지급이 늦어지고 있어요. 오늘 쪽지를 한 번 더 받으면 다시 보내 드려요');
         });
         const fresh = { date: dateKey, done: [], total: 5, concern: concernKey };
@@ -980,6 +983,23 @@ export default function App() {
 
 
       {toast && <div className="toast">{toast}</div>}
+      {reward && (() => {
+        const np = nextPoint(reward.streak, true);
+        return (
+          <div className="who-sheet" role="dialog" aria-modal="true" aria-labelledby="reward-title" onClick={() => setReward(null)}>
+            <div className="who-sheet__panel reward-sheet" onClick={(e) => e.stopPropagation()}>
+              <img className="reward-sheet__art" src={KKACHI.happy} alt="" />
+              <h2 className="who-sheet__title" id="reward-title">토스 포인트 {reward.won}원을 받았어요</h2>
+              <div className="who-sheet__sub">
+                <p>연속 {reward.streak}일째 쪽지를 받았어요.</p>
+                {np.won ? <p>연속 {np.day}일째에는 {np.won}원을 드려요.</p> : null}
+                <p>지금까지 받은 포인트는 {reward.total}원이에요.</p>
+              </div>
+              <button type="button" className="btn btn--primary" onClick={() => setReward(null)}>확인</button>
+            </div>
+          </div>
+        );
+      })()}
     </>
   );
 }
