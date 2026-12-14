@@ -54,6 +54,54 @@ async function shapeFlags() {
       }
       if (el.matches('button') && !el.textContent.trim() && !el.getAttribute('aria-label')) out.push(`글 없는 버튼에 이름표 없음: ${el.className}`);
     }
+    // 76 반려(12-14): 떠 있는 동그란 버튼이 쪽지 글을 덮었다. 글 위에 올라탄 것, 글끼리 겹친 것, 잘린 글을 찾는다
+    const texts = [...document.querySelectorAll('body *')].filter((el) => {
+      if (el.closest('[aria-hidden="true"], svg, .ait-devtools, .ait-panel-root')) return false;
+      if (![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) return false;
+      const r = el.getBoundingClientRect();
+      return r.width && r.height && r.bottom > 0 && r.top < innerHeight && getComputedStyle(el).visibility !== 'hidden' && +getComputedStyle(el).opacity > 0;
+    });
+    const boxOf = (el) => { const g = document.createRange(); g.selectNodeContents(el); return [...g.getClientRects()].filter((q) => q.width && q.height); };
+    const hit = (a, b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
+    const modal = (el) => el.closest('[role="dialog"], .who-sheet, .sheet, .toast');
+    const stuck = (el) => { for (let e = el; e && e !== document.body; e = e.parentElement) if (/sticky|fixed/.test(getComputedStyle(e).position)) return true; return false; };
+    const seen = (a, c, q, w) => { const x = (Math.max(q.left, w.left) + Math.min(q.right, w.right)) / 2, y = (Math.max(q.top, w.top) + Math.min(q.bottom, w.bottom)) / 2; if (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) return false; const at = document.elementsFromPoint(x, y); return at.some((e) => a.contains(e) || e === a) && at.some((e) => c.contains(e) || e === c); };
+    for (const fl of document.querySelectorAll('body *')) {
+      const pos = getComputedStyle(fl).position;
+      if (pos !== 'fixed' && pos !== 'absolute') continue;
+      if (modal(fl) || fl.closest('[aria-hidden="true"], .ait-devtools, .ait-panel-root')) continue;
+      const fr = fl.getBoundingClientRect();
+      if (!fr.width || !fr.height || fr.bottom < 0 || fr.top > innerHeight) continue;
+      for (const t of texts) {
+        if (fl.contains(t) || t.contains(fl) || modal(t)) continue;
+        if (!boxOf(t).some((q) => hit(q, fr))) continue;
+        // 겹친 자리에서 맨 위에 있는 게 글 쪽이면 가린 게 아니다
+        const q = boxOf(t).find((q2) => hit(q2, fr));
+        const x = (Math.max(q.left, fr.left) + Math.min(q.right, fr.right)) / 2, y = (Math.max(q.top, fr.top) + Math.min(q.bottom, fr.bottom)) / 2; // 겹친 칸 가운데(둥근 버튼 모서리는 비어 있다)
+        const top = document.elementFromPoint(Math.min(x, innerWidth - 1), Math.min(y, innerHeight - 1));
+        if (top && (t.contains(top) || top.contains(t))) continue;
+        out.push(`글을 가림: ${fl.className || fl.tagName} 이(가) "${t.textContent.trim().slice(0, 30)}" 위에 있음`);
+      }
+    }
+    for (let i = 0; i < texts.length; i++) for (let j = i + 1; j < texts.length; j++) {
+      const a = texts[i], c = texts[j];
+      if (a.contains(c) || c.contains(a) || stuck(a) || stuck(c)) continue;
+      if (boxOf(a).some((q) => boxOf(c).some((w) => hit(q, w) && seen(a, c, q, w)))) out.push(`글끼리 겹침: "${a.textContent.trim().slice(0, 20)}" / "${c.textContent.trim().slice(0, 20)}"`);
+    }
+    for (const t of texts) {
+      const cs = getComputedStyle(t);
+      if (cs.textOverflow === 'ellipsis' || /hidden|clip/.test(cs.overflow + cs.overflowY + cs.overflowX)) {
+        if (t.scrollHeight > t.clientHeight + 1 || t.scrollWidth > t.clientWidth + 1) out.push(`글이 잘림: ${t.className || t.tagName} "${t.textContent.trim().slice(0, 30)}"`);
+      }
+      // 부모가 잘라 먹는 경우
+      for (let pEl = t.parentElement; pEl && pEl !== document.body; pEl = pEl.parentElement) {
+        const ps = getComputedStyle(pEl);
+        if (!/hidden|clip/.test(ps.overflow + ps.overflowY)) continue;
+        const pr = pEl.getBoundingClientRect(), tr = t.getBoundingClientRect();
+        if (tr.bottom > pr.bottom + 1 || tr.top < pr.top - 1) out.push(`글이 잘림(부모 ${pEl.className}): "${t.textContent.trim().slice(0, 30)}"`);
+        break;
+      }
+    }
     return out;
   }, [...SIZES]);
 }

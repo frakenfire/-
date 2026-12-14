@@ -1,5 +1,4 @@
 import { useLayoutEffect, useEffect, useRef, useState, type ReactNode } from 'react';
-import { createPortal } from 'react-dom';
 import { Mascot, KKACHI } from './Mascot.tsx';
 import type { DeepRead } from '../lib/deepRead.ts';
 import type { TodayAnswer } from '../data/todayAnswer.ts';
@@ -209,13 +208,12 @@ function Note({ children }: { children: ReactNode }) {
 
 // 메신저처럼 따라 내려간다(12-09 사장님: 대화가 나오면 자연스럽게 아래로).
 // 버튼을 눌렀거나 맨 끝을 보고 있으면 새 말풍선으로 내려 주고, 쪽지처럼 긴 칸은 머리에 맞춰 읽게 둔다.
-// 위로 올려 읽는 중이면 끌고 가지 않고 '맨 아래로' 버튼만 띄운다
+// 위로 올려 읽는 중이면 끌고 가지 않는다. 떠 있는 '맨 아래로' 버튼은 쪽지 글을 가려 반려돼 뺐다(12-14, 76 반려)
 function useFollow(boxRef: { current: HTMLElement | null }, endRef: { current: HTMLDivElement | null }, live: boolean, deps: unknown[]) {
   const pressed = useRef(live);
   const atEnd = useRef(false);
   const reading = useRef(false);
   const lastTop = useRef<number | null>(null);
-  const [below, setBelow] = useState(false);
   useEffect(() => {
     const box = boxRef.current;
     const tap = (e: Event) => { if ((e.target as Element | null)?.closest?.('button')) { pressed.current = true; reading.current = false; } };
@@ -226,7 +224,6 @@ function useFollow(boxRef: { current: HTMLElement | null }, endRef: { current: H
       lastTop.current = top;
       atEnd.current = top <= window.innerHeight + 24;
       if (atEnd.current) reading.current = false;
-      setBelow(!atEnd.current);
     };
     look();
     box?.addEventListener('click', tap, true);
@@ -239,7 +236,7 @@ function useFollow(boxRef: { current: HTMLElement | null }, endRef: { current: H
     const end = endRef.current;
     if (!last || !end) return;
     lastTop.current = end.getBoundingClientRect().top; // 글이 늘어난 건 사용자가 올린 게 아니다
-    if (!(pressed.current || atEnd.current) || reading.current) { setBelow(end.getBoundingClientRect().top > window.innerHeight + 24); return; }
+    if (!(pressed.current || atEnd.current) || reading.current) return;
     if (last.getBoundingClientRect().height > window.innerHeight * 0.55) {
       last.scrollIntoView({ behavior: 'smooth', block: 'start' });
       reading.current = true;
@@ -249,12 +246,6 @@ function useFollow(boxRef: { current: HTMLElement | null }, endRef: { current: H
     const el = end.previousElementSibling as HTMLElement | null;
     if (el && el.getBoundingClientRect().bottom > window.innerHeight - 120) el.scrollIntoView({ behavior: 'smooth', block: 'end' });
   }, deps); // eslint-disable-line react-hooks/exhaustive-deps
-  return below;
-}
-
-function JumpDown({ endRef }: { endRef: { current: HTMLDivElement | null } }) {
-  // 대화창과 앱 몸통이 transform 을 써서 fixed 가 화면이 아니라 그 안에 붙는다. body 로 꺼내 띄운다
-  return createPortal(<button type="button" className="kc-jump" aria-label="맨 아래로" onClick={() => endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden><path d="M6 9l6 6 6-6" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></svg></button>, document.body);
 }
 
 // 오늘 앞에서 나눈 대화. 같은 대화창 위에 그대로 붙이고, 바로 위로 돌아가는 버튼을 둔다(12-09 사장님: 전 대화로 이동).
@@ -958,7 +949,7 @@ export function KkachiChat(p: Props) {
   // 처음 쪽지를 다 펼친 뒤로는 아래 '더 자세히 보기' 를 다시 감추지 않는다. 질문마다 감췄다 보였다 하면 깜박인다(12-09 사장님)
   const grown = useRef(false);
   if (shown >= total) grown.current = true;
-  const below = useFollow(boxRef, endRef, !still, [shown, total]);
+  useFollow(boxRef, endRef, !still, [shown, total]);
 
   return (
     <section ref={boxRef} className={shown < total && !still && !grown.current ? 'kc kc--growing' : 'kc'} aria-label="까치가 전하는 오늘의 쪽지" aria-live="polite">
@@ -991,7 +982,6 @@ export function KkachiChat(p: Props) {
         </div>
       ) : null}
       <div ref={endRef} className="kc-end" />
-      {below ? <JumpDown endRef={endRef} /> : null}
     </section>
   );
 }
@@ -1236,7 +1226,7 @@ export function NextChat({ card, talk, ctx = '', dateKey, drawn, adNext, onNext,
   // 처음 쪽지를 다 펼친 뒤로는 아래 '더 자세히 보기' 를 다시 감추지 않는다. 질문마다 감췄다 보였다 하면 깜박인다(12-09 사장님)
   const grown = useRef(false);
   if (shown >= total) grown.current = true;
-  const below = useFollow(boxRef, endRef, !still, [shown, pending, fail, key, opt, asked.length, ai]);
+  useFollow(boxRef, endRef, !still, [shown, pending, fail, key, opt, asked.length, ai]);
   return (
     <>
       <PastThreads past={past} onOpen={(k) => onNext(k, null)} />
@@ -1244,7 +1234,6 @@ export function NextChat({ card, talk, ctx = '', dateKey, drawn, adNext, onNext,
         {items.slice(0, shown).map((node, k) => <div key={k} className={k < still ? 'kc-item kc-still' : 'kc-item'}>{node}</div>)}
         {shown < total ? <div className="kc-item kc-wait"><Typing /></div> : null}
         <div ref={endRef} className="kc-end" />
-        {below ? <JumpDown endRef={endRef} /> : null}
       </section>
     </>
   );
