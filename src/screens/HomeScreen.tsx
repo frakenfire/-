@@ -175,7 +175,7 @@ export function HomeScreen({
       {userName && savedBirth && onEditBirth ? (
         // 12-09 사장님: 위엔 한마디, 그 밑에 '지금은 누구 정보로 보고 있어요'와 변경
         <div className="home-hero">
-          <h1 className="h1">오늘도 즐거울 수 있어요</h1>
+          <h1 className="h1">오늘의 운세</h1>
           <button type="button" className="home-me" onClick={onEditBirth}>
             <span className="home-me__b">
               <b>지금은 {userName}님 정보로 보고 있어요</b>
