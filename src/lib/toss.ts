@@ -173,7 +173,8 @@ export function logEvent(name: string, params: Record<string, unknown> = {}): vo
     };
     if (typeof fn !== 'function') return;
     if (typeof fn.isSupported === 'function' && !fn.isSupported()) return;
-    void fn({ log_name: name, log_type: 'user_event', params }).catch(() => {});
+    // log_type 은 SDK 가 받는 값('event' 등)만. 'user_event' 로 보내 9월부터 우리 이벤트가 콘솔에 하나도 안 쌓였다(12-15 포인트 점검)
+    void fn({ log_name: name, log_type: 'event', params }).catch(() => {});
   } catch {
     /* no-op */
   }
