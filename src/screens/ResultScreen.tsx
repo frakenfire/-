@@ -300,7 +300,7 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
     `하지 말아야 할 일: ${noteDonts.join(' / ')}`,
     ahead.length > 7 ? `앞으로 일주일 전체 운: ${ahead.slice(1, 8).map((d) => `${dayOf(d.date)} ${d.score}점`).join(', ')}` : '',
     goodBad.good.length === 2 ? `앞으로 한 달 좋은 날: ${dayOf(goodBad.good[0])}, ${dayOf(goodBad.good[1])}${goodBad.bad ? `, 조심할 날: ${dayOf(goodBad.bad)}` : ''}` : '',
-    ahead.length > 7 ? '타고난 성격을 묻는 질문은 일간으로 본 성격 이야기만 한다. 왜 그런 성격인지 물으면 일간 글자와 오행으로 근거를 쉽게 푼다. 오늘의 나를 물으면 그 성격이 오늘 같은 날 어떤 말과 행동으로 나오는지 말한다. 그 밖의 질문은 오늘 이야기로 시작하고, 위 날짜 자료로 이번 주나 이번 달의 좋은 날과 조심할 날도 한두 문장 섞는다. 자료에 없는 날짜와 점수는 지어내지 않는다' : '',
+    ahead.length > 7 ? '타고난 성격을 묻는 질문은 일간으로 본 성격 이야기만 한다. 왜 그런 성격인지 물으면 일간 글자와 오행으로 근거를 쉽게 푼다. 오늘의 나를 물으면 그 성격이 오늘 같은 날 어떤 말과 행동으로 나오는지 말한다. 그 밖의 질문은 오늘 이야기로 답한다. 앞으로 날짜 자료는 질문이 앞날을 묻거나 앞 답에서 아직 한 번도 안 썼을 때만 한 문장 붙인다. 앞 답에서 말한 점수와 날짜는 다시 쓰지 않는다. 자료에 없는 날짜와 점수는 지어내지 않는다' : '',
   ].filter(Boolean).join('\n');
   // 오늘 앞에서 본 다른 분야 대화(지금 대화는 빼고). 분야를 바꾸면 그 대화 위에 그대로 붙는다
   const nowCk = deep ? `${deep.concernKey}/${deep.read.optionKey ?? ''}/${note.id}` : '';

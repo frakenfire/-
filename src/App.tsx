@@ -661,6 +661,7 @@ export default function App() {
   // 기분은 묻지 않는다. 보통 기분이 기본이다.
   // 오늘 이미 연 쪽지를 광고 없이 다시 연다. 결과는 같은 입력이면 같게 계산된다.
   function reopenToday(concern?: string | null) {
+    setSelfAsk(false);
     const d = loadTodayDraw(dateKey, concern);
     const n = d ? NOTES.find((x) => x.id === d.noteId) : undefined;
     if (!d || !n) return;
@@ -694,6 +695,7 @@ export default function App() {
   }
 
   function startDraw(type: FortuneType = 'tomorrow') {
+    setSelfAsk(false);
     markVisit(dateKey);
     setSpin((v) => v + 1);
     setFortuneType(type);
@@ -855,7 +857,7 @@ export default function App() {
           adNext={noteAdNext}
           todayNoteName={todayDraw ? NOTES.find((x) => x.id === todayDraw.noteId)?.name ?? null : null}
           onReopen={(k) => { setSelfAsk(false); reopenToday(k); }}
-          onAskSelf={() => { setSelfAsk(true); logEvent('self_asked', {}); reopenToday(null); }}
+          onAskSelf={() => { logEvent('self_asked', {}); reopenToday(null); setSelfAsk(true); }}
           days={dayScores}
           todays={todayCards}
           today={todayCards.find((c) => c.key === (todayDraw?.concernKey ?? null)) ?? todayCards[0] ?? null}

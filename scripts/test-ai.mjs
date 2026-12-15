@@ -11,7 +11,7 @@ let fails = 0;
 const check = (ok, msg) => { console.log(ok ? '  통과' : '  실패', msg); if (!ok) fails++; };
 const text = () => page.evaluate(() => document.querySelector('.kc')?.innerText ?? '');
 const labels = () => page.locator('.kc-pick').allInnerTexts();
-const AD = /3번 더 물어보기/;
+const AD = /계속 물어보기/;
 await page.goto('http://localhost:5173/');
 await page.evaluate(() => localStorage.clear()); await page.reload(); await sleep(1000);
 await page.getByRole('button', { name: /쪽지 열기/ }).first().click(); await sleep(500);
@@ -55,8 +55,8 @@ const after = t.slice(t.lastIndexOf(asked[0]) + asked[0].length).trim();
 check(after.length > 30 && !/답을 가져오지 못했어요/.test(after), `질문에 AI 답이 온다: ${asked[0]} → ${after.split('\n')[0].slice(0, 60)}`);
 for (let i = 0; i < 4; i++) await askOne();
 t = await text();
-check(/무료 질문 5번을 다 썼어요/.test(t), '다섯 번 묻고 나면 광고 안내');
-check(/^▷\s*광고\s*3번 더 물어보기\|오늘은 여기까지 할게요$/.test((await labels()).join('|')), `한도 뒤 버튼(광고 표시): ${(await labels()).join(' / ')}`);
+check(/질문 3번마다 짧은 광고가 한 번 나와요/.test(t), '다섯 번 묻고 나면 중간 광고 안내');
+check(/^▷\s*광고\s*계속 물어보기\|오늘은 여기까지 할게요$/.test((await labels()).join('|')), `한도 뒤 버튼(광고 표시): ${(await labels()).join(' / ')}`);
 check((await page.locator('.kc-stop').count()) === 0, "질문 단계엔 '다른 고민 이야기할래'가 겹쳐 나오지 않는다");
 // 광고 두 번(브라우저에선 미지원 → 무료로 통과), 매번 3번씩
 for (let ad = 1; ad <= 2; ad++) {
@@ -64,7 +64,6 @@ for (let ad = 1; ad <= 2; ad++) {
   await sleep(800);
   check(/남은 질문 3번/.test(await text()), `광고 ${ad}번째 뒤 남은 질문 3번`);
   await askOne(); await askOne(); await askOne();
-  if (ad < 2) check(new RegExp(`광고는 ${2 - ad}번 더 볼 수 있어요`).test(await text()), `광고 ${ad}번째를 쓰면 남은 광고 수(${2 - ad}번)를 알려 준다`);
 }
 t = await text();
 check(/오늘 .+ 질문은 여기까지예요/.test(t) && /내일 새 쪽지가 오면 다시 5번/.test(t), '광고 두 번까지 쓰면 오늘은 끝, 내일 다시');

@@ -20,7 +20,7 @@ import { SCENE_BY_OPTION } from '../data/sceneByOption.ts';
 import type { GodGroup } from '../lib/tenGods.ts';
 import { splitSentences } from '../lib/sentences.ts';
 import { askKkachi, AI_FREE, AI_PER_AD, MAX_ADS, type AiTurn } from '../lib/kkachiAI.ts';
-import { showRewardAd, isRewarded, isUnsupportedFreePass, isNoFillFreePass } from '../lib/ads.ts';
+import { showRewardAd } from '../lib/ads.ts';
 import { AdBadge } from './AdNotice.tsx';
 import { promoOn, type NotiAgreement } from '../lib/toss.ts';
 import { POINT_CHAT } from '../lib/pointPolicy.ts';
@@ -295,7 +295,7 @@ export function Me({ text }: { text: string }) {
 // 이 글자로 시작하는 버튼은 광고를 보는 버튼이다(버튼에 '광고' 표시를 단다).
 // ad: 누르면 쪽지 광고가 이어지는 버튼에도 같은 표시를 단다. true 면 전부, 글자면 그 버튼만(12-11 반려: 예상 못 한 때 광고)
 const AD_MARK = '광고 보고 ';
-const NONE_MORE = `${AD_MARK}${AI_PER_AD}번 더 물어보기`;
+const NONE_MORE = `${AD_MARK}계속 물어보기`;
 
 export function Pick({ options, onPick, onStop, ad }: { options: string[]; onPick: (v: string) => void; onStop: (() => void) | null; ad?: boolean | string }) {
   return (
@@ -355,7 +355,6 @@ export function KkachiChat(p: Props) {
   // 질문 한도는 쪽지가 아니라 고민 하나에 하루로 센다(11-30: 쪽지를 다시 뽑으면 한도가 처음부터 다시 생겼다)
   const [bonus, setBonus] = useState(() => Number(loadTalk(`aibonus:${p.dateKey}:${p.concernKey}`) ?? 0));
   const [pending, setPending] = useState<string | null>(null);
-  const [adFail, setAdFail] = useState(false);
   const [nexts, setNexts] = useState<string[]>(() => readJson(`ainext:${p.dateKey}:${ck}`, []));
   const [failQ, setFailQ] = useState<string | null>(null);
   const fresh = useRef(new Set<string>());
@@ -745,7 +744,7 @@ export function KkachiChat(p: Props) {
     yPlan ? `지난번 까치와 정한 일: ${didOf(yPlan)}${yHow ? `(결과: ${yHow})` : ''}` : '',
     yAsked.length ? `어제 사용자가 까치에게 물었던 것: ${yAsked.join(' / ')}` : '',
   ].filter(Boolean).join('\n');
-  const MORE = `${AD_MARK}${AI_PER_AD}번 더 물어보기`;
+  const MORE = NONE_MORE;
   const qOf = (k: string) => (k.startsWith('f') ? frees[Number(k.slice(1))] ?? '' : turns.find((x) => x.k === k)?.btn ?? '');
   // 버튼 답(reacts)도 넘겨야 같은 말(일주 소개 같은)을 되풀이하지 않는다(12-02)
   const history = (): AiTurn[] => [...Object.values(reacts).map((a) => ({ q: '(까치가 물은 것에 버튼으로 답함)', a })), ...steps.filter((k) => ai[k]).map((k) => ({ q: qOf(k), a: ai[k] }))];
@@ -826,13 +825,11 @@ export function KkachiChat(p: Props) {
       bot(<><span className="kc-s">오늘 {luckName} 질문은 여기까지예요.</span><span className="kc-s">내일 새 쪽지가 오면 다시 {AI_FREE}번 물어볼 수 있어요.</span></>);
       ask([DONE], () => pushStep('done'), true);
     } else {
-      bot(<><span className="kc-s">무료 질문 {limit}번을 다 썼어요.</span><span className="kc-s">짧은 광고 하나 보면 {AI_PER_AD}번 더 물어볼 수 있어요.</span>{bonus > 0 ? <span className="kc-s">광고는 {MAX_ADS - bonus}번 더 볼 수 있어요.</span> : null}<span className="kc-s">광고 안 봐도 대화는 그대로 이어져요.</span></>);
-      if (adFail) bot('광고를 불러오지 못했어요. 한 번 더 눌러 주세요.');
+      bot(<><span className="kc-s">여기서부터는 질문 {AI_PER_AD}번마다 짧은 광고가 한 번 나와요.</span><span className="kc-s">광고를 바로 닫아도 이야기는 이어져요.</span></>);
       ask([MORE, DONE], async (v) => {
         if (v === DONE) return pushStep('done');
-        const r = await showRewardAd('concern');
-        if (isRewarded(r) || isUnsupportedFreePass(r) || isNoFillFreePass(r)) { const nb = bonus + 1; saveTalk(`aibonus:${p.dateKey}:${p.concernKey}`, String(nb)); setBonus(nb); setAdFail(false); }
-        else setAdFail(true);
+        await showRewardAd('concern');
+        const nb = bonus + 1; saveTalk(`aibonus:${p.dateKey}:${p.concernKey}`, String(nb)); setBonus(nb);
       }, true);
     }
   }
@@ -1040,25 +1037,27 @@ export function NextChat({ card, talk, ctx = '', dateKey, drawn, adNext, onNext,
   // 오늘 이미 분야 이야기를 했으면(홈 '다른 고민도 보기') 쪽지를 또 물어 오지 않는다.
   // 오늘 나눈 대화를 그대로 위에 두고, 맨 밑에서 다음 분야만 묻는다(12-07 사장님: 쪽지 두 번 물어 오면 안 된다)
   const [more] = useState(() => drawn.length > 0 && loadThread(dateKey).length > 0);
-  const [past] = useState(() => (more ? loadThread(dateKey).filter((t) => t.ck !== 'more') : []));
+  // 오늘 대화는 위에 떠 둔 것 말고 저장된 질문과 답으로 다시 그린다. 그래야 분야를 다녀와도 남은 질문이 그대로 이어진다
+  const [past] = useState(() => (more ? loadThread(dateKey).filter((t) => !['more', 'none', 'self'].includes(t.ck)) : []));
   const seenKey = `noneSeen:${dateKey}`;
   // 쪽지 카드를 먼저 주고, 궁금한 걸 눌러 물으면 까치가 답한다. 고민 이야기로 넘어가면 분야를 묻는다(12-08 사장님: 질문 티키타카)
   const askKey = selfAsk ? `noneSelfAsk:${dateKey}` : `noneAsk:${dateKey}`;
   const otherAsked = (): string[] => { try { return JSON.parse(loadTalk(selfAsk ? `noneAsk:${dateKey}` : `noneSelfAsk:${dateKey}`) ?? '[]') as string[]; } catch { return []; } };
   const [asked, setAsked] = useState<string[]>(() => { try { return JSON.parse(loadTalk(askKey) ?? '[]') as string[]; } catch { return []; } });
+  const [base] = useState(() => (more ? asked.length : 0));
+  const fresh = asked.slice(base);
   // 정해 둔 답이 없는 질문은 AI 가 쓴다. 하루 NONE_FREE 번 무료, 그다음은 광고 한 번에 AI_PER_AD 번씩 MAX_ADS 번까지(12-08 사장님: 광고 유도하되 한도)
   const readJson = <T,>(k: string, d: T): T => { try { return (JSON.parse(loadTalk(k) ?? 'null') as T) ?? d; } catch { return d; } };
   const [ai, setAi] = useState<Record<string, string>>(() => readJson(`noneAi:${dateKey}`, {}));
   const [nexts, setNexts] = useState<string[]>(() => readJson(`noneAiNext:${dateKey}`, []));
   const [bonus, setBonus] = useState(() => Number(loadTalk(`aibonus:${dateKey}:none`) ?? '0') || 0);
   const [pending, setPending] = useState<string | null>(null);
-  const [adFail, setAdFail] = useState(false);
   const [fail, setFail] = useState<string | null>(null);
   const acted = useRef(selfAsk);
   const goBtns = top.length ? [...top.map(fieldBtn), OTHER_FIELD] : [GO_TALK];
   const isGo = (q: string) => q === GO_TALK || q === OTHER_FIELD || top.some((k) => fieldBtn(k) === q);
   const isFixed = (q: string) => isGo(q) || talk.some((x) => x.q === q);
-  const direct = asked.find((q) => top.some((k) => fieldBtn(k) === q)) ?? null;
+  const direct = fresh.find((q) => top.some((k) => fieldBtn(k) === q)) ?? null;
   const curKey = key ?? top.find((k) => fieldBtn(k) === direct) ?? null;
   const c = curKey ? findConcern(curKey) : null;
   const again = !!curKey && drawn.includes(curKey);
@@ -1083,10 +1082,7 @@ export function NextChat({ card, talk, ctx = '', dateKey, drawn, adNext, onNext,
   };
   const ask = (q: string) => {
     if (q === NONE_MORE) {
-      void showRewardAd('concern').then((r) => {
-        if (isRewarded(r) || isUnsupportedFreePass(r) || isNoFillFreePass(r)) { const nb = bonus + 1; saveTalk(`aibonus:${dateKey}:none`, String(nb)); setBonus(nb); setAdFail(false); }
-        else setAdFail(true);
-      });
+      void showRewardAd('concern').then(() => { const nb = bonus + 1; saveTalk(`aibonus:${dateKey}:none`, String(nb)); setBonus(nb); });
       return;
     }
     acted.current = true;
@@ -1100,8 +1096,7 @@ export function NextChat({ card, talk, ctx = '', dateKey, drawn, adNext, onNext,
     if (!ai[SELF_Q]) void askAI(SELF_Q, asked);
   }, [selfAsk]); // eslint-disable-line react-hooks/exhaustive-deps
   const failBot = <Bot face={KKACHI.base}>{FAIL_LINES.map((t) => <span key={t} className="kc-s">{t}</span>)}</Bot>;
-  const selfTurn = (): ReactNode[] => (fail === SELF_Q ? [failBot, <Pick options={[SELF_Q]} onStop={null} onPick={ask} />] : [<div data-self><Me text={SELF_Q} /></div>, pending === SELF_Q ? <Typing /> : <Bot face={KKACHI.base}><Lines text={ai[SELF_Q] ?? ''} /></Bot>]);
-  const go = more || asked.some(isGo);
+  const go = fresh.some(isGo);
   // 답하고 나면 recentPlan 이 비므로, 오늘 처음 꺼낸 걸 적어 두고 다시 열어도 같은 대화가 보이게 한다
   const [follow] = useState(() => { const sv = readJson<ReturnType<typeof recentPlan>>(`follow:${dateKey}`, null); if (sv) return sv; const f = recentPlan(dateKey); if (f) saveTalk(`follow:${dateKey}`, JSON.stringify(f)); return f; });
   // '나에 대해'로 들어오면 어제 이야기는 묻지 않는다(12-15 사장님: 나에 대해 눌렀는데 왜 오늘 쪽지야)
@@ -1114,7 +1109,7 @@ export function NextChat({ card, talk, ctx = '', dateKey, drawn, adNext, onNext,
   const followOpt = follow ? findConcern(follow.concern).options.find((o) => o.key === follow.option)?.label ?? null : null;
   const intro = <Bot face={KKACHI.base}><span className="kc-s">{name ? `${name}님 ` : ''}사주랑 오늘 쪽지를 같이 보고 있어요.</span><span className="kc-s">궁금한 걸 고르면 제가 바로 풀어 드릴게요.</span>{ctx ? <span className="kc-s kc-hint">질문에는 AI가 답해요</span> : null}</Bot>;
   const items: ReactNode[] = more
-    ? [...(selfAsk ? selfTurn() : []), <Bot face={KKACHI.base}>다른 분야도 이야기해 볼까요?</Bot>]
+    ? selfAsk ? [<Bot face={KKACHI.base}>타고난 사주로 성격부터 이야기해 볼게요.</Bot>] : [<Bot face={KKACHI.base}>오늘 쪽지 이야기를 이어서 할게요.</Bot>, <Note>{card}</Note>]
     : selfAsk
       ? [<Bot face={KKACHI.happy}><span className="kc-s">{name ? `${name}님 ` : ''}타고난 사주로 성격부터 이야기해 볼게요.</span>{ctx ? <span className="kc-s kc-hint">질문에는 AI가 답해요</span> : null}</Bot>]
       : [
@@ -1149,7 +1144,7 @@ export function NextChat({ card, talk, ctx = '', dateKey, drawn, adNext, onNext,
       saveTalk(`followGo:${dateKey}`, g); setFollowGo(g);
       if (g === 'talk') { const next = [...asked, GO_TALK]; setAsked(next); saveTalk(askKey, JSON.stringify(next)); setKey(fw.concern); if (followOpt) setOpt(followOpt); }
     }} />);
-  } else if (!more && fg !== 'talk') {
+  } else if (more || fg !== 'talk') {
     let waiting = false;
     let notiDone = false;
     for (const q of asked) {
@@ -1198,7 +1193,7 @@ export function NextChat({ card, talk, ctx = '', dateKey, drawn, adNext, onNext,
         items.push(<Bot face={KKACHI.base}><span className="kc-s">오늘 쪽지 질문은 여기까지예요.</span><span className="kc-s">고민 이야기는 분야를 고르면 이어서 할 수 있어요.</span></Bot>);
         items.push(<Pick options={[...fixedLeft, ...goBtns]} onStop={null} onPick={ask} />);
       } else {
-        items.push(<Bot face={KKACHI.base}><span className="kc-s">무료 질문 {limit}번을 다 썼어요.</span><span className="kc-s">짧은 광고 하나 보면 {AI_PER_AD}번 더 물어볼 수 있어요.</span><span className="kc-s">광고 안 봐도 고민 이야기는 그대로 이어져요.</span>{adFail ? <span className="kc-s">광고를 불러오지 못했어요. 한 번 더 눌러 주세요.</span> : null}</Bot>);
+        items.push(<Bot face={KKACHI.base}><span className="kc-s">여기서부터는 질문 {AI_PER_AD}번마다 짧은 광고가 한 번 나와요.</span><span className="kc-s">광고를 바로 닫아도 이야기는 이어져요.</span></Bot>);
         items.push(<Pick options={[...fixedLeft, NONE_MORE, ...goBtns]} onStop={null} onPick={ask} />);
       }
     } else if (direct) items.push(<Me text={direct} />);
@@ -1210,7 +1205,7 @@ export function NextChat({ card, talk, ctx = '', dateKey, drawn, adNext, onNext,
     if (!opt) items.push(<Bot face={KKACHI.base}>{optionAsk(c, dateKey).text}</Bot>, <Pick options={optionAsk(c, dateKey).options} ad={adNext} onStop={null} onPick={(v) => { acted.current = true; setOpt(v); }} />);
     else items.push(<Bot face={KKACHI.happy}><GoOn label={c.label} ad={adNext} /></Bot>);
   } else {
-    if (!direct || more) items.push(<Me text={c.label} />);
+    if (!direct) items.push(<Me text={c.label} />);
     if (again) items.push(<Bot face={KKACHI.happy}>아까 나눈 {c.label} 이야기를 다시 꺼낼게요.</Bot>);
     else {
       const oa = optionAsk(c, dateKey);
@@ -1231,8 +1226,8 @@ export function NextChat({ card, talk, ctx = '', dateKey, drawn, adNext, onNext,
   useEffect(() => {
     if (!c || (!again && !opt)) return;
     const o = again ? null : c.options.find((x) => x.label === opt)?.key ?? null;
-    // 처음 대화는 'none' 으로, 다음 분야만 물은 꼬리는 'more' 로 떠 둔다. 처음 대화(오늘 전체 운)를 덮어쓰지 않게
-    const t = window.setTimeout(() => { saveThread(dateKey, more ? 'more' : selfAsk ? 'self' : 'none', boxRef.current); onNext(c.key, o); }, 1400);
+    // 다시 열어도 오늘 대화 전체를 그리므로 'none'(나에 대해는 'self') 하나를 새것으로 덮는다
+    const t = window.setTimeout(() => { saveThread(dateKey, selfAsk ? 'self' : 'none', boxRef.current); onNext(c.key, o); }, 1400);
     return () => window.clearTimeout(t);
   }, [curKey, opt]); // eslint-disable-line react-hooks/exhaustive-deps
   const endRef = useRef<HTMLDivElement>(null);

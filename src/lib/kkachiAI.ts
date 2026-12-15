@@ -29,7 +29,15 @@ export function tidyAnswer(a: string, before: string[]): string {
   const sents = a.match(/[^.!?]+[.!?]+/g)?.map((x) => x.trim()) ?? [a];
   const seen = new Set(before.flatMap((b) => b.match(/[^.!?]+[.!?]+/g)?.map((x) => x.trim()) ?? []));
   const keep = sents.filter((x) => !TEMPLATE.test(x) && !seen.has(x));
-  return (keep.length >= 2 ? keep : sents).join(' ');
+  // 앞 답에서 이미 말한 점수, 날짜를 또 꺼낸 문장도 뺀다(12-15 사장님: 답마다 '목요일 81점'이 되풀이됐다)
+  const NUM = /\d+점|\d+월 \d+일|[월화수목금토일]요일/g;
+  const said = new Set(before.flatMap((b) => b.match(NUM) ?? []));
+  // 같은 구절(띄어쓰기 빼고 10자)을 앞 답이나 같은 답 앞 문장에서 또 쓴 문장도 뺀다(12-15: '돈이 새기 쉬운 날이라'가 답마다 나왔다)
+  let past = before.join('').replace(/\s/g, '');
+  const echo = (x: string) => { const s = x.replace(/[\s.!?]/g, ''); for (let i = 0; i + 10 <= s.length; i++) if (past.includes(s.slice(i, i + 10))) return true; return false; };
+  const fresh = keep.filter((x) => { const bad = (x.match(NUM) ?? []).some((n) => said.has(n)) || echo(x); past += x.replace(/\s/g, ''); return !bad; });
+  // 말풍선 하나에 네 문장까지. 길면 읽다 지친다(12-15 사장님: 가독성)
+  return (fresh.length >= 2 ? fresh : keep.length >= 2 ? keep : sents).slice(0, 4).join(' ');
 }
 
 /** 답과, 까치가 제안하는 다음 질문 두 개 */
