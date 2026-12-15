@@ -36,8 +36,8 @@ export function tidyAnswer(a: string, before: string[]): string {
   let past = before.join('').replace(/\s/g, '');
   const echo = (x: string) => { const s = x.replace(/[\s.!?]/g, ''); for (let i = 0; i + 10 <= s.length; i++) if (past.includes(s.slice(i, i + 10))) return true; return false; };
   const fresh = keep.filter((x) => { const bad = (x.match(NUM) ?? []).some((n) => said.has(n)) || echo(x); past += x.replace(/\s/g, ''); return !bad; });
-  // 말풍선 하나에 네 문장까지. 길면 읽다 지친다(12-15 사장님: 가독성)
-  return (fresh.length >= 2 ? fresh : keep.length >= 2 ? keep : sents).slice(0, 4).join(' ');
+  // 말풍선 하나에 다섯 문장까지. 육하원칙으로 왜까지 풀어 쓰면 네 문장으로는 '어떻게' 가 잘린다(12-15 사장님)
+  return (fresh.length >= 2 ? fresh : keep.length >= 2 ? keep : sents).slice(0, 5).join(' ');
 }
 
 /** 답과, 까치가 제안하는 다음 질문 두 개 */
