@@ -113,7 +113,7 @@ export function preloadAd(placement: AdPlacement): void {
     unregister = loadFullScreenAd({
       options: { adGroupId },
       onEvent: (event) => { if (event.type === 'loaded') settle(true); },
-      onError: () => { settle(false); loaded.delete(adGroupId); },
+      onError: () => { settle(false); try { unregister(); } catch { /* 이미 풀림 */ } loaded.delete(adGroupId); },
     });
   } catch {
     settle(false);
@@ -158,6 +158,8 @@ function realRewardAd(placement: AdPlacement, adGroupId: string): Promise<AdResu
       // 콜백 등록을 풀어준다. 안 풀면 화면을 오갈수록 쌓인다.
       try { unregister(); } catch { /* 이미 풀린 경우 */ }
       // 문서 권장: 하나 보여준 뒤에는 다음 것을 미리 불러둔다.
+      // 미리 불러온 쪽의 구독도 푼다(12-15 점검: 안 풀어 광고를 볼수록 쌓였다)
+      try { loaded.get(adGroupId)?.unregister(); } catch { /* 이미 풀림 */ }
       loaded.delete(adGroupId);
       preloadAd(placement);
       resolve(r);
@@ -197,8 +199,18 @@ async function awaitLoaded(placement: AdPlacement): Promise<boolean> {
   ]);
 }
 
+// 마지막으로 광고가 화면에 뜬 시각. 짧은 사이에 광고를 또 띄우지 않는 데 쓴다(12-15 점검: 한 흐름에 광고 4번)
+let lastShownAt = 0;
+export const lastAdAt = (): number => lastShownAt;
+// 광고를 부르는 중에 또 누르면 같은 광고를 기다린다. 두 번 띄우지 않는다(연타 방지)
+let inFlight: Promise<AdResult> | null = null;
 /** 지정한 지점의 보상형 광고를 노출하고, 구조화된 결과를 돌려준다. 절대 throw 하지 않는다. */
-export async function showRewardAd(placement: AdPlacement): Promise<AdResult> {
+export function showRewardAd(placement: AdPlacement): Promise<AdResult> {
+  if (inFlight) return inFlight;
+  inFlight = showAdOnce(placement).then((r) => { if (r.status === 'rewarded' || r.status === 'dismissed') lastShownAt = Date.now(); return r; }).finally(() => { inFlight = null; });
+  return inFlight;
+}
+async function showAdOnce(placement: AdPlacement): Promise<AdResult> {
   if (USE_MOCK) return withTimeout(mockRewardAd(), AD_TIMEOUT_MS);
   // 콘솔 광고 그룹을 아직 못 받았으면, 운영 빌드에서는 광고를 아예 안 부른다.
   //

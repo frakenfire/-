@@ -20,6 +20,7 @@
     "test": "node --experimental-strip-types --test \"src/**/*.test.ts\"",
     "check:release": "node scripts/check-release.mjs",
     "verify": "npm run typecheck && npm run test && npm run build:web && npm run check:no-mock && npm run check:policy && npm run check:palette && npm run check:emoji && npm run check:type && npm run check:weight && npm run check:hanja && npm run check:uiemoji && npm run check:copy && npm run check:appname && npm run check:plain && npm run check:fortunespeak && npm run check:vague && npm run check:direct && npm run check:dead && npm run check:deadcss && npm run check:shadow && npm run check:safearea && npm run check:granite && npm run check:release",
+    "e2e": "node scripts/test-flows.mjs && node scripts/test-skip.mjs && node scripts/test-reenter.mjs && node scripts/harness-walk.mjs harness-out",
     "audit": "node scripts/audit.mjs",
     "check:no-mock": "node scripts/check-no-mock.mjs",
     "check:policy": "node scripts/check-bundle-policy.mjs",

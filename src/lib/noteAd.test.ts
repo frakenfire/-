@@ -51,7 +51,7 @@ test('보여주기 전에 반드시 불러온다', () => {
   assert.ok(/loadFullScreenAd\(/.test(ADS), 'loadFullScreenAd 를 아예 안 불러요');
   // showRewardAd 본문 안에서만 순서를 본다. 파일 전체로 보면 함수 선언이
   // 먼저 나와서 늘 통과한다 - 처음 쓸 때 실제로 그렇게 헛돌았다.
-  const body = ADS.slice(ADS.indexOf('export async function showRewardAd'));
+  const body = ADS.slice(ADS.indexOf('async function showAdOnce'));
   const awaitLoad = body.indexOf('await awaitLoaded(placement)');
   const show = body.indexOf('realRewardAd(placement');
   assert.ok(awaitLoad > 0, '불러오기를 기다리지 않아요');
@@ -120,7 +120,8 @@ test('콘솔 광고 그룹이 없으면 운영에서는 광고를 안 부르고 
     '광고 그룹이 없는 운영 빌드에서 광고를 부르려고 해요');
   // unsupported 는 '광고를 못 보는 사람에게는 그냥 열어준다' 는 뜻이라
   // 이 상태에서 기능이 잠기지 않는다
-  assert.ok(/isUnsupportedFreePass/.test(APP), 'App 이 무료 통과를 안 보고 있어요');
+  // 12-15: 이제 광고 결과로 잠그는 곳이 없다. 광고를 닫든 못 불러오든 열린다
+  assert.ok(!/isRewarded\(/.test(APP), 'App 이 광고 결과로 내용을 잠그고 있어요');
 });
 
 // 11-18 검토 반려: "유저가 예상하기 어려운 시점에 광고가 노출돼요".
@@ -128,6 +129,6 @@ test('콘솔 광고 그룹이 없으면 운영에서는 광고를 안 부르고 
 // 12-10 쪽지 고르기 화면은 없앴다. 이제 광고는 대화창에서만 뜨니, 까치가 광고 전에 [광고] 배지와 함께 미리 말해야 한다.
 test('광고가 뜨기 전에 까치가 광고라고 미리 말한다', () => {
   const src = readFileSync('src/components/KkachiChat.tsx', 'utf-8');
-  assert.match(src, /ad \? <span className="kc-s"><AdBadge label="광고" \/> 짧은 광고가 끝나면 쪽지를 건네 드려요/);
-  assert.match(src, /ad \? <span className="kc-s"><AdBadge label="광고" \/> 짧은 광고를 보고 바로 이어서 이야기해요/);
+  assert.match(src, /ad \? <span className="kc-s"><AdBadge label="광고" \/> 쪽지를 건네기 전에 짧은 광고가 한 번 나와요/);
+  assert.match(src, /ad \? <span className="kc-s"><AdBadge label="광고" \/> 짧은 광고가 한 번 나온 뒤 이어서 이야기해요/);
 });

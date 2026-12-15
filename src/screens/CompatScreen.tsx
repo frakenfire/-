@@ -498,9 +498,9 @@ export function CompatScreen({
                   <Bot face={KKACHI.base}>
                     <span className="kc-s">{`오늘 둘은 ${result.score}점, ${result.archetype}${hasBatchim(result.archetype) ? '이에요' : '예요'}.`}</span>
                     <span className="kc-s">{who.rel ? `'${RELATION_QS[who.rel][0].q}' 답도 적어 왔어요.` : '오늘 잘 맞는 점이랑 조심할 한 가지를 적어 왔어요.'}</span>
-                    <span className="kc-s">짧은 광고 하나만 보면 바로 펼쳐 드릴게요.</span>
+                    <span className="kc-s">펼치기 전에 짧은 광고가 한 번 나와요.</span>
                   </Bot>
-                  <Pick options={['광고 보고 궁합 쪽지 열기']} onStop={null} onPick={() => void unlockByAd()} />
+                  <Pick options={['궁합 쪽지 펼치기']} ad="궁합 쪽지 펼치기" onStop={null} onPick={() => void unlockByAd()} />
                 </>
               ) : result ? (
                 <>
@@ -645,7 +645,7 @@ export function CompatScreen({
               점수는 열어 두고, 잠그는 것은 둘이 할 일과 조심할 점이다. */}
           <p className="compat-lock__title">오늘 궁합 <span className="num">{result?.score}</span>점</p>
           <p className="compat-lock__teaser">
-            두 사람이 오늘 함께 하면 좋은 일과 주의할 점은 공유하거나 광고를 보면 볼 수 있어요
+            두 사람이 오늘 함께 하면 좋은 일과 주의할 점을 적어 왔어요
           </p>
           <div className="btn-stack">
             <button type="button" className="btn btn--primary" disabled={busy} onClick={unlockByShare}>
@@ -653,7 +653,7 @@ export function CompatScreen({
             </button>
             <button type="button" className="btn btn--unlock" disabled={busy} onClick={unlockByAd}>
               <span className="btn-unlock__top">
-                <span className="btn-unlock__main">광고 보고 할 일 보기</span>
+                <span className="btn-unlock__main">할 일 보기</span>
                 <AdBadge label="광고" />
               </span>
             </button>

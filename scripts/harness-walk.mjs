@@ -132,10 +132,11 @@ async function snap(label) {
 // 눌렀는데 화면이 하나도 안 바뀌면 죽은 버튼
 async function press(loc, label) {
   if (!(await loc.count())) { flags.push(`[${label}] 누를 버튼이 없음`); return false; }
-  const before = await page.evaluate(() => document.body.innerText.length + location.hash);
+  const before = await page.evaluate(() => document.body.innerText + location.hash);
   await loc.first().click({ timeout: 8000 }).catch((e) => flags.push(`[${label}] 누르기 실패: ${e.message.slice(0, 80)}`));
   await sleep(1500);
-  const after = await page.evaluate(() => document.body.innerText.length + location.hash);
+  // 글자 수만 보면 칩끼리 문구 길이가 같을 때 '안 바뀜'으로 잘못 잡았다(12-15)
+  const after = await page.evaluate(() => document.body.innerText + location.hash);
   if (before === after) flags.push(`[${label}] 눌러도 화면 변화 없음`);
   return true;
 }
@@ -201,7 +202,7 @@ await press(page.locator('.kc-pick', { hasText: /^썸$/ }), '궁합 관계 썸')
 await page.getByPlaceholder('이름이나 애칭').fill('민지'); await page.getByPlaceholder('이름이나 애칭').press('Enter'); await sleep(1200);
 await page.getByPlaceholder('생년월일 8자리').fill('19960302'); await page.getByPlaceholder('생년월일 8자리').press('Enter'); await sleep(2500);
 await snap('궁합 광고 전');
-await press(page.locator('.kc-pick', { hasText: '궁합 쪽지 열기' }), '궁합 광고 보고 열기');
+await press(page.locator('.kc-pick', { hasText: '궁합 쪽지 펼치기' }), '궁합 쪽지 펼치기');
 await sleep(2500);
 await snap('궁합 쪽지');
 await page.goBack(); await sleep(1500);
@@ -257,3 +258,4 @@ const pass = rows.every((r) => r.score === 100) && !errors.length;
 writeFileSync(`${out}/score.txt`, [...rows.map((r) => `${r.name}: ${r.score}점${r.got ? '' : ' (못 감)'}${r.bad ? ` 걸린 것 ${r.bad}` : ''}`), `총점 ${total}점 ${pass ? '통과' : '미통과'}`].join('\n'));
 console.log(`단계 ${step}, 걸린 것 ${new Set(flags).size}, 오류 ${errors.length}, 총점 ${total} ${pass ? '통과' : '미통과'}`);
 await b.close();
+process.exit(pass ? 0 : 1);

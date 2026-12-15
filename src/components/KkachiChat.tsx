@@ -129,6 +129,18 @@ const threadKey = (dateKey: string) => `thread:${dateKey}`;
 export function loadThread(dateKey: string): { ck: string; html: string }[] {
   try { return JSON.parse(localStorage.getItem(threadKey(dateKey)) ?? '[]'); } catch { return []; }
 }
+// 화면이 가려지거나(앱 닫기, 다른 앱) 이 화면을 떠날 때 지금 대화를 떠 둔다
+function useSaveOnHide(save: () => void) {
+  const ref = useRef(save);
+  ref.current = save;
+  useEffect(() => {
+    const s = () => ref.current();
+    const h = () => { if (document.visibilityState === 'hidden') s(); };
+    document.addEventListener('visibilitychange', h);
+    window.addEventListener('pagehide', s);
+    return () => { document.removeEventListener('visibilitychange', h); window.removeEventListener('pagehide', s); s(); };
+  }, []);
+}
 // 화면을 떠날 때 대화를 떠 둔다. 다음 쪽지 위에 그대로 붙는다(누를 버튼과 '쓰는 중' 은 뺀다)
 function saveThread(dateKey: string, ck: string, el: HTMLElement | null) {
   if (!el) return;
@@ -139,7 +151,7 @@ function saveThread(dateKey: string, ck: string, el: HTMLElement | null) {
     // 버튼을 뺀 자리의 빈 칸도 지운다. 남기면 다시 볼 때 대화 사이가 휑하게 빈다
     c.querySelectorAll(':scope > div').forEach((d) => { if (!d.textContent?.trim()) d.remove(); });
     const list = loadThread(dateKey).filter((x) => x.ck !== ck);
-    localStorage.setItem(threadKey(dateKey), JSON.stringify([...list, { ck, html: c.innerHTML }].slice(-6)));
+    localStorage.setItem(threadKey(dateKey), JSON.stringify([...list, { ck, html: c.innerHTML }].slice(-20)));
     const old = new Date(`${dateKey}T12:00:00`); old.setDate(old.getDate() - 60);
     const cut = `thread:${old.toISOString().slice(0, 10)}`;
     for (let i = localStorage.length - 1; i >= 0; i--) { const k = localStorage.key(i); if (k?.startsWith('thread:') && k < cut) localStorage.removeItem(k); }
@@ -766,6 +778,12 @@ export function KkachiChat(p: Props) {
     }
     setPending(null);
   };
+  useEffect(() => {
+    const last = steps[steps.length - 1];
+    if (!last?.startsWith('f') || ai[last]) return;
+    const ns = steps.slice(0, -1); saveTalk(`steps:${p.dateKey}:${ck}`, JSON.stringify(ns)); setSteps(ns);
+    if (Number(last.slice(1)) === frees.length - 1) { const nf = frees.slice(0, -1); saveTalk(`aiq:${p.dateKey}:${ck}`, JSON.stringify(nf)); setFrees(nf); }
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const pushStep = (k: string) => { const nx = [...steps, k]; saveTalk(`steps:${p.dateKey}:${ck}`, JSON.stringify(nx)); setSteps(nx); };
 
   const countKey = `aicount:${p.dateKey}:${p.concernKey}`;
@@ -936,11 +954,10 @@ export function KkachiChat(p: Props) {
     const t = window.setTimeout(() => { saveThread(p.dateKey, ck, boxRef.current); go(nextKey, opt); }, 900);
     return () => window.clearTimeout(t);
   }, [leaving]); // eslint-disable-line react-hooks/exhaustive-deps
-  // 이 화면을 떠날 때 지금 대화를 떠 둔다. 다음 쪽지 위에 그대로 붙는다
-  useEffect(() => {
-    const el = boxRef.current;
-    return () => saveThread(p.dateKey, ck, el);
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // 이 화면을 떠나거나 앱이 가려질 때 지금 대화를 떠 둔다. 다음 쪽지 위에 그대로 붙는다
+  const boxEl = useRef<HTMLElement | null>(null);
+  useEffect(() => { boxEl.current = boxRef.current; });
+  useSaveOnHide(() => saveThread(p.dateKey, ck, boxEl.current));
   const { onDone } = p;
   useEffect(() => { if (finished) onDone?.(); }, [finished, onDone]);
   const endRef = useRef<HTMLDivElement>(null);
@@ -994,7 +1011,7 @@ function GoOn({ label, ad }: { label: string; ad: boolean }) {
     <>
       <span className="kc-s">좋아요.</span>
       <span className="kc-s">오늘 쪽지를 {label} 쪽으로 풀어 볼게요.</span>
-      {ad ? <span className="kc-s"><AdBadge label="광고" /> 짧은 광고를 보고 바로 이어서 이야기해요.</span> : null}
+      {ad ? <span className="kc-s"><AdBadge label="광고" /> 짧은 광고가 한 번 나온 뒤 이어서 이야기해요.</span> : null}
     </>
   );
 }
@@ -1005,7 +1022,7 @@ export function Arriving({ name, ad }: { name: string | null; ad: boolean }) {
     <section className="kc" aria-label="까치가 쪽지를 물어 오는 중">
       <Bot face={KKACHI.happy}>
         <span className="kc-s">{name ? `${name}님, ` : ''}오늘 쪽지 물어 올게요.</span>
-        {ad ? <span className="kc-s"><AdBadge label="광고" /> 짧은 광고가 끝나면 쪽지를 건네 드려요.</span> : null}
+        {ad ? <span className="kc-s"><AdBadge label="광고" /> 쪽지를 건네기 전에 짧은 광고가 한 번 나와요.</span> : null}
       </Bot>
       <Typing />
     </section>
@@ -1031,7 +1048,11 @@ export function NextChat({ card, talk, ctx = '', dateKey, drawn, adNext, onNext,
   // 하루 한 번. 분야 대화 끝에서 이미 물었으면 여기서는 안 묻고, 여기서 물었으면 분야 대화에서 안 묻는다(같은 noti 키)
   const [notiPick, setNotiPick] = useState(() => loadTalk(`noti:${dateKey}`));
   const notiHere = notiPick ? loadTalk(`notiCk:${dateKey}`) === 'none' : !!onAskNoti && notiNoOk(dateKey);
-  const [key, setKey] = useState<ConcernKey | null>(null);
+  const [key, setKey] = useState<ConcernKey | null>(() => {
+    if (selfAsk || loadTalk(`followGo:${dateKey}`) !== 'talk') return null;
+    // 그 분야를 이미 다녀왔으면 되살리지 않는다(되살리면 열자마자 그 분야로 다시 넘어간다)
+    try { const k = (JSON.parse(loadTalk(`follow:${dateKey}`) ?? 'null') as { concern: ConcernKey } | null)?.concern ?? null; return k && !drawn.includes(k) ? k : null; } catch { return null; }
+  });
   const [opt, setOpt] = useState<string | null>(null);
   const boxRef = useRef<HTMLElement>(null);
   // 오늘 이미 분야 이야기를 했으면(홈 '다른 고민도 보기') 쪽지를 또 물어 오지 않는다.
@@ -1043,7 +1064,13 @@ export function NextChat({ card, talk, ctx = '', dateKey, drawn, adNext, onNext,
   // 쪽지 카드를 먼저 주고, 궁금한 걸 눌러 물으면 까치가 답한다. 고민 이야기로 넘어가면 분야를 묻는다(12-08 사장님: 질문 티키타카)
   const askKey = selfAsk ? `noneSelfAsk:${dateKey}` : `noneAsk:${dateKey}`;
   const otherAsked = (): string[] => { try { return JSON.parse(loadTalk(selfAsk ? `noneAsk:${dateKey}` : `noneSelfAsk:${dateKey}`) ?? '[]') as string[]; } catch { return []; } };
-  const [asked, setAsked] = useState<string[]>(() => { try { return JSON.parse(loadTalk(askKey) ?? '[]') as string[]; } catch { return []; } });
+  // 답을 못 받고 남은 AI 질문(쓰는 중에 나간 것)은 빼고 시작한다. 버튼으로 다시 나온다(12-15 점검)
+  const [asked, setAsked] = useState<string[]>(() => {
+    let a: string[] = []; let got: Record<string, string> = {};
+    try { a = JSON.parse(loadTalk(askKey) ?? '[]') as string[]; } catch { /* 빈 값 */ }
+    try { got = (JSON.parse(loadTalk(`noneAi:${dateKey}`) ?? '{}') as Record<string, string>) ?? {}; } catch { /* 빈 값 */ }
+    return a.filter((q) => got[q] || q === SELF_Q || q === GO_TALK || q === OTHER_FIELD || top.some((k) => fieldBtn(k) === q) || talk.some((x) => x.q === q));
+  });
   const [base] = useState(() => (more ? asked.length : 0));
   const fresh = asked.slice(base);
   // 정해 둔 답이 없는 질문은 AI 가 쓴다. 하루 NONE_FREE 번 무료, 그다음은 광고 한 번에 AI_PER_AD 번씩 MAX_ADS 번까지(12-08 사장님: 광고 유도하되 한도)
@@ -1231,6 +1258,9 @@ export function NextChat({ card, talk, ctx = '', dateKey, drawn, adNext, onNext,
     return () => window.clearTimeout(t);
   }, [curKey, opt]); // eslint-disable-line react-hooks/exhaustive-deps
   const endRef = useRef<HTMLDivElement>(null);
+  const boxEl = useRef<HTMLElement | null>(null);
+  useEffect(() => { boxEl.current = boxRef.current; });
+  useSaveOnHide(() => saveThread(dateKey, selfAsk ? 'self' : 'none', boxEl.current));
   const [still] = useState(() => (shown >= total ? total : 0));
   useLayoutEffect(() => {
     if (!still) return;

@@ -14,3 +14,4 @@ node_modules/.tmp
 .ait
 .granite
 artifact.html
+harness-out/

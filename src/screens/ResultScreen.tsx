@@ -3,7 +3,6 @@ import type { NotiAgreement } from '../lib/toss.ts';
 import { useEffect, useMemo, useState } from 'react';
 import { Mascot, kkachiFor } from '../components/Mascot.tsx';
 import { KkachiChat, NextChat, Arriving, PastThreads, loadThread } from '../components/KkachiChat.tsx';
-import { MoreConcerns } from '../components/MoreConcerns.tsx';
 import { AppLayout } from '../components/AppLayout.tsx';
 import { Disclaimer } from '../components/Disclaimer.tsx';
 import { GRADE_KO } from '../lib/luck.ts';
@@ -104,12 +103,6 @@ type Props = {
   yesterdayKey?: string;
   /** 명식에서 계산된 네 가지 운 점수. 생년월일이 없으면 null */
   chartScores?: Record<'love' | 'money' | 'work' | 'health', number> | null;
-  /** 오늘 광고로 열어둔 고민들 */
-  unlockedConcerns?: string[];
-  /** 광고를 보여주고 그 고민을 연다 */
-  onUnlockConcern?: (key: ConcernKey) => Promise<boolean>;
-  /** 이미 열린 고민으로 간다 */
-  onOpenConcern?: (key: ConcernKey) => void;
   /** 내일 알림을 받겠다고 하면 동의 UI 를 띄운다. 없으면 줄이 안 나온다 */
   onAskNoti?: (quiet?: boolean) => Promise<NotiAgreement>;
   /** 오늘 해보면 좋은 것 체크 */
@@ -122,7 +115,7 @@ type Props = {
   onBack: () => void;
 };
 
-export function ResultScreen({ result, note, busy, onShare, userName, deep = null, chartScores = null, unlockedConcerns = [], onUnlockConcern, onOpenConcern, onAskNoti, checked, onToggleCheck, flow = null, talk = null, onBack, streak = 0, yesterdayKey, onNext, drawn, arriving = false, adNext = false, selfAsk = false, ahead = [] }: Props) {
+export function ResultScreen({ result, note, busy, onShare, userName, deep = null, chartScores = null, onAskNoti, checked, onToggleCheck, flow = null, talk = null, onBack, streak = 0, yesterdayKey, onNext, drawn, arriving = false, adNext = false, selfAsk = false, ahead = [] }: Props) {
   const { luck } = result;
   // 까치 대화 모드. 대화가 끝나야(마지막 질문에 답해야) 아래 내용을 연다
   // 끝난 대화를 대화마다 따로 센다. 같은 창에서 분야를 바꾸면 앞 대화가 끝났다고 아래 내용이 미리 열리지 않게(12-07)
@@ -512,17 +505,6 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
         )}
       </div>
       )}
-
-      {/* 광고는 여기 한 자리뿐이다. 결과를 끝까지 본 사람에게만, 더 볼 것을
-          열겠냐고 묻는다. 본문 중간이나 결과 앞에는 두지 않는다. */}
-      {deep && !chatMode && onUnlockConcern && onOpenConcern ? (
-        <MoreConcerns
-          current={deep.concernKey}
-          unlocked={unlockedConcerns}
-          onUnlock={onUnlockConcern}
-          onOpen={onOpenConcern}
-        />
-      ) : null}
 
       {/* 내일 또 올 이유. 내일의 답은 잠가 두고, 알림은 누를 때만 묻는다 */}
       <div className="sec-card tmr">

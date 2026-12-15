@@ -1,6 +1,7 @@
 // 공유 — 앱인토스 공식 share() 우선, 미지원 시 웹 표준(navigator.share)·클립보드 폴백.
 // 중요: 사용자가 공유창을 '취소'한 것을 성공으로 처리하지 않는다(보상 무결성).
 import { share as tossShare, getTossShareLink } from '@apps-in-toss/web-framework';
+import { reportError } from './toss.ts';
 
 // 공유가 곧 '친구에게 도움 주기'가 되도록, 받는 사람이 바로 쓸 수 있는
 // 행동 처방 브리핑 형태로 보낸다.
@@ -63,7 +64,8 @@ async function appendTossLink(text: string, path: string): Promise<string> {
       const link = (await getTossShareLink(deepPath).catch(() => '')) || (await getTossShareLink(deepPath));
       if (link) return `${text}\n\n${link}`;
     }
-  } catch {
+  } catch (e) {
+    reportError('shareLink', e);
     /* 딥링크 실패 시 링크 없이 공유 */
   }
   return text;
@@ -111,6 +113,7 @@ async function shareMessage(text: string, path = '/'): Promise<ShareOutcome> {
       return 'shared';
     } catch (e) {
       if (isAbort(e)) return 'cancelled';
+      reportError('tossShare', e);
       // 토스 공유 실패 아래 웹 표준으로 폴백
     }
   }

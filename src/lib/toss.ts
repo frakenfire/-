@@ -12,14 +12,36 @@ import {
   graniteEvent,
   closeView,
 } from '@apps-in-toss/web-framework';
+import { Storage as tossStorage } from '@apps-in-toss/web-framework';
+import { setServerNow } from './dateSeed.ts';
+
+// 날아가면 안 되는 값은 토스 영구 저장소에도 적어 둔다(12-15 점검).
+// 웹 저장소는 아이폰이 7일 안 들어오면 지우고, 토스 SDK 가 올라가면 주소가 바뀌어 못 읽는다. 그러면 생일을 다시 넣고 연속 출석이 1로 돌아간다
+const KEEP = ['tomorrowNoteBirth', 'tomorrowNoteSkipBirth', 'tomorrowNoteZodiac', 'tomorrowNoteStarSign', 'tomorrowNoteStreakDate', 'tomorrowNoteStreakCount', 'tomorrowNoteShield', 'tomorrowNoteShieldUsed', 'tomorrowNoteStamps', 'kkachiPoint:pointDay', 'kkachiPoint:pointTotal'];
+/** 지킬 값을 토스 저장소에 적는다. 토스 밖이면 아무것도 안 한다 */
+export function backupKeep(): void {
+  if (!inTossWebView()) return;
+  for (const k of KEEP) {
+    let v: string | null = null;
+    try { v = window.localStorage.getItem(k); } catch { /* 막힘 */ }
+    if (v != null) void tossStorage.setItem(k, v).catch((e) => reportError('backupKeep', e));
+  }
+}
+/** 웹 저장소가 비었으면(생일이 없으면) 토스 저장소에서 되살린다. 1초 넘게 걸리면 그냥 시작한다 */
+export async function restoreKeep(): Promise<void> {
+  if (!inTossWebView()) return;
+  try { if (window.localStorage.getItem('tomorrowNoteBirth') || window.localStorage.getItem('tomorrowNoteSkipBirth')) return; } catch { return; }
+  const all = Promise.all(KEEP.map(async (k) => { const v = await tossStorage.getItem(k).catch(() => null); if (v != null && window.localStorage.getItem(k) == null) window.localStorage.setItem(k, v); return v != null; }));
+  const n = await Promise.race([all.then((r) => r.filter(Boolean).length), new Promise<number>((r) => window.setTimeout(() => r(-1), 1000))]).catch(() => 0);
+  if (n > 0) logEvent('storage_restored', { keys: n });
+}
 
 /**
  * SDK 가 isSupported 를 붙여준 함수만 그걸로 게이팅한다.
  *
- * 설치된 SDK 를 실제로 열어보면 isSupported 가 붙은 건 getServerTime 과
- * requestReview 뿐이다. saveBase64Data, eventLog, requestNotificationAgreement
- * 에는 없다. 그래서 '없으면 false' 로 두면 그 셋은 토스 안에서도 영영
- * 안 불린다. (실제로 saveBase64Data 가 그랬다)
+ * 설치된 SDK(12-15 확인)에서 isSupported 가 없는 건 eventLog 뿐이다.
+ * 그래서 '없으면 false' 로 두면 eventLog 는 토스 안에서도 영영 안 불린다.
+ * 나머지(saveBase64Data, requestNotificationAgreement, getServerTime 등)는 isSupported 로 거른다
  */
 function supported(fn: unknown): boolean {
   try {
@@ -68,8 +90,9 @@ export async function saveImageData(dataUrl: string, fileName: string): Promise<
     try {
       await tossSaveBase64Data({ data: base64, fileName, mimeType });
       return true;
-    } catch {
-      return false; // 토스 저장 실패 — 위장 성공 금지
+    } catch (e) {
+      reportError('saveImage', e);
+      return false; // 토스 저장 실패, 위장 성공 금지
     }
   }
 
@@ -96,14 +119,15 @@ export async function getTrustedDateKey(fallback: () => string): Promise<string>
     try {
       const ms = await tossGetServerTime();
       if (typeof ms === 'number' && Number.isFinite(ms)) {
+        setServerNow(ms);
         const d = new Date(ms);
         const y = d.getFullYear();
         const m = `${d.getMonth() + 1}`.padStart(2, '0');
         const day = `${d.getDate()}`.padStart(2, '0');
         return `${y}-${m}-${day}`;
       }
-    } catch {
-      /* 폴백 */
+    } catch (e) {
+      reportError('serverTime', e);
     }
   }
   return fallback();
@@ -118,7 +142,7 @@ export async function getTrustedDateKey(fallback: () => string): Promise<string>
  */
 export function subscribeBackEvent(handler: () => void): () => void {
   try {
-    return graniteEvent.addEventListener('backEvent', { onEvent: handler, onError: () => {} });
+    return graniteEvent.addEventListener('backEvent', { onEvent: handler, onError: (e) => reportError('backEvent', e) });
   } catch {
     return () => {};
   }
@@ -127,7 +151,7 @@ export function subscribeBackEvent(handler: () => void): () => void {
 /** 미니앱을 닫는다. 토스 밖(브라우저)에서는 아무 일도 없다. */
 export function closeAppView(): void {
   try {
-    void closeView().catch(() => {});
+    void closeView().catch((e) => reportError('closeView', e));
   } catch {
     /* 토스 밖 */
   }
@@ -180,6 +204,8 @@ export function logEvent(name: string, params: Record<string, unknown> = {}): vo
 
 /** 운영 오류 관측 — 최소 컨텍스트를 이벤트로 남긴다(전송 실패해도 무시). */
 export function reportError(where: string, error: unknown): void {
+  // 개발 서버에서는 콘솔에도 남긴다. 하네스가 오류로 잡는다(12-15: 쪽지 열기 실패가 조용히 홈으로만 갔다)
+  if (import.meta.env.DEV) console.error(`[${where}]`, error);
   const message = error instanceof Error ? error.message : String(error);
   logEvent('app_error', { where, message: message.slice(0, 300) });
 }
@@ -196,7 +222,13 @@ export const promoOn = (): boolean => PROMO_CODE !== '';
 
 /** 오늘 몫의 토스 포인트를 준다(amount 가 0 이면 안 준다). 오늘 이미 받았으면 다시 부르지 않는다. 받은 합계는 기기에 적어 홈에 보여 준다.
  *  why: 실패하면 토스가 돌려준 이유(errorCode, message). 부른 쪽이 의견 시트에 남긴다(12-14 사장님: 실패 기록도 남게) */
-export async function givePointToday(dateKey: string, amount: number): Promise<{ ok: boolean; tried: boolean; total: number; why: string }> {
+let pointBusy: Promise<{ ok: boolean; tried: boolean; total: number; why: string }> | null = null;
+export function givePointToday(dateKey: string, amount: number): Promise<{ ok: boolean; tried: boolean; total: number; why: string }> {
+  if (pointBusy) return pointBusy.then((r) => ({ ...r, ok: false, tried: false, why: '' }));
+  pointBusy = givePointOnce(dateKey, amount).finally(() => { pointBusy = null; });
+  return pointBusy;
+}
+async function givePointOnce(dateKey: string, amount: number): Promise<{ ok: boolean; tried: boolean; total: number; why: string }> {
   const total = Number(safeLoad('pointTotal') ?? 0);
   if (!promoOn() || amount <= 0 || safeLoad('pointDay') === dateKey) return { ok: false, tried: false, total, why: '' };
   const g = await grantPoints(amount);
@@ -269,7 +301,8 @@ export async function askReview(): Promise<boolean> {
     if (!supported(tossRequestReview)) return false;
     await tossRequestReview();
     return true;
-  } catch {
+  } catch (e) {
+    reportError('review', e);
     return false;
   }
 }

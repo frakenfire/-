@@ -2,7 +2,11 @@
 // 같은 날에는 같은 3장이 노출되도록 결정적(deterministic) seed 를 쓴다.
 
 /** YYYY-MM-DD (로컬 기준) */
-export function todayKey(date: Date = new Date()): string {
+let skewMs = 0;
+/** 토스 서버 시각(ms)을 받으면 기기 시계와의 차이를 기억한다. 그 뒤 todayKey() 는 서버 기준 날짜다 */
+export function setServerNow(ms: number): void { skewMs = ms - Date.now(); }
+
+export function todayKey(date: Date = new Date(Date.now() + skewMs)): string {
   const y = date.getFullYear();
   const m = `${date.getMonth() + 1}`.padStart(2, '0');
   const d = `${date.getDate()}`.padStart(2, '0');

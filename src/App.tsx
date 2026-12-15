@@ -6,7 +6,7 @@ import { todayKey } from './lib/dateSeed.ts';
 import { pickNotesFor } from './lib/pickNotes.ts';
 import { generateFortune } from './lib/generateFortune.ts';
 import { luckPercentile } from './lib/luck.ts';
-import { showRewardAd, preloadAd, isRewarded, isUnsupportedFreePass, isNoFillFreePass } from './lib/ads.ts';
+import { showRewardAd, preloadAd, lastAdAt } from './lib/ads.ts';
 import { shouldShowNoteAd } from './lib/adPolicy.ts';
 import { WhoSheet } from './components/WhoSheet.tsx';
 import { todayVibe } from './lib/dayVibe.ts';
@@ -35,12 +35,12 @@ import { GRADE_KO } from './lib/luck.ts';
 import { pointFor, nextPoint } from './lib/pointPolicy.ts';
 import { KKACHI } from './components/Mascot.tsx';
 import { sendFeedback } from './lib/feedback.ts';
-import { givePointToday, getTrustedDateKey, subscribeSafeArea, subscribeBackEvent, closeAppView, logEvent, reportError, askReview, canAskNotification, askNotificationAgreement } from './lib/toss.ts';
+import { backupKeep, givePointToday, getTrustedDateKey, subscribeSafeArea, subscribeBackEvent, closeAppView, logEvent, reportError, askReview, canAskNotification, askNotificationAgreement } from './lib/toss.ts';
 import { findZodiac, ZODIACS } from './data/zodiac.ts';
 import type { Zodiac, ZodiacId } from './data/zodiac.ts';
 import { findStarSign } from './data/starSign.ts';
 import type { StarSign, StarSignId } from './data/starSign.ts';
-import { loadMyZodiac, saveMyZodiac, loadMyStarSign, saveMyStarSign, hasAskedReview, markReviewAsked, loadBirth, saveBirth, loadUnlockedConcerns, addUnlockedConcern, hasAskedNoti, markNotiAsked,
+import { loadMyZodiac, saveMyZodiac, loadMyStarSign, saveMyStarSign, hasAskedReview, markReviewAsked, loadBirth, saveBirth, hasAskedNoti, markNotiAsked,
   type StoredBirth } from './lib/storage.ts';
 
 import { HomeScreen } from './screens/HomeScreen.tsx';
@@ -177,6 +177,8 @@ export default function App() {
   // 자정을 넘겨도(앱을 계속 켜둬도) 날짜가 갱신되도록 state 로 관리하고,
   // 앱이 포그라운드로 돌아올 때마다 신뢰 가능한 '오늘'을 다시 확인한다.
   const [dateKey, setDateKey] = useState(() => todayKey());
+  const dateKeyRef = useRef(dateKey);
+  dateKeyRef.current = dateKey;
   // 오늘 뽑은 쪽지. 있으면 홈에서 광고 없이 다시 열 수 있다.
   const [todayDraw, setTodayDraw] = useState<TodayDraw | null>(() => loadTodayDraw(todayKey()));
   useEffect(() => { setTodayDraw(loadTodayDraw(dateKey)); }, [dateKey]);
@@ -225,6 +227,24 @@ export default function App() {
   // 스트릭은 '앱을 연 순간'이 아니라 '쪽지를 뽑은 날' 기준으로 오른다(handlePick).
   // 홈에는 부작용 없이 현재 값만 보여준다.
   const [streak, setStreak] = useState(() => peekStreak(dateKey, yesterdayKey));
+  // 오늘 몫 포인트: 오늘 쪽지를 받았고 연속 3일째, 7일째면 보낸다. 앱을 다시 열거나 다시 보일 때도 못 받은 몫을 다시 보낸다.
+  // 받은 날은 givePointToday 가 기록해 두 번 안 나간다. 실패는 의견 시트에 남긴다
+  const [pointTry, setPointTry] = useState(0);
+  useEffect(() => { backupKeep(); }, [todayDraw?.date, streak, reward]);
+  useEffect(() => {
+    const on = () => { if (document.visibilityState === 'visible') setPointTry((n) => n + 1); else backupKeep(); };
+    document.addEventListener('visibilitychange', on);
+    return () => document.removeEventListener('visibilitychange', on);
+  }, []);
+  useEffect(() => {
+    if (todayDraw?.date !== dateKey || !pointFor(streak)) return;
+    const won = pointFor(streak);
+    void givePointToday(dateKey, won).then((r) => {
+      if (r.ok) setReward({ won, streak, total: r.total });
+      if (!r.ok && r.why) void sendFeedback({ kind: 'point', text: `포인트 지급 실패: ${r.why}`, note: `연속 ${streak}일째 ${won}원` });
+      if (r.tried && !r.ok) flash('토스 포인트 지급이 늦어지고 있어요. 앱을 다시 열면 다시 보내 드려요');
+    });
+  }, [todayDraw?.date, dateKey, streak, pointTry]); // eslint-disable-line react-hooks/exhaustive-deps
 
 
   // 내 사주 — 띠(1/12)로는 '나를 위한 결과'가 안 나온다.
@@ -289,6 +309,7 @@ export default function App() {
       if (document.visibilityState === 'visible') void syncDate();
     };
     document.addEventListener('visibilitychange', onVis);
+    const midnight = window.setInterval(() => { if (todayKey() !== dateKeyRef.current) void syncDate(); }, 60_000);
     const unsubSafe = subscribeSafeArea();
     const unsubBack = subscribeBackEvent(handleHardwareBack);
     // 미리보기(토스 밖)에서는 토스 내비 바가 없다. 미리보기 페이지가 그려 둔 가짜 내비 바가
@@ -299,6 +320,7 @@ export default function App() {
       alive = false;
       window.removeEventListener('tn-preview-back', onPreviewBack);
       document.removeEventListener('visibilitychange', onVis);
+      window.clearInterval(midnight);
       unsubSafe();
       unsubBack();
     };
@@ -401,6 +423,8 @@ export default function App() {
   async function noteAd(noticeMs: number) {
     const drawsToday = incrementDailyDrawCount(dateKey);
     if (!shouldShowNoteAd(drawsToday, paidAtEntry.current)) return;
+    // 3분 안에 광고를 이미 봤으면 이번 쪽지는 광고 없이 연다(한 흐름에 광고가 몰리지 않게, 12-15 점검)
+    if (Date.now() - lastAdAt() < 180_000) return;
     await wait(noticeMs);
     try {
       const ad = await showRewardAd('note');
@@ -455,13 +479,7 @@ export default function App() {
         if (!stamps.includes(dateKey) && shieldUsedOn(dateKey) && !pointFor(streakNow)) flash(`보호막이 빠진 하루를 막아 줬어요. 연속 ${streakNow}일째예요`);
         setStamps(addStamp(dateKey));
         // 연속 출석 3일째, 7일째면 토스 포인트를 준다(12-03, pointPolicy). 실패해도 쪽지는 그대로 열린다.
-        // 그날 첫 쪽지에서 실패하면 같은 날 다음 쪽지에서 다시 보낸다(성공한 날만 기록해 하루 두 번은 안 나간다)
-        if (pointFor(streakNow)) void givePointToday(dateKey, pointFor(streakNow)).then((r) => {
-          if (r.ok) setReward({ won: pointFor(streakNow), streak: streakNow, total: r.total });
-          // 실패는 사장님 의견 시트에 한 줄 남긴다(토스가 돌려준 이유 그대로, 토스 앱 버전이 낮아 못 준 것도). 브라우저는 이유가 비어 안 남는다
-          if (!r.ok && r.why) void sendFeedback({ kind: 'point', text: `포인트 지급 실패: ${r.why}`, note: `연속 ${streakNow}일째 ${pointFor(streakNow)}원` });
-          if (r.tried && !r.ok) flash('토스 포인트 지급이 늦어지고 있어요. 오늘 쪽지를 한 번 더 받으면 다시 보내 드려요');
-        });
+        // 포인트는 아래 '오늘 몫 포인트' 효과가 보낸다(streak, todayDraw 가 바뀌면 돈다)
         const fresh = { date: dateKey, done: [], total: 5, concern: concernKey };
         saveTodayChecks(fresh);
         setChecks(fresh);
@@ -541,7 +559,6 @@ export default function App() {
   const [birthNext, setBirthNext] = useState<'draw' | 'saju' | 'concern'>('saju');
   // 날이 바뀌면 자동으로 비워진다 (저장할 때 날짜를 같이 적어둔다)
   const [notiAsked, setNotiAsked] = useState(() => hasAskedNoti());
-  const [unlockedConcerns, setUnlockedConcerns] = useState<string[]>(() => loadUnlockedConcerns(todayKey()));
 
   // 네 가지 운도 같은 점수 엔진에서 뽑는다. 난수로 흩뿌리면 바로 위 고민 점수와
   // 숫자가 어긋나고, 그 순간 둘 다 못 믿을 숫자가 된다.
@@ -753,7 +770,6 @@ export default function App() {
     setStamps([]);
     setTodayDraw(null);
     setChecks(loadTodayChecks(dateKey));
-    setUnlockedConcerns([]);
     setNotiAsked(false);
     setSkipBirth(false);
     logEvent('birth_deleted', {});
@@ -775,19 +791,6 @@ export default function App() {
   // 결과 카드 저장(이미지)과 한 줄 복사는 상세 화면에만 버튼이 있었다.
   // 그 화면이 setScreen 으로 열리지 않아 두 기능 다 이미 안 도는 상태였다.
   // 코드만 지운다 — 다시 넣으려면 결과 화면에 버튼부터 있어야 한다.
-  // 친구 궁합 보상 광고 게이트 — rewarded/unsupported 만 잠금 해제.
-  // 광고로 다른 고민 하나를 연다. 본문은 전부 무료고 여기만 광고를 낀다.
-  // 한 번 연 고민은 그 날 다시 묻지 않는다 — 같은 값에 두 번 받으면 통행료다.
-  async function handleUnlockConcern(key: ConcernKey): Promise<boolean> {
-    const result = await showRewardAd('concern');
-    if (!isRewarded(result) && !isUnsupportedFreePass(result) && !isNoFillFreePass(result)) return false;
-    setUnlockedConcerns(addUnlockedConcern(dateKey, key));
-    logEvent('concern_unlocked', { concern: key });
-    paidAtEntry.current = true;
-    openConcern(key);
-    return true;
-  }
-
   // 홈 '까치에게 나에 대해 물어보기'(12-08). 오늘 대화를 열고 '나는 원래 어떤 사람이에요?'를 바로 묻는다
   const [selfAsk, setSelfAsk] = useState(false);
 
@@ -798,18 +801,6 @@ export default function App() {
     await noteAd(300);
     setConcernKey(key);
     setConcernOption(option);
-    openWithTodayNote('switch');
-  }
-
-  function openConcern(key: ConcernKey) {
-    // 오늘 이미 뽑아 본 고민이면 그 결과를 그대로 다시 연다. 체크도 그대로다.
-    if (loadTodayDraw(dateKey, key)) {
-      reopenToday(key);
-      return;
-    }
-    // 고민 페이지로 넘기지 않는다. 같은 대화창에서 그 분야 쪽지를 열고, 자세한 상황은 대화에서 묻는다(12-09 사장님)
-    setConcernKey(key);
-    setConcernOption(null);
     openWithTodayNote('switch');
   }
 
@@ -830,8 +821,8 @@ export default function App() {
   }
 
   async function handleCompatAdUnlock(): Promise<boolean> {
-    const result = await showRewardAd('compat');
-    return isRewarded(result) || isUnsupportedFreePass(result) || isNoFillFreePass(result);
+    await showRewardAd('compat');
+    return true;
   }
 
   // 홈 카드: 오늘 본 쪽지 전부(전체 먼저). 처음엔 마지막에 본 것을 보여 준다(12-08 사장님: 분야를 봤으면 분야로, 다른 분야도 고를 수 있게)
@@ -914,9 +905,6 @@ export default function App() {
           deep={concernKey && deep ? { concernKey, read: deep.read, timing: deep.timing } : null}
           chartScores={chartScores}
           ahead={aheadScores}
-          unlockedConcerns={[...new Set([...unlockedConcerns, ...drawnConcerns(dateKey)])]}
-          onUnlockConcern={handleUnlockConcern}
-          onOpenConcern={openConcern}
           onAskNoti={canAskNotification() && !notiAsked ? handleAskNoti : undefined}
           checked={checks.done}
           onToggleCheck={toggleCheck}
@@ -1000,7 +988,8 @@ export default function App() {
 
 
       {toast && <div className="toast">{toast}</div>}
-      {reward && (() => {
+      {/* 포인트 안내는 홈(출석 도장이 있는 곳)에서 보여 준다. 쪽지 광고 바로 뒤에 뜨면 광고 보상처럼 보인다(12-15 점검, 토스 정책) */}
+      {reward && screen === 'home' && (() => {
         const np = nextPoint(reward.streak, true);
         return (
           <div className="who-sheet" role="dialog" aria-modal="true" aria-labelledby="reward-title" onClick={() => setReward(null)}>
