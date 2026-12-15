@@ -24,6 +24,7 @@ import { TEN_GOD_DAY } from '../data/tenGodDay.ts';
 import { FeedbackCard } from '../components/FeedbackCard.tsx';
 import { Icon } from '../components/Icon.tsx';
 import { saveAnswer, loadAnswer, loadHistory } from '../lib/storage.ts';
+import { pickDays, dayLabel } from '../lib/kkachiTalk.ts';
 
 // 행운의 아이템 '시간', '방향' 을 고민에 맞는 일로 푸는 문장. 값(시간, 방향)을 문장 안에 넣는다
 // 고른 상황과 오늘 답을 모르는 줄이라 '~이 있다면' 으로 쓴다(11-30: 혼자인 사람에게 '마음이 가는 사람에게 연락', 쉬라는 날에 '운동은')
@@ -86,6 +87,8 @@ type Props = {
   adNext?: boolean;
   /** 홈 '까치에게 나에 대해 물어보기'로 들어왔으면 그 질문을 바로 묻는다 */
   selfAsk?: boolean;
+  /** 오늘부터 30일 전체 운(사랑, 일, 돈 평균). 오늘 대화가 앞으로 이야기도 섞게 */
+  ahead?: { date: string; score: number }[];
   result: FortuneResult;
   note: Note;
   busy: boolean;
@@ -119,7 +122,7 @@ type Props = {
   onBack: () => void;
 };
 
-export function ResultScreen({ result, note, busy, onShare, userName, deep = null, chartScores = null, unlockedConcerns = [], onUnlockConcern, onOpenConcern, onAskNoti, checked, onToggleCheck, flow = null, talk = null, onBack, streak = 0, yesterdayKey, onNext, drawn, arriving = false, adNext = false, selfAsk = false }: Props) {
+export function ResultScreen({ result, note, busy, onShare, userName, deep = null, chartScores = null, unlockedConcerns = [], onUnlockConcern, onOpenConcern, onAskNoti, checked, onToggleCheck, flow = null, talk = null, onBack, streak = 0, yesterdayKey, onNext, drawn, arriving = false, adNext = false, selfAsk = false, ahead = [] }: Props) {
   const { luck } = result;
   // 까치 대화 모드. 대화가 끝나야(마지막 질문에 답해야) 아래 내용을 연다
   // 끝난 대화를 대화마다 따로 센다. 같은 창에서 분야를 바꾸면 앞 대화가 끝났다고 아래 내용이 미리 열리지 않게(12-07)
@@ -282,6 +285,8 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
     ? []
     : [{ q: '오늘 어떤 날이에요?', a: [result.reading.overall] }];
   // AI 에 넘기는 오늘 쪽지 내용. 이름과 생일은 넘기지 않는다
+  const dayOf = (k: string) => `${dayLabel(k)}(${'일월화수목금토'[new Date(`${k}T12:00:00`).getDay()]})`;
+  const goodBad = pickDays(ahead);
   const noneCtx = [
     `오늘 날짜: ${dateLabel(todayKey())}`,
     '고민: 아직 안 고름(오늘 전체 운을 묻는 중이다. 특정 분야나 관계를 지어내지 않는다)',
@@ -293,6 +298,9 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
     `쪽지 결론: ${msgHead}${msgRest ? ` ${msgRest}` : ''}`,
     `오늘 할 일: ${noteDos.join(' / ')}`,
     `하지 말아야 할 일: ${noteDonts.join(' / ')}`,
+    ahead.length > 7 ? `앞으로 일주일 전체 운: ${ahead.slice(1, 8).map((d) => `${dayOf(d.date)} ${d.score}점`).join(', ')}` : '',
+    goodBad.good.length === 2 ? `앞으로 한 달 좋은 날: ${dayOf(goodBad.good[0])}, ${dayOf(goodBad.good[1])}${goodBad.bad ? `, 조심할 날: ${dayOf(goodBad.bad)}` : ''}` : '',
+    ahead.length > 7 ? '타고난 성격을 묻는 질문은 일간으로 본 성격 이야기만 한다. 왜 그런 성격인지 물으면 일간 글자와 오행으로 근거를 쉽게 푼다. 오늘의 나를 물으면 그 성격이 오늘 같은 날 어떤 말과 행동으로 나오는지 말한다. 그 밖의 질문은 오늘 이야기로 시작하고, 위 날짜 자료로 이번 주나 이번 달의 좋은 날과 조심할 날도 한두 문장 섞는다. 자료에 없는 날짜와 점수는 지어내지 않는다' : '',
   ].filter(Boolean).join('\n');
   // 오늘 앞에서 본 다른 분야 대화(지금 대화는 빼고). 분야를 바꾸면 그 대화 위에 그대로 붙는다
   const nowCk = deep ? `${deep.concernKey}/${deep.read.optionKey ?? ''}/${note.id}` : '';

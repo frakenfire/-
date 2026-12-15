@@ -186,9 +186,9 @@ for (const f of FIELDS) {
 }
 
 // 3) 홈 칩 넷
-// 처음 고른 칩이 '오늘 더 듣기'라 홈을 한 번만 열고 차례로 누른다(다시 열면 '오늘 더 듣기'는 이미 골라져 있어 변화가 없다)
+// 처음 고른 칩이 '오늘과 이번 주'라 홈을 한 번만 열고 차례로 누른다(다시 열면 '오늘과 이번 주'는 이미 골라져 있어 변화가 없다)
 await page.goto('http://localhost:5173/'); await sleep(1500);
-for (const chip of ['나에 대해', '우리 궁합', '나의 기록', '오늘 더 듣기']) {
+for (const chip of ['나에 대해', '우리 궁합', '나의 기록', '오늘과 이번 주']) {
   await press(page.getByRole('button', { name: chip }), `홈 칩 ${chip}`);
   await snap(`홈 칩 ${chip}`);
 }

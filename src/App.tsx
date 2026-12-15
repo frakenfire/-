@@ -550,6 +550,17 @@ export default function App() {
     return computeFourScores(birthInput, pillars, birth?.gender ?? null, dateKey);
   }, [birthInput, pillars, birth?.gender, dateKey]);
 
+  // 오늘 대화(오늘과 이번 주, 나에 대해)에 넘길 앞으로 30일 전체 운. 오늘과 앞으로를 섞어 답하게(12-15 사장님)
+  const aheadScores = useMemo(() => {
+    if (!birthInput || !pillars) return [];
+    return Array.from({ length: 30 }, (_, n) => {
+      const d = new Date(`${dateKey}T12:00:00`); d.setDate(d.getDate() + n);
+      const k = todayKey(d);
+      const c = computeFourScores(birthInput, pillars, birth?.gender ?? null, k);
+      return { date: k, score: Math.round((c.love + c.work + c.money) / 3) };
+    });
+  }, [birthInput, pillars, birth?.gender, dateKey]);
+
   // 홈 하루 요약 그래프의 그제·어제 점수. 오늘 쪽지 점수와 같은 식(사랑·일·돈 평균)이다(12-08 점신 참고)
   const dayScores = useMemo(() => {
     if (!birthInput || !pillars) return [];
@@ -900,6 +911,7 @@ export default function App() {
           userName={birth?.name ?? null}
           deep={concernKey && deep ? { concernKey, read: deep.read, timing: deep.timing } : null}
           chartScores={chartScores}
+          ahead={aheadScores}
           unlockedConcerns={[...new Set([...unlockedConcerns, ...drawnConcerns(dateKey)])]}
           onUnlockConcern={handleUnlockConcern}
           onOpenConcern={openConcern}

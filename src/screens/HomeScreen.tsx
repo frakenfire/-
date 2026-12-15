@@ -153,8 +153,8 @@ export function HomeScreen({
   const todayKw = personaKeyword(today?.persona);
   // 까치에게 물어보기 칩(12-09). 말은 문장마다 한 줄
   const asks = [
-    { k: 'talk', chip: '오늘 더 듣기', say: ['오늘 쪽지에서 궁금한 걸 물어보세요.', '사주로 풀어 드릴게요.'], cta: '까치랑 이야기하기', go: () => onReopen?.(lastCard?.key ?? null) },
-    ...(onAskSelf ? [{ k: 'self', chip: '나에 대해', say: ['타고난 성향을 사주로 풀어 드릴게요.', '나도 몰랐던 내 모습이 나올 수 있어요.'], cta: '까치랑 나에 대해 이야기하기', go: onAskSelf }] : []),
+    { k: 'talk', chip: '오늘과 이번 주', say: ['오늘 쪽지와 이번 주 좋은 날을 물어보세요.', '사주로 풀어 드릴게요.'], cta: '까치랑 이야기하기', go: () => onReopen?.(lastCard?.key ?? null) },
+    ...(onAskSelf ? [{ k: 'self', chip: '나에 대해', say: ['오늘 쪽지 말고 타고난 내 성격을 풀어 드려요.', '나도 몰랐던 내 모습이 나올 수 있어요.'], cta: '까치랑 나에 대해 이야기하기', go: onAskSelf }] : []),
     ...(onCompat ? [{ k: 'compat', chip: '우리 궁합', say: ['연인, 썸, 친구, 가족 누구든 괜찮아요.', '누구인지랑 생일만 알려 주면 두 사람 사주로 봐 드릴게요.'], cta: '궁합 보러 가기', go: onCompat }] : []),
     ...(onArchive ? [{ k: 'archive', chip: '나의 기록', say: archiveCount ? ['여기엔 최근 3일 쪽지만 보여 드려요.', `받은 쪽지 ${archiveCount}장과 그날 나눈 대화는 나의 기록에 다 있어요.`] : ['받은 쪽지와 나눈 대화가 날짜별로 여기에 모여요.'], cta: '나의 기록 보기', go: onArchive }] : []),
   ];
@@ -196,7 +196,7 @@ export function HomeScreen({
         <>
           <DaySummary days={days} score={today.score} line={today.q ?? (todayKw && today.persona ? today.persona : '오늘 운세를 봤어요')} label={today.key ? `${findConcern(today.key).shortName} 쪽지` : '전체 쪽지'} />
           {/* 12-09 사장님: 글 목록은 밋밋하다. 아까처럼 칩을 누르면 까치 말풍선이 바로 바뀌고, 버튼으로 이어 간다.
-              칩은 분야가 아니라 오늘 더 듣기, 나에 대해, 우리 궁합, 지난 쪽지. 분야는 대화 안에서 고른다 */}
+              칩은 분야가 아니라 오늘과 이번 주, 나에 대해, 우리 궁합, 지난 쪽지. 분야는 대화 안에서 고른다 */}
           <section className="hq">
             <h2 className="hq-t">까치에게 물어보기</h2>
             <div className="hq-chips" role="group" aria-label="까치에게 물어볼 것">
