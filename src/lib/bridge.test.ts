@@ -53,7 +53,8 @@ test('토스 밖에서는 네이티브 저장을 부르지 않는다', () => {
   const src = readFileSync(new URL('./toss.ts', import.meta.url), 'utf8');
   // 브라우저에서 부르면 브릿지가 던지고, 그때 웹 폴백으로 못 내려가면
   // 개발/프리뷰에서 저장이 통째로 실패한다
-  assert.match(src, /inTossWebView\(\) && supported\(tossSaveBase64Data\)/);
+  // 토스 안인데 버전이 낮으면 웹 폴백으로 내려가지 않고 실패로 돌려준다(거짓 '저장 완료' 금지, 12-15)
+  assert.match(src, /if \(inTossWebView\(\)\) \{\n    if \(!supported\(tossSaveBase64Data\)\) return false;/);
   assert.match(src, /ReactNativeWebView/, 'SDK 브릿지와 같은 신호를 봐야 합니다');
 });
 

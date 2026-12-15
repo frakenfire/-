@@ -63,7 +63,8 @@ export async function saveImageData(dataUrl: string, fileName: string): Promise<
   // 토스 안에서는 네이티브 저장만 쓴다. 여기서 실패했는데 아래 웹 폴백으로
   // 내려가면 <a download> 가 조용히 아무것도 안 하고 true 를 돌려줘서
   // '저장 완료' 라고 거짓말을 하게 된다.
-  if (inTossWebView() && supported(tossSaveBase64Data)) {
+  if (inTossWebView()) {
+    if (!supported(tossSaveBase64Data)) return false;
     try {
       await tossSaveBase64Data({ data: base64, fileName, mimeType });
       return true;
@@ -168,13 +169,10 @@ export function subscribeSafeArea(): () => void {
  */
 export function logEvent(name: string, params: Record<string, unknown> = {}): void {
   try {
-    const fn = tossEventLog as unknown as ((p: unknown) => Promise<void>) & {
-      isSupported?: () => boolean;
-    };
-    if (typeof fn !== 'function') return;
-    if (typeof fn.isSupported === 'function' && !fn.isSupported()) return;
-    // log_type 은 SDK 가 받는 값('event' 등)만. 'user_event' 로 보내 9월부터 우리 이벤트가 콘솔에 하나도 안 쌓였다(12-15 포인트 점검)
-    void fn({ log_name: name, log_type: 'event', params }).catch(() => {});
+    // log_type 은 SDK 가 받는 값('event' 등)만. 'user_event' 로 보내 9월부터 우리 이벤트가 콘솔에 하나도 안 쌓였다(12-15 포인트 점검).
+    // 형 변환 없이 불러 틀린 값은 tsc 가 잡는다
+    if (typeof tossEventLog !== 'function') return;
+    void tossEventLog({ log_name: name, log_type: 'event', params: params as Parameters<typeof tossEventLog>[0]['params'] }).catch(() => {});
   } catch {
     /* no-op */
   }
@@ -246,11 +244,14 @@ export async function askNotificationAgreement(): Promise<NotiAgreement> {
   try {
     return await new Promise<NotiAgreement>((resolve) => {
       try {
-        tossRequestNotiAgreement({
+        if (!supported(tossRequestNotiAgreement)) { resolve('unsupported'); return; }
+        let off: (() => void) | undefined;
+        const end = (v: NotiAgreement) => { try { off?.(); } catch { /* 이미 풀림 */ } resolve(v); };
+        off = tossRequestNotiAgreement({
           options: { templateCode: NOTI_TEMPLATE_CODE },
-          onEvent: (r: { type: NotiAgreement }) => resolve(r.type),
-          onError: () => resolve('unsupported'),
-        });
+          onEvent: (r: { type: NotiAgreement }) => end(r.type),
+          onError: (e: unknown) => { reportError('notiAgreement', e); end('unsupported'); },
+        }) as (() => void) | undefined;
       } catch {
         resolve('unsupported');
       }

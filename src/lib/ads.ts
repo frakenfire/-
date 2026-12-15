@@ -8,6 +8,7 @@
 //    빌드 가드(CI: scripts/check-no-mock, .github/workflows/ci.yml)로 차단한다.
 import { loadFullScreenAd, showFullScreenAd } from '@apps-in-toss/web-framework';
 import type { AdResult } from './adResult.ts';
+import { logEvent } from './toss.ts';
 
 export { isRewarded, isUnsupportedFreePass, isNoFillFreePass, adResultMessage } from './adResult.ts';
 export type { AdResult } from './adResult.ts';
@@ -149,9 +150,11 @@ function realRewardAd(placement: AdPlacement, adGroupId: string): Promise<AdResu
     let earned = false;
     let settled = false;
     let unregister: () => void = () => {};
+    const notShown = setTimeout(() => done({ status: 'failed', code: 'timeout' }), AD_TIMEOUT_MS);
     const done = (r: AdResult) => {
       if (settled) return;
       settled = true;
+      clearTimeout(notShown);
       // 콜백 등록을 풀어준다. 안 풀면 화면을 오갈수록 쌓인다.
       try { unregister(); } catch { /* 이미 풀린 경우 */ }
       // 문서 권장: 하나 보여준 뒤에는 다음 것을 미리 불러둔다.
@@ -165,8 +168,10 @@ function realRewardAd(placement: AdPlacement, adGroupId: string): Promise<AdResu
         onEvent: (event) => {
           // 광고가 실제로 화면에 떴을 때만 연다. 전면 광고에는 'userEarnedReward' 가
           // 없어서 'impression'(노출) 이 그 자리다. 안 뜨고 닫힌 것('dismissed' 만)은 열지 않는다.
+          if (event.type === 'show') clearTimeout(notShown);
           if (event.type === 'userEarnedReward' || event.type === 'impression') {
             earned = true;
+            clearTimeout(notShown);
           } else if (event.type === 'dismissed') {
             done(earned ? { status: 'rewarded' } : { status: 'dismissed' });
           } else if (event.type === 'failedToShow') {
@@ -210,6 +215,9 @@ export async function showRewardAd(placement: AdPlacement): Promise<AdResult> {
   if (!realAdSupported()) return { status: 'unsupported' };
   // load -> show 순서를 지킨다. 못 불러왔으면 보여주지 않는다.
   if (!(await awaitLoaded(placement))) return { status: 'failed', code: 'not-loaded' };
-  return withTimeout(realRewardAd(placement, groupIdOf(placement)), AD_TIMEOUT_MS);
+  const r = await realRewardAd(placement, groupIdOf(placement));
+  // 결과를 콘솔 이벤트로 남긴다. 실패 이유(timeout, failedToShow 등)를 모르면 고칠 수가 없다
+  logEvent('ad_result', { placement, status: r.status, code: 'code' in r ? String(r.code) : '' });
+  return r;
 }
 
