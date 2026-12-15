@@ -34,8 +34,12 @@ await page.locator('.kc:not(.kc--past) .kc-pick').first().click();
 await page.locator('.kc:not(.kc--past) .kc-note__q').waitFor({ timeout: 30000 }); await sleep(1000);
 
 console.log('2) 분야 다녀와서 나에 대해 다시 열기');
-await home(); await chip('나에 대해'); await sleep(3000);
+await home(); await page.locator('.hq-chip', { hasText: '나에 대해' }).click(); await sleep(2000);
+const hq = await page.evaluate(() => document.body.innerText);
+check(/오늘 나눈 성격 이야기가 그대로 있어요/.test(hq) && /나에 대해 이어서 이야기하기/.test(hq), '홈 칩이 이어 보기라고 알린다');
+await page.locator('.hq-cta').click(); await sleep(3000);
 let t = await chat();
+check(/아까 나눈 성격 이야기예요/.test(t) && /이어서 더 물어볼 수 있어요/.test(t), '다시 열면 까치가 이어 보기라고 먼저 말한다');
 check(/왜 그런 성격이에요/.test(t) && /그래서 오늘의 나는 어때요/.test(t), `앞서 물은 성격 질문이 그대로 남는다`);
 check(!(await page.locator('.kc:not(.kc--past) .kc-note__q').count()), '저절로 분야 대화로 튕기지 않는다');
 check((await picks()).length > 0, `질문 버튼이 남아 있다: ${(await picks()).join(' / ')}`);

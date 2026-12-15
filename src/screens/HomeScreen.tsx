@@ -5,6 +5,7 @@ import { FeedbackCard } from '../components/FeedbackCard.tsx';
 import { KKACHI } from '../components/Mascot.tsx';
 import { todayVibe } from '../lib/dayVibe.ts';
 import { todayKey } from '../lib/dateSeed.ts';
+import { loadTalk } from '../lib/storage.ts';
 import type { Zodiac } from '../data/zodiac.ts';
 import { findConcern, type ConcernKey } from '../data/concerns.ts';
 import { personaKeyword } from '../data/todayPersona.ts';
@@ -152,9 +153,12 @@ export function HomeScreen({
   const today = todays.find((t) => (t.key ?? null) === null) ?? lastCard;
   const todayKw = personaKeyword(today?.persona);
   // 까치에게 물어보기 칩(12-09). 말은 문장마다 한 줄
+  const selfTalked = (loadTalk(`noneSelfAsk:${todayKey()}`) ?? '[]') !== '[]';
   const asks = [
     { k: 'talk', chip: '오늘과 이번 주', say: ['오늘 쪽지와 이번 주 좋은 날을 물어보세요.', '사주로 풀어 드릴게요.'], cta: '까치랑 이야기하기', go: () => onReopen?.(lastCard?.key ?? null) },
-    ...(onAskSelf ? [{ k: 'self', chip: '나에 대해', say: ['오늘 쪽지 말고 타고난 내 성격을 풀어 드려요.', '나도 몰랐던 내 모습이 나올 수 있어요.'], cta: '까치랑 나에 대해 이야기하기', go: onAskSelf }] : []),
+    ...(onAskSelf ? [selfTalked
+      ? { k: 'self', chip: '나에 대해', say: ['오늘 나눈 성격 이야기가 그대로 있어요.', '이어서 더 물어볼 수 있어요.'], cta: '나에 대해 이어서 이야기하기', go: onAskSelf }
+      : { k: 'self', chip: '나에 대해', say: ['오늘 쪽지 말고 타고난 내 성격을 풀어 드려요.', '나도 몰랐던 내 모습이 나올 수 있어요.'], cta: '까치랑 나에 대해 이야기하기', go: onAskSelf }] : []),
     ...(onCompat ? [{ k: 'compat', chip: '우리 궁합', say: ['연인, 썸, 친구, 가족 누구든 괜찮아요.', '누구인지랑 생일만 알려 주면 두 사람 사주로 봐 드릴게요.'], cta: '궁합 보러 가기', go: onCompat }] : []),
     ...(onArchive ? [{ k: 'archive', chip: '나의 기록', say: archiveCount ? ['여기엔 최근 3일 쪽지만 보여 드려요.', `받은 쪽지 ${archiveCount}장과 그날 나눈 대화는 나의 기록에 다 있어요.`] : ['받은 쪽지와 나눈 대화가 날짜별로 여기에 모여요.'], cta: '나의 기록 보기', go: onArchive }] : []),
   ];

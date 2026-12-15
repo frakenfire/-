@@ -1072,6 +1072,8 @@ export function NextChat({ card, talk, ctx = '', dateKey, drawn, adNext, onNext,
     return a.filter((q) => got[q] || q === SELF_Q || q === GO_TALK || q === OTHER_FIELD || top.some((k) => fieldBtn(k) === q) || talk.some((x) => x.q === q));
   });
   const [base] = useState(() => (more ? asked.length : 0));
+  // 오늘 이미 나에 대해 이야기했으면 다시 열 때 이어 보기라고 먼저 말한다
+  const [selfAgain] = useState(() => selfAsk && asked.includes(SELF_Q));
   const fresh = asked.slice(base);
   // 정해 둔 답이 없는 질문은 AI 가 쓴다. 하루 NONE_FREE 번 무료, 그다음은 광고 한 번에 AI_PER_AD 번씩 MAX_ADS 번까지(12-08 사장님: 광고 유도하되 한도)
   const readJson = <T,>(k: string, d: T): T => { try { return (JSON.parse(loadTalk(k) ?? 'null') as T) ?? d; } catch { return d; } };
@@ -1136,9 +1138,9 @@ export function NextChat({ card, talk, ctx = '', dateKey, drawn, adNext, onNext,
   const followOpt = follow ? findConcern(follow.concern).options.find((o) => o.key === follow.option)?.label ?? null : null;
   const intro = <Bot face={KKACHI.base}><span className="kc-s">{name ? `${name}님 ` : ''}사주랑 오늘 쪽지를 같이 보고 있어요.</span><span className="kc-s">궁금한 걸 고르면 제가 바로 풀어 드릴게요.</span>{ctx ? <span className="kc-s kc-hint">질문에는 AI가 답해요</span> : null}</Bot>;
   const items: ReactNode[] = more
-    ? selfAsk ? [<Bot face={KKACHI.base}>타고난 사주로 성격부터 이야기해 볼게요.</Bot>] : [<Bot face={KKACHI.base}>오늘 쪽지 이야기를 이어서 할게요.</Bot>, <Note>{card}</Note>]
+    ? selfAsk ? [<Bot face={KKACHI.base}>{selfAgain ? <><span className="kc-s">아까 나눈 성격 이야기예요.</span><span className="kc-s">여기서 이어서 더 물어볼 수 있어요.</span></> : '타고난 사주로 성격부터 이야기해 볼게요.'}</Bot>] : [<Bot face={KKACHI.base}>오늘 쪽지 이야기를 이어서 할게요.</Bot>, <Note>{card}</Note>]
     : selfAsk
-      ? [<Bot face={KKACHI.happy}><span className="kc-s">{name ? `${name}님 ` : ''}타고난 사주로 성격부터 이야기해 볼게요.</span>{ctx ? <span className="kc-s kc-hint">질문에는 AI가 답해요</span> : null}</Bot>]
+      ? [<Bot face={KKACHI.happy}><span className="kc-s">{name ? `${name}님 ` : ''}{selfAgain ? '아까 나눈 성격 이야기예요.' : '타고난 사주로 성격부터 이야기해 볼게요.'}</span>{selfAgain ? <span className="kc-s">여기서 이어서 더 물어볼 수 있어요.</span> : null}{ctx ? <span className="kc-s kc-hint">질문에는 AI가 답해요</span> : null}</Bot>]
       : [
         <Bot face={KKACHI.happy}>오늘 쪽지 물어 왔어요!</Bot>,
         <Note>{card}</Note>,
