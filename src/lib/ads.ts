@@ -207,6 +207,8 @@ let inFlight: Promise<AdResult> | null = null;
 /** 지정한 지점의 보상형 광고를 노출하고, 구조화된 결과를 돌려준다. 절대 throw 하지 않는다. */
 export function showRewardAd(placement: AdPlacement): Promise<AdResult> {
   if (inFlight) return inFlight;
+  // 3분 안에 광고를 이미 봤으면 이번 광고는 건너뛰고 내용은 그대로 연다. 쪽지 광고 뒤 질문 몇 번 만에 또 뜬다는 지적(12-16 사장님)
+  if (Date.now() - lastShownAt < 180_000) return Promise.resolve({ status: 'unsupported' });
   inFlight = showAdOnce(placement).then((r) => { if (r.status === 'rewarded' || r.status === 'dismissed') lastShownAt = Date.now(); return r; }).finally(() => { inFlight = null; });
   return inFlight;
 }
