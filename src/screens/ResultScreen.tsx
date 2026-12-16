@@ -242,8 +242,9 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
   // 오늘은 왜 이런 날인지: 들어오는 기운 → 내 사주로 보면 → 점수 이유 → 분야(12-09 사장님: 오늘은 이래서 이래요)
   const dd = result.daily;
   const byScore = [...three].sort((a, b) => b.score - a.score);
+  // 풀이 문단과 AI 자료에는 본문 첫 문장(어떤 날인지)만 둔다. 뒤 문장의 조언은 할 일과 미룰 일에 이미 있어 화면마다 되풀이됐다(12-16 사장님: 같은 말 반복)
   const dayWhy = dd
-    ? `오늘은 ${ELEMENT_KO[dd.iljin.stemEl]} 기운이 들어오는 ${(findZodiac(BRANCHES[ganzhiIndexFromDateKey(todayKey()) % 12].animal)?.label ?? '').replace(/띠$/, '')}의 날이에요. ${userName ? `${userName}님 ` : ''}사주로 보면 ${dd.reading.title}${hasBatchim(dd.reading.title) ? '이에요' : '예요'}. ${dd.reading.body} ${FIT_TALK[dd.fit]} 분야별로는 ${byScore[0].label} ${byScore[0].score}점이 가장 높고, ${byScore[2].label} ${byScore[2].score}점이 가장 낮아요.`
+    ? `오늘은 ${ELEMENT_KO[dd.iljin.stemEl]} 기운이 들어오는 ${(findZodiac(BRANCHES[ganzhiIndexFromDateKey(todayKey()) % 12].animal)?.label ?? '').replace(/띠$/, '')}의 날이에요. ${userName ? `${userName}님 ` : ''}사주로 보면 ${dd.reading.title}${hasBatchim(dd.reading.title) ? '이에요' : '예요'}. ${dd.reading.body.split(/(?<=[.?!])\s+/)[0]} ${FIT_TALK[dd.fit]} 분야별로는 ${byScore[0].label} ${byScore[0].score}점이 가장 높고, ${byScore[2].label} ${byScore[2].score}점이 가장 낮아요.`
     : '';
   const kind = NOTE_KIND[note.id] ?? '응원';
   const card = (
@@ -285,7 +286,7 @@ export function ResultScreen({ result, note, busy, onShare, userName, deep = nul
     '고민: 아직 안 고름(오늘 전체 운을 묻는 중이다. 특정 분야나 관계를 지어내지 않는다)',
     daily ? `내 타고난 성질(일간, 오늘과 상관없이 늘 같은 것): ${DAY_MASTER_BY_INDEX[daily.myStem].name}. ${DAY_MASTER_BY_INDEX[daily.myStem].nature}` : '',
     daily ? `오늘 들어오는 기운: ${ELEMENT_KO[daily.iljin.stemEl]} 기운, ${dayAnimal}의 날` : '',
-    daily ? `내 사주로 본 오늘: ${daily.reading.title}. ${daily.reading.body}` : `오늘 풀이: ${result.reading.overall}`,
+    daily ? `내 사주로 본 오늘: ${daily.reading.title}. ${daily.reading.body.split(/(?<=[.?!])\s+/)[0]}` : `오늘 풀이: ${result.reading.overall}`,
     daily ? `점수 이유: ${FIT_TALK[daily.fit]}` : '',
     `오늘 전체 운: ${headScore}점. 분야별 ${three.map((t) => `${t.label} ${t.score}점`).join(', ')}`,
     `쪽지 결론: ${msgHead}${msgRest ? ` ${msgRest}` : ''}`,
