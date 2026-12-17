@@ -151,6 +151,9 @@ export function HomeScreen({
   const vibe = todayVibe(todayKey());
   // 12-08 사장님: 홈 맨 위는 늘 오늘 전체 쪽지. 분야 한 줄은 대화 밖에서 읽으면 뜻이 안 선다
   const today = todays.find((t) => (t.key ?? null) === null) ?? lastCard;
+  // 홈 화면 바로가기 안내. 바로가기로 들어온 방문은 자연 유입으로 세서 광고 조건(500명)에 들어간다(12-17).
+  // 쪽지를 한 장 본 뒤에 한 번만 보여 준다. 추가는 토스 더보기 메뉴에서만 할 수 있다
+  const [tipDone, setTipDone] = useState(() => { try { return !!localStorage.getItem('homeTipDone'); } catch { return true; } });
   const todayKw = personaKeyword(today?.persona);
   // 까치에게 물어보기 칩(12-09). 말은 문장마다 한 줄
   const selfTalked = (loadTalk(`noneSelfAsk:${todayKey()}`) ?? '[]') !== '[]';
@@ -269,6 +272,18 @@ export function HomeScreen({
       ) : null}
 
 
+
+      {today && !tipDone ? (
+        <section className="sec-card hm-more">
+          <div className="hm-more__row">
+            <span className="hm-more__body">
+              <span className="hm-more__t">홈 화면에 추가해 두기</span>
+              <span className="hm-more__s"><span className="sent">오른쪽 위 더보기를 눌러 추가해 보세요.</span><span className="sent">내일부터 홈 화면에서 바로 열려요.</span></span>
+            </span>
+            <button type="button" className="hm-tip__x" onClick={() => { try { localStorage.setItem('homeTipDone', '1'); } catch { /* 이번만 닫힘 */ } setTipDone(true); }}>닫기</button>
+          </div>
+        </section>
+      ) : null}
 
       <StampCard stamps={stamps} streak={streak} yesterdayDone={yesterdayDone} id="home-stamp" />
 
