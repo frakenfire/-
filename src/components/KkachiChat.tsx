@@ -20,7 +20,7 @@ import { SCENE_BY_OPTION } from '../data/sceneByOption.ts';
 import type { GodGroup } from '../lib/tenGods.ts';
 import { splitSentences } from '../lib/sentences.ts';
 import { askKkachi, AI_FREE, AI_PER_AD, MAX_ADS, type AiTurn } from '../lib/kkachiAI.ts';
-import { showRewardAd } from '../lib/ads.ts';
+import { showRewardAd, adsLive } from '../lib/ads.ts';
 import { AdBadge } from './AdNotice.tsx';
 import { promoOn, type NotiAgreement } from '../lib/toss.ts';
 import { POINT_CHAT } from '../lib/pointPolicy.ts';
@@ -843,7 +843,7 @@ export function KkachiChat(p: Props) {
       bot(<><span className="kc-s">오늘 {luckName} 질문은 여기까지예요.</span><span className="kc-s">내일 새 쪽지가 오면 다시 {AI_FREE}번 물어볼 수 있어요.</span></>);
       ask([DONE], () => pushStep('done'), true);
     } else {
-      bot(<><span className="kc-s">여기서부터는 질문 {AI_PER_AD}번마다 짧은 광고가 한 번 나와요.</span><span className="kc-s">광고를 바로 닫아도 이야기는 이어져요.</span></>);
+      if (adsLive()) bot(<><span className="kc-s">여기서부터는 질문 {AI_PER_AD}번마다 짧은 광고가 한 번 나와요.</span><span className="kc-s">광고를 바로 닫아도 이야기는 이어져요.</span></>);
       ask([MORE, DONE], async (v) => {
         if (v === DONE) return pushStep('done');
         await showRewardAd('concern');
@@ -1222,7 +1222,7 @@ export function NextChat({ card, talk, ctx = '', dateKey, drawn, adNext, onNext,
         items.push(<Bot face={KKACHI.base}><span className="kc-s">오늘 쪽지 질문은 여기까지예요.</span><span className="kc-s">고민 이야기는 분야를 고르면 이어서 할 수 있어요.</span></Bot>);
         items.push(<Pick options={[...fixedLeft, ...goBtns]} onStop={null} onPick={ask} />);
       } else {
-        items.push(<Bot face={KKACHI.base}><span className="kc-s">여기서부터는 질문 {AI_PER_AD}번마다 짧은 광고가 한 번 나와요.</span><span className="kc-s">광고를 바로 닫아도 이야기는 이어져요.</span></Bot>);
+        if (adsLive()) items.push(<Bot face={KKACHI.base}><span className="kc-s">여기서부터는 질문 {AI_PER_AD}번마다 짧은 광고가 한 번 나와요.</span><span className="kc-s">광고를 바로 닫아도 이야기는 이어져요.</span></Bot>);
         items.push(<Pick options={[...fixedLeft, NONE_MORE, ...goBtns]} onStop={null} onPick={ask} />);
       }
     } else if (direct) items.push(<Me text={direct} />);

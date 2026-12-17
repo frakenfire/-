@@ -6,7 +6,7 @@ import { todayKey } from './lib/dateSeed.ts';
 import { pickNotesFor } from './lib/pickNotes.ts';
 import { generateFortune } from './lib/generateFortune.ts';
 import { luckPercentile } from './lib/luck.ts';
-import { showRewardAd, preloadAd, lastAdAt } from './lib/ads.ts';
+import { showRewardAd, preloadAd, lastAdAt, adsLive } from './lib/ads.ts';
 import { shouldShowNoteAd } from './lib/adPolicy.ts';
 import { WhoSheet } from './components/WhoSheet.tsx';
 import { todayVibe } from './lib/dayVibe.ts';
@@ -223,7 +223,7 @@ export default function App() {
   }, [dateKey]);
   // 쪽지를 고르면 광고가 나오는지(yesterdayKey 를 쓰므로 그 아래에 둔다, 12-03 위에 두었다가 앱이 켜지자마자 멈췄다). 고르는 화면과 로딩에서 미리 알린다.
   // handlePick 은 뽑은 횟수를 먼저 올리고 규칙을 보므로 그 시점의 값은 늘 1 이상이다.
-  const noteAdNext = shouldShowNoteAd(getDailyDrawCount(dateKey) + 1, paidAtEntry.current);
+  const noteAdNext = adsLive() && shouldShowNoteAd(getDailyDrawCount(dateKey) + 1, paidAtEntry.current);
   // 스트릭은 '앱을 연 순간'이 아니라 '쪽지를 뽑은 날' 기준으로 오른다(handlePick).
   // 홈에는 부작용 없이 현재 값만 보여준다.
   const [streak, setStreak] = useState(() => peekStreak(dateKey, yesterdayKey));
@@ -422,7 +422,7 @@ export default function App() {
   // noteAd.test 가 못 박는다. 광고가 없거나 사용자가 닫아도 그냥 넘어간다 - 광고를 봐야만 열리는 앱이 되면 심사에서 걸린다.
   async function noteAd(noticeMs: number) {
     const drawsToday = incrementDailyDrawCount(dateKey);
-    if (!shouldShowNoteAd(drawsToday, paidAtEntry.current)) return;
+    if (!adsLive() || !shouldShowNoteAd(drawsToday, paidAtEntry.current)) return;
     // 3분 안에 광고를 이미 봤으면 이번 쪽지는 광고 없이 연다(한 흐름에 광고가 몰리지 않게, 12-15 점검)
     if (Date.now() - lastAdAt() < 180_000) return;
     await wait(noticeMs);

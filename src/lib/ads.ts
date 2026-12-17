@@ -113,7 +113,7 @@ export function preloadAd(placement: AdPlacement): void {
     unregister = loadFullScreenAd({
       options: { adGroupId },
       onEvent: (event) => { if (event.type === 'loaded') settle(true); },
-      onError: () => { settle(false); try { unregister(); } catch { /* 이미 풀림 */ } loaded.delete(adGroupId); },
+      onError: () => { settle(false); markAdOff(); try { unregister(); } catch { /* 이미 풀림 */ } loaded.delete(adGroupId); },
     });
   } catch {
     settle(false);
@@ -202,6 +202,13 @@ async function awaitLoaded(placement: AdPlacement): Promise<boolean> {
 // 마지막으로 광고가 화면에 뜬 시각. 짧은 사이에 광고를 또 띄우지 않는 데 쓴다(12-15 점검: 한 흐름에 광고 4번)
 let lastShownAt = 0;
 export const lastAdAt = (): number => lastShownAt;
+// 광고가 한 번이라도 실패하면 그날은 광고 안내와 [광고] 표시를 숨긴다. 12-26부터 광고가 회수된 앱은 요청마다 에러를 받는데
+// 안내만 남아 있으면 '광고가 나와요' 하고 안 나와서 이상해 보인다(12-17 사장님)
+const OFF_KEY = 'adOffDay';
+const today = () => new Date().toDateString();
+let adOff = (() => { try { return localStorage.getItem(OFF_KEY) === today(); } catch { return false; } })();
+export const adsLive = (): boolean => !adOff;
+function markAdOff(): void { adOff = true; try { localStorage.setItem(OFF_KEY, today()); } catch { /* 저장 못 해도 이번 실행에선 숨긴다 */ } }
 // 광고를 부르는 중에 또 누르면 같은 광고를 기다린다. 두 번 띄우지 않는다(연타 방지)
 let inFlight: Promise<AdResult> | null = null;
 /** 지정한 지점의 보상형 광고를 노출하고, 구조화된 결과를 돌려준다. 절대 throw 하지 않는다. */
@@ -209,7 +216,9 @@ export function showRewardAd(placement: AdPlacement): Promise<AdResult> {
   if (inFlight) return inFlight;
   // 3분 안에 광고를 이미 봤으면 이번 광고는 건너뛰고 내용은 그대로 연다. 쪽지 광고 뒤 질문 몇 번 만에 또 뜬다는 지적(12-16 사장님)
   if (Date.now() - lastShownAt < 180_000) return Promise.resolve({ status: 'unsupported' });
-  inFlight = showAdOnce(placement).then((r) => { if (r.status === 'rewarded' || r.status === 'dismissed') lastShownAt = Date.now(); return r; }).finally(() => { inFlight = null; });
+  // 안내를 숨긴 날은 광고도 띄우지 않는다. 예고 없이 광고가 뜨면 심사 반려 사유다(12-11)
+  if (adOff) return Promise.resolve({ status: 'unsupported' });
+  inFlight = showAdOnce(placement).then((r) => { if (r.status === 'rewarded' || r.status === 'dismissed') lastShownAt = Date.now(); if (r.status === 'failed') markAdOff(); return r; }).finally(() => { inFlight = null; });
   return inFlight;
 }
 async function showAdOnce(placement: AdPlacement): Promise<AdResult> {

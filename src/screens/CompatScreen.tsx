@@ -12,6 +12,7 @@ import { Icon } from '../components/Icon.tsx';
 import { Art } from '../components/Art.tsx';
 import { AppLayout } from '../components/AppLayout.tsx';
 import { AdBadge } from '../components/AdNotice.tsx';
+import { adsLive } from '../lib/ads.ts';
 import { Disclaimer } from '../components/Disclaimer.tsx';
 import { ZODIACS, findZodiac, zodiacYears, type ZodiacId, type Zodiac } from '../data/zodiac.ts';
 import { STAR_SIGNS, findStarSign, type StarSignId } from '../data/starSign.ts';
@@ -498,7 +499,7 @@ export function CompatScreen({
                   <Bot face={KKACHI.base}>
                     <span className="kc-s">{`오늘 둘은 ${result.score}점, ${result.archetype}${hasBatchim(result.archetype) ? '이에요' : '예요'}.`}</span>
                     <span className="kc-s">{who.rel ? `'${RELATION_QS[who.rel][0].q}' 답도 적어 왔어요.` : '오늘 잘 맞는 점이랑 조심할 한 가지를 적어 왔어요.'}</span>
-                    <span className="kc-s">펼치기 전에 짧은 광고가 한 번 나와요.</span>
+                    {adsLive() ? <span className="kc-s">펼치기 전에 짧은 광고가 한 번 나와요.</span> : null}
                   </Bot>
                   <Pick options={['궁합 쪽지 펼치기']} ad="궁합 쪽지 펼치기" onStop={null} onPick={() => void unlockByAd()} />
                 </>
