@@ -841,6 +841,7 @@ export default function App() {
     <>
       {screen === 'home' && (
         <HomeScreen
+          onAskNoti={canAskNotification() && !notiAsked ? () => void handleAskNoti() : undefined}
           onArchive={() => setScreen('archive')}
           archiveCount={loadHistory().length}
           recent={recentNotes().map((h) => ({ date: h.date, name: NOTES.find((x) => x.id === h.noteId)?.name ?? '쪽지', score: h.summary?.score ?? null, field: h.concernKey ? findConcern(h.concernKey as ConcernKey).shortName : '전체' }))}

@@ -27,6 +27,8 @@ function todayLabel(): string {
 
 
 type Props = {
+  /** 내일 쪽지 알림 동의. 못 쓰는 곳이거나 이미 물었으면 없다 */
+  onAskNoti?: () => void;
   streak: number;
   zodiac: Zodiac | null;
   /** 쪽지 뽑기 시작 — 주제 고르기(1단계)로 간다 */
@@ -78,7 +80,7 @@ function Typed({ text }: { text: string }) {
 }
 
 // 하루 요약(12-08 점신 참고). 그제·어제·오늘 점수를 선으로 잇고, 내일은 물음표(미래 점수는 말하지 않는다. 내일 쪽지가 열리는 때만)
-function DaySummary({ days, score, line, label, children }: { days: number[]; score: number | null; line: string; label: string; children?: ReactNode }) {
+function DaySummary({ days, score, line, label, children, onNoti }: { days: number[]; score: number | null; line: string; label: string; children?: ReactNode; onNoti?: () => void }) {
   const shown = useCountUp(score ?? 0);
   // 12-09 사장님: 첫 화면도 같은 틀. 쪽지 열기 전엔 오늘 점수 자리가 물음표
   const sv = score ?? (days.length ? days[days.length - 1] : 50);
@@ -110,7 +112,7 @@ function DaySummary({ days, score, line, label, children }: { days: number[]; sc
         {['그제', '어제', '오늘'].slice(3 - pts.length).map((t) => <span key={t} className={t === '오늘' ? 'hd-x--on' : ''}>{t}</span>)}
         <button type="button" className="hd-q" aria-expanded={tmr} onClick={() => setTmr((v) => !v)}><b>?</b>내일</button>
       </div>
-      {tmr ? <p className="hd-tip">내일 오전 10시에 까치가 새 쪽지를 물어 와요.</p> : null}
+      {tmr ? <div className="hd-tip"><p className="hd-tip__t">내일 오전 10시에 까치가 새 쪽지를 물어 와요.</p>{onNoti ? <button type="button" className="btn btn--weak hd-tip__b" onClick={onNoti}>쪽지 오면 알림 받기</button> : null}</div> : null}
       </> : null}
       <div className="hd-main">
         {score === null ? <b className="hd-n num hd-n--q" aria-label="아직 모름">?</b> : <b className="hd-n num" aria-label={`${score}점`}>{shown}</b>}
@@ -144,6 +146,7 @@ export function HomeScreen({
   days = [],
   stamps = [],
   yesterdayDone = 0,
+  onAskNoti,
 }: Props) {
   // 오늘 이미 뽑았으면 그 결과를 히어로 카드에도 반영한다(잠긴 ?  실제 값).
   // 주간 캘린더는 띠가 있어야 계산된다. 잠금 상태에서도 미리 계산해두면
@@ -201,7 +204,7 @@ export function HomeScreen({
       {today ? (
         // 12-08 사장님: 점신 하루 요약(날짜별 점수 선+큰 점수+한 줄)과 사주핑 주제 칩을 참고. 전체 쪽지가 먼저, 분야는 대화에서
         <>
-          <DaySummary days={days} score={today.score} line={today.q ?? (todayKw && today.persona ? today.persona : '오늘 운세를 봤어요')} label={today.key ? `${findConcern(today.key).shortName} 쪽지` : '전체 쪽지'} />
+          <DaySummary onNoti={onAskNoti} days={days} score={today.score} line={today.q ?? (todayKw && today.persona ? today.persona : '오늘 운세를 봤어요')} label={today.key ? `${findConcern(today.key).shortName} 쪽지` : '전체 쪽지'} />
           {/* 12-09 사장님: 글 목록은 밋밋하다. 아까처럼 칩을 누르면 까치 말풍선이 바로 바뀌고, 버튼으로 이어 간다.
               칩은 분야가 아니라 오늘과 이번 주, 나에 대해, 우리 궁합, 지난 쪽지. 분야는 대화 안에서 고른다 */}
           <section className="hq">
@@ -237,7 +240,7 @@ export function HomeScreen({
       ) : (
         // 12-10: 생일을 넣은 사람에게 띠 운세 한 줄('무난한 하루예요')을 미리 보여 주니 열어 본 쪽지(85점 행운)와 말이 달랐다. 내용은 열어서 보게 한다
         // 12-09 사장님: 첫 화면도 쪽지 연 뒤와 같은 하루 요약 틀. 오늘 점수 자리만 물음표, 쪽지를 열면 숫자가 된다
-        <DaySummary days={days} score={null} line={zodiac ? '까치가 새 쪽지를 물고 왔어요' : glue(vibe.head)} label={zodiac ? '오늘 쪽지' : '까치의 한마디'}>
+        <DaySummary onNoti={onAskNoti} days={days} score={null} line={zodiac ? '까치가 새 쪽지를 물고 왔어요' : glue(vibe.head)} label={zodiac ? '오늘 쪽지' : '까치의 한마디'}>
           {/* 첫 입구는 하나. 쪽지를 뽑으면 오늘 전체부터 보고 까치와 분야를 고른다(12-07) */}
           <button type="button" className="btn hd-cta" onClick={() => onStart(todayNoteName ? undefined : 'none')}>
             {todayNoteName ? '오늘 대화 이어가기' : adNext ? <><AdBadge label="광고" /> 오늘 쪽지 열기</> : '오늘 쪽지 열기'}

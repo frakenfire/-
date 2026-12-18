@@ -790,6 +790,8 @@ export function KkachiChat(p: Props) {
   const counts = readJson<Record<string, number>>(countKey, {});
   bot(<><span className="kc-s">{p.name ? `${p.name}님, ` : ''}더 궁금한 거 있으면 아래에서 골라 보세요.</span><span className="kc-s kc-hint">질문에는 AI가 답해요</span></>, p.bird);
   const qSteps = steps.filter((k) => k !== 'done');
+  // 알림은 '내일은 어때?' 답 바로 뒤에서 먼저 묻는다. 내일이 궁금한 그 순간이 받겠다고 하기 제일 좋은 때다(12-18 사장님: 알림 받고 싶다 이렇게 떠야지)
+  let notiShown = false;
   for (const k of qSteps) {
     // 답을 못 받은 직접 질문(예전 기록)은 물음만 덩그러니 남기지 않는다
     if (k.startsWith('f') && !ai[k] && pending !== k) continue;
@@ -801,6 +803,7 @@ export function KkachiChat(p: Props) {
     if (pending === k) { if (!stopped) { items.push(<Typing />); stopped = true; } break; }
     if (ai[k]) bot(<Lines text={ai[k]} stagger={fresh.current.has(k)} />);
     else if (t && !names) bot(t.say);
+    if (k === 'tomorrow') { notiTalk(); if (stopped) break; }
   }
   if (failQ && !pending) bot(<>{FAIL_LINES.map((t) => <span key={t} className="kc-s">{t}</span>)}</>);
   if (steps.includes('done')) me(DONE);
@@ -855,7 +858,8 @@ export function KkachiChat(p: Props) {
   // 끝인사 뒤에 까치가 내일 알림을 묻는다. 결과를 다 본 자리라 받겠다는 사람이 많다(조사: 가치 본 뒤 묻기).
   // '응' 이면 토스 동의 창이 뜬다. 오늘 이미 답했으면 그 답을 그대로 다시 보여 준다
   function notiTalk() {
-    if (stopped || notiElsewhere || (!notiPick && (!p.onAskNoti || !notiNoOk(p.dateKey)))) return;
+    if (notiShown || stopped || notiElsewhere || (!notiPick && (!p.onAskNoti || !notiNoOk(p.dateKey)))) return;
+    notiShown = true;
     bot(<Lines text="내일 아침 10시에 새 쪽지 물고 오면 알림 보내 드릴까요?" />, KKACHI.happy);
     if (!notiPick) {
       items.push(<Pick options={[NOTI_YES, NOTI_NO]} onStop={null} onPick={(v) => {
