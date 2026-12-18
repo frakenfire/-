@@ -27,6 +27,8 @@ function todayLabel(): string {
 
 
 type Props = {
+  /** 2027 정미년 쪽지 열기 */
+  onYear?: () => void;
   /** 내일 쪽지 알림 동의. 못 쓰는 곳이거나 이미 물었으면 없다 */
   onAskNoti?: () => void;
   streak: number;
@@ -147,6 +149,7 @@ export function HomeScreen({
   stamps = [],
   yesterdayDone = 0,
   onAskNoti,
+  onYear,
 }: Props) {
   // 오늘 이미 뽑았으면 그 결과를 히어로 카드에도 반영한다(잠긴 ?  실제 값).
   // 주간 캘린더는 띠가 있어야 계산된다. 잠금 상태에서도 미리 계산해두면
@@ -249,6 +252,18 @@ export function HomeScreen({
       )}
 
 
+
+      {onYear ? (
+        <section className="sec-card hm-more">
+          <button type="button" className="hm-more__row" onClick={onYear}>
+            <span className="hm-more__body">
+              <span className="hm-more__t">2027 정미년 내 운세</span>
+              <span className="hm-more__s"><span className="sent">분야별 점수와 좋은 달, 조심할 달을 봐요.</span><span className="sent">광고 없이 끝까지 볼 수 있어요.</span></span>
+            </span>
+            <span className="hm-more__c" aria-hidden>›</span>
+          </button>
+        </section>
+      ) : null}
 
       {/* 모아 둔 쪽지와 친구 궁합. 매일 쌓이는 걸 보러, 친구를 부르러 들어오는 길(12-03) */}
       {!today && (onArchive || onCompat) ? (

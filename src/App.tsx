@@ -50,12 +50,20 @@ import { BirthScreen } from './screens/BirthScreen.tsx';
 import { findPlace } from './data/birthPlace.ts';
 import { parseBirth } from './lib/birth.ts';
 import { computeFourPillars } from './lib/fourPillars.ts';
+import { computeYearNote } from './lib/yearNote.ts';
+import { YearScreen } from './screens/YearScreen.tsx';
 import { tap } from './lib/haptic.ts';
 import { hashSeed } from './lib/dateSeed.ts';
 
 type ScreenName =
   | 'home' | 'result' | 'compat' | 'birth'
-  | 'archive';
+  | 'archive' | 'year';
+
+// 정미년 쪽지 링크(스레드·엑스 홍보, 친구 공유). ?go=year 또는 #/year 로 바로 연다(12-18)
+function isYearLink(): boolean {
+  if (typeof window === 'undefined') return false;
+  return window.location.hash === '#/year' || new URLSearchParams(window.location.search).get('go') === 'year';
+}
 
 function isCompatLink(): boolean {
   if (typeof window === 'undefined') return false;
@@ -85,7 +93,7 @@ export default function App() {
   // (결과·심층은 뽑기 시점 상태에 의존해 재현 대상이 아니므로 홈으로 시작)
   // 궁합 공유 링크(intoss://todaymyheart/compat?with=띠)로 들어오면 궁합 화면부터 연다(12-03).
   // 링크가 경로로 오는지 해시로 오는지 토스에서 확인하지 못해 셋 다 본다
-  const [screen, setScreenRaw] = useState<ScreenName>(() => (isCompatLink() ? 'compat' : 'home'));
+  const [screen, setScreenRaw] = useState<ScreenName>(() => (isCompatLink() ? 'compat' : isYearLink() ? 'year' : 'home'));
   const inviteWith = useRef(compatInviteWith());
   // 뒤로가기는 '한 단계 앞' 으로 가야 한다. 화면마다 돌아갈 곳을 손으로 적어두면
   // 흐름이 바뀔 때마다 한 군데씩 틀어져서, 결국 어디서 눌러도 홈으로 떨어진다.
@@ -382,10 +390,10 @@ export default function App() {
       }
     }
     // 궁합 화면만 해시로 반영(새로고침 유지 + 딥링크 재현). replaceState 라 히스토리 오염 없음.
-    const target = screen === 'compat' ? '#/compat' : '#/';
+    const target = screen === 'compat' ? '#/compat' : screen === 'year' ? '#/year' : '#/';
     // 궁합 링크(/compat?with=, ?go=compat)로 들어온 흔적은 궁합을 떠날 때 지운다. 새로고침하면 또 궁합이 열리고
     // 홈에서 궁합을 다시 열어도 링크로 받은 띠가 상대 칸에 남았다(12-03 점검)
-    if (screen !== 'compat' && (window.location.pathname.endsWith('/compat') || window.location.search)) {
+    if (screen !== 'compat' && screen !== 'year' && (window.location.pathname.endsWith('/compat') || window.location.search)) {
       inviteWith.current = null;
       try { window.history.replaceState(null, '', `${window.location.pathname.replace(/\/compat$/, '/')}#/`); } catch { /* no-op */ }
     }
@@ -556,7 +564,7 @@ export default function App() {
   const [concernKey, setConcernKey] = useState<ConcernKey | null>(null);
   const [concernOption, setConcernOption] = useState<string | null>(null);
   // 생년월일을 받으러 갔다가 돌아올 곳
-  const [birthNext, setBirthNext] = useState<'draw' | 'saju' | 'concern'>('saju');
+  const [birthNext, setBirthNext] = useState<'draw' | 'saju' | 'concern' | 'year'>('saju');
   // 날이 바뀌면 자동으로 비워진다 (저장할 때 날짜를 같이 적어둔다)
   const [notiAsked, setNotiAsked] = useState(() => hasAskedNoti());
 
@@ -723,6 +731,17 @@ export default function App() {
     openWithTodayNote('arrive');
   }
 
+  // 정미년 쪽지. 생일이 없으면 생일부터 받고 바로 정미년으로 간다
+  const yearNote = useMemo(() => (birthInput && pillars ? computeYearNote(birthInput, pillars, birth?.gender ?? null) : null), [birthInput, pillars, birth?.gender]);
+  function openYear() {
+    logEvent('year_open', { hasBirth: !!yearNote });
+    if (yearNote) return setScreen('year');
+    setBirthNext('year'); setScreen('birth');
+  }
+  useEffect(() => {
+    if (screen === 'year' && !yearNote) { setBirthNext('year'); setScreenRaw('birth'); }
+  }, [screen, yearNote]);
+
   function handleSaveBirth(b: StoredBirth) {
     if (newPerson) {
       // 다른 사람으로 바꿨다. 앞 사람의 별자리·결과를 들고 있지 않는다(띠는 사주에서 다시 세운다)
@@ -738,6 +757,7 @@ export default function App() {
     logEvent('birth_saved', { hasTime: b.time !== null, viaFlow: birthFromFlow });
     // 고치러만 들어왔으면 고민 고르기로 끌고 가지 않는다. 저장하고 처음 화면으로.
     if (birthNext === 'concern' || birthFromFlow) startDraw();
+    else if (birthNext === 'year') setScreen('year');
     else {
       flash('정보를 수정했어요');
       goHome();
@@ -841,6 +861,7 @@ export default function App() {
     <>
       {screen === 'home' && (
         <HomeScreen
+          onYear={openYear}
           onAskNoti={canAskNotification() && !notiAsked ? () => void handleAskNoti() : undefined}
           onArchive={() => setScreen('archive')}
           archiveCount={loadHistory().length}
@@ -927,7 +948,7 @@ export default function App() {
           initial={newPerson ? null : birth}
           spin={spin}
           inFlow={birthFromFlow || birthNext === 'concern'}
-          ctaLabel={birthNext === 'concern' || birthFromFlow ? (noteAdNext ? <><AdBadge label="광고" /> 오늘 쪽지 열기</> : '다음') : '저장'}
+          ctaLabel={birthNext === 'concern' || birthFromFlow ? (noteAdNext ? <><AdBadge label="광고" /> 오늘 쪽지 열기</> : '다음') : birthNext === 'year' ? '정미년 운세 보기' : '저장'}
           onSave={handleSaveBirth}
           onClear={birth && !newPerson ? handleDeleteBirth : undefined}
           onBack={() => {
@@ -957,6 +978,15 @@ export default function App() {
             </button>
           </div>
         </AppLayout>
+      )}
+
+      {screen === 'year' && yearNote && (
+        <YearScreen
+          note={yearNote}
+          today={dateKey}
+          onAskNoti={canAskNotification() && !notiAsked ? () => void handleAskNoti() : undefined}
+          onShare={() => void shareForUnlock('까치가 물어다 준 운세\n2027 정미년 내 운세를 봤어요\n\n나도 보러가기', '/?go=year')}
+        />
       )}
 
       {screen === 'archive' && (

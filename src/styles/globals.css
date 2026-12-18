@@ -3662,3 +3662,36 @@ div:has(> .kc-row:not(.kc-row--me)) + div > .kc-row:not(.kc-row--me) > .kc-face 
 .ar-talk > summary { padding: 12px 0; font-size: 15px; line-height: 22.5px; font-weight: 600; color: var(--brand-strong); cursor: pointer; list-style: none; }
 .ar-talk > summary::-webkit-details-marker { display: none; }
 .ar-talk .kc-pick, .ar-talk .kc-prev { pointer-events: none; }
+
+/* 2027 정미년 쪽지(12-18) */
+.yr-card { margin-top: 12px; padding: 20px; border-radius: 20px; background: var(--white); box-shadow: 0 6px 20px rgba(0, 23, 51, 0.06); }
+.yr-top { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
+.yr-tag { margin: 0; padding: 2px 8px; border-radius: 8px; background: var(--brand-soft); color: var(--brand); font-size: 13px; line-height: 19.5px; font-weight: 700; }
+.yr-h { margin: 4px 0 0; font-size: 24px; line-height: 33px; font-weight: 700; color: var(--gray-900); word-break: keep-all; }
+.yr-why { margin: 4px 0 0; font-size: 15px; line-height: 22.5px; color: var(--gray-700); word-break: keep-all; }
+.yr-sub { margin: 8px 0 0; font-size: 13px; line-height: 19.5px; color: var(--gray-500); }
+.yr-t { margin: 0 0 14px; font-size: 17px; line-height: 25.5px; font-weight: 700; color: var(--gray-900); }
+.yr-bars { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.yr-bars li { display: grid; grid-template-columns: 44px minmax(0, 1fr) 32px; align-items: center; gap: 10px; font-size: 15px; line-height: 22.5px; color: var(--gray-800); }
+.yr-bars b { text-align: right; } .yr-bars b.on { color: var(--brand); }
+.yr-bar { height: 10px; border-radius: 5px; background: var(--gray-100); }
+.yr-bar i { display: block; height: 10px; border-radius: 5px; background: #90c2ff; }
+.yr-bar i.on { background: var(--brand); } .yr-bar i.lo { background: var(--gray-300); }
+.yr-k { margin: 0; font-size: 13px; line-height: 19.5px; font-weight: 700; color: var(--gray-600); }
+.yr-k--good { color: var(--brand); }
+.yr-v { margin: 6px 0 0; font-size: 17px; line-height: 25.5px; font-weight: 500; color: var(--gray-900); word-break: keep-all; }
+.yr-hr { margin: 16px 0; border: 0; height: 1px; background: var(--gray-100); }
+.yr-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+.yr-chips button { height: 36px; padding: 0 14px; border: 0; border-radius: 18px; background: var(--gray-100); color: var(--gray-700); font: inherit; font-size: 15px; }
+.yr-chips button.on { background: var(--gray-900); color: var(--white); font-weight: 700; }
+.yr-months { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 2px; align-items: end; height: 150px; }
+.yr-months div { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.yr-months span, .yr-months em { font-size: 13px; line-height: 19.5px; color: var(--gray-600); font-style: normal; white-space: nowrap; }
+.yr-months i { display: block; width: 14px; border-radius: 4px; background: #90c2ff; }
+.yr-months .hi i { background: var(--brand); } .yr-months .hi span, .yr-months .hi em { color: var(--brand); font-weight: 700; }
+.yr-months .lo i { background: var(--gray-400); } .yr-months .lo span, .yr-months .lo em { color: var(--gray-700); font-weight: 700; }
+.yr-row { margin: 0; display: flex; align-items: baseline; justify-content: space-between; font-size: 15px; }
+.yr-row em { font-style: normal; color: var(--gray-600); } .yr-row em.good { color: var(--brand); }
+.yr-bye { display: flex; align-items: center; gap: 14px; }
+.yr-bye p { margin: 0; font-size: 17px; line-height: 25.5px; font-weight: 700; color: var(--gray-900); }
+.yr-ctas { display: flex; flex-direction: column; gap: 8px; margin: 12px 0 24px; }
